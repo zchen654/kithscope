@@ -1,0 +1,16 @@
+#!/bin/sh
+set -eu
+project_root=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
+if [ -x "$project_root/.tools/cargo/bin/cargo" ]; then
+    export CARGO_HOME="$project_root/.tools/cargo"
+    export RUSTUP_HOME="$project_root/.tools/rustup"
+    export PATH="$CARGO_HOME/bin:$PATH"
+fi
+python=python3
+case "$(uname -s)" in
+    Darwin) export MACOSX_DEPLOYMENT_TARGET=14.0 ;;
+    MINGW*|MSYS*) python=python ;;
+esac
+"$python" "$project_root/native/scripts/prepare-nsh-0.7" >/dev/null
+cd "$project_root/native"
+exec cargo "$@"

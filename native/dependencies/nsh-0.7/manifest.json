@@ -1,0 +1,145 @@
+{
+  "base_inventory_sha256": "ea96c04544b73c514be8a80e9ae9a70c1d23214df80a19589647072f572da040",
+  "base_tree_sha256": "9fce94bb495850089ac112384b71ada2175ee911ca3ac05a9e009aa9d321876f",
+  "candidate": "NSH v0.7.0 with Kithscope table, terminal, input lifetime and read-only annotated Editor changes",
+  "files": {
+    "crates/nsh-base/src/data_table/view.rs": {
+      "base_sha256": "a6b920b3e8d39cc1261f9307d38b6a1ef4febaaebd2d445fdafcdde03bddf602",
+      "patched_sha256": "da052d6c9e6c28c393cd58fd910a1a812813e497b838e1787b85f94b36fb545d",
+      "prepared_sha256": "56e07fc030076a4d236db4ddf5507f6da0ec32b8aa99d2ec00caa5d4abc01da4",
+      "prepared_size": 74262
+    },
+    "crates/nsh-base/src/editor/buffer.rs": {
+      "base_sha256": "99fb4dc425d46880d9a539cddf998a4326978c4864eaa529e9d96d61a76adaf6",
+      "patched_sha256": "0c4c5d1c571bcee9ac171377d500cd274a6887fdfbf225afa604b2fe7eccdaff",
+      "prepared_sha256": "25ece31d98475da3eab63d67a7a1711c2117ae2fa81df861b12e5c237f7515d8",
+      "prepared_size": 49498
+    },
+    "crates/nsh-base/src/editor/controller.rs": {
+      "base_sha256": "eadf9adf04d3066be6995c761cd462386dc60503e19386a15d2c74922d2a8d0d",
+      "patched_sha256": "601ac564d6a084fca5a7bfde3133c913bf645011bb40a446d6d1c115af3f7608",
+      "prepared_sha256": "b84310356e477050855153e6bd0c98a43905f90572d7bf2d020946170a84e8e8",
+      "prepared_size": 70046
+    },
+    "crates/nsh-base/src/editor/display.rs": {
+      "base_sha256": "3001a8c55c83e19039c17b83c741560fb4f4e083041c89ee28f59901a16ca0d1",
+      "patched_sha256": "6a08e3e9ad22f132f89ec537b17d71f3b2d90b358a52864f78014ca3e75fd0d0",
+      "prepared_sha256": "ce1e3aac1160bb50f2fd9c4c4a07a0115dfe550d7149c56e957c2a879047ea01",
+      "prepared_size": 51766
+    },
+    "crates/nsh-base/src/editor/mod.rs": {
+      "base_sha256": "e2177c88c1b5153af9fe58cd897dd0d8cdcfe0adf790765e8e1ef9b3106b8376",
+      "patched_sha256": "8f6141bc329dab788e56c3a15b62da2c5021ee9c5ba2536e6560d9dcb4e14433",
+      "prepared_sha256": "9a6f9c15c964b36e128a9d1724ffbcff5e286325399dba73d300dbefadac76fa",
+      "prepared_size": 34304
+    },
+    "crates/nsh-base/src/editor/view.rs": {
+      "base_sha256": "a95214af195f66aaeeac877e0cabf837bb5eba618f8f9bfa7b196aef3c77412c",
+      "patched_sha256": "c174d5d7672fe7d260813bdd8075e6cd160f09e17f67acbb5c712a1614238c57",
+      "prepared_sha256": "00df3eccb422cbb8e997d0bb0e5832c3d27c1c3faa2064871b96f289ff6a2706",
+      "prepared_size": 61205
+    },
+    "crates/nsh-base/src/resizable/resize_handle.rs": {
+      "base_sha256": "c92d96b22ca0733a36f2dd6c18a30482cb20afccc6953aeedf165d9e3ee96583",
+      "patched_sha256": "14d416375245342ba5f7facc9313cf1b06dd528055fa0359165070309a449062",
+      "prepared_sha256": "00ea1308087fdb0a4ef417a28a26e9aef02cd284870aa7a23c3ef98c09d241e9",
+      "prepared_size": 21058
+    },
+    "crates/nsh-base/src/term/mod.rs": {
+      "base_sha256": "00d68f8d3ab9f7c1652ed92e95d9f5a4603e250b8d6ff22a24b4bc19cb7655f4",
+      "patched_sha256": "2ee8758bddf8d53926f2abf1a0c241729e086b5c9ea9f1906034fe217e38fa2a",
+      "prepared_sha256": "a3f04b5e554708f6eb6a6187f7594175c5680351bcb8842e0dc70831250e2f95",
+      "prepared_size": 46273
+    },
+    "crates/nsh-base/src/term/vt.rs": {
+      "base_sha256": "287d00310c43064b49d7c070aa5558755e45878df231d411a3d8c52f836b9fa4",
+      "patched_sha256": "377ad33453d0e305262ec73e11650fd7850e7242ff837ccf0bd17ee55169b8ad",
+      "prepared_sha256": "b257928f588f71490b78a0718fa2f1642859fe41322c9fb72521cfd7675df773",
+      "prepared_size": 29787
+    },
+    "crates/nsh-core/src/core/mod.rs": {
+      "base_sha256": "83918e35c0a92d2ee6b850a6eaf5a93853c5b1350a807a0559540499e4945dc2",
+      "patched_sha256": "89a49eb3757d62a953b938bccab2be8b6f67f33d8a1e9e94b5b92ea4cd37b2f4",
+      "prepared_sha256": "850582e7780d6521cea18a02faf7f3d0c9ca4c639adf9fd234d2060052e178bb",
+      "prepared_size": 536661
+    },
+    "crates/nsh-core/src/core/tests.rs": {
+      "base_sha256": "26aa855a81a7d216a09a885b5003f26f79a0db77232779fa11619bf859fff396",
+      "patched_sha256": "7e32f8b3bf7dafc5e65d992f862ea634c5698f874b824f722ec40a448eb502ae",
+      "prepared_sha256": "14c05fa9984a388327150f695bb692840a9a8af5e6ebaf0efc1c51a20e1e1fcf",
+      "prepared_size": 1864336
+    },
+    "crates/nsh-core/src/element/host.rs": {
+      "base_sha256": "264a85823c7ae0669fddba02372c588bcdaec2ea0fde655e11106b892b82583f",
+      "patched_sha256": "bf8b2626e3ddc14807fc88b0a508b902153f36a4b5a0e61e989490c76df08d42",
+      "prepared_sha256": "cbe2aac7d3ce63e7dce37406a9e133ed92bd6fad248c67d6fd8c8da2e054fd4d",
+      "prepared_size": 110013
+    },
+    "crates/nsh-core/src/element/renderer.rs": {
+      "base_sha256": "d8b8d9e9dbbd951addae04b4497a89f50cd2fd26139f01d454787ab4a104fb44",
+      "patched_sha256": "01fb7ffdd490ff92fe1eb8d212731ff6460bd959f6a9b75fd30d67538728c04d",
+      "prepared_sha256": "52548b54d16d134dff456b4719cb88d49eac182493ca467aa5343b97606b6546",
+      "prepared_size": 11688
+    },
+    "crates/nsh-core/src/mount.rs": {
+      "base_sha256": "b904c2d633d5740fc0ad218dce1fe2fd7547d22b51eda785cf1cbbb21ecfabea",
+      "patched_sha256": "abbf30c3657d51a08d22bee4b4ff1015adb0ac6da360c8a59651f8125aae0871",
+      "prepared_sha256": "9a148909d1b4de55541e79e5d49687c78cf9bd9c3eccb2de50d25f86d7e468b6",
+      "prepared_size": 49087
+    },
+    "crates/nsh-core/src/ops.rs": {
+      "base_sha256": "ae5984009c0e08bc9dc32f6d563a44fdffc052e17b6e2e82d4a0b18fdd8038eb",
+      "patched_sha256": "9add6e16a3957da06c01b5df5c1622b45d35b4aaef75278e36d6c2f5087b70c5",
+      "prepared_sha256": "c09d939db2f9c8dc08da058724cd76e7043455f1a6b18e486ba6c61f62c47700",
+      "prepared_size": 188671
+    },
+    "crates/nsh-macros/src/lib.rs": {
+      "base_sha256": "b440c958d94171fa4b04ab27fe68247ac97aa1358b4151e58f55ff56c415ba5e",
+      "patched_sha256": "f0189e2883d26338983f773f72f77edc6583b2775b1bd9893df39b05e10e1c43",
+      "prepared_sha256": "4f608eae4a5eb596d902ad0536d492b7a93bb2791816c94b3b426f04eca318b1",
+      "prepared_size": 117569
+    },
+    "crates/nsh-platform-macos/src/access.rs": {
+      "base_sha256": "66e414b50d8b28c2106703f42a249909b27f7284806d5cc51cc4a4144f3e286c",
+      "patched_sha256": "c61456a672c4304cf66de2b1a7fb43c20ee13aab5a75c0e61536b404fee17d16",
+      "prepared_sha256": "608e01a43ea2af61e7bd75c2957bc2281e94413e83120bb6ed076ae078886cae",
+      "prepared_size": 67347
+    },
+    "crates/nsh-platform-macos/src/text_input.rs": {
+      "base_sha256": "a901b69bcf35c6e5fa6fa288872a5457b9c0771a085a2e10dc9ebd0c7795c17d",
+      "patched_sha256": "41a8c46418b58b81567351aba2ad422690335323e1c318185bae65451f644402",
+      "prepared_sha256": "977dac1367802d05215fc1eac036e7a6a0999300beb874ce6b29f040e784bbdc",
+      "prepared_size": 164686
+    },
+    "crates/nsh-platform-macos/src/view.rs": {
+      "base_sha256": "79bfd2b0ca0467ea51587bd3f49cab334132d423dab727fbcb45ff9e0b1efcc4",
+      "patched_sha256": "b1bcd0c933b58fee51de2f1aab65d503f341d064b98c12d00b7709a0d8f01b9a",
+      "prepared_sha256": "a2a951c072ca422c91c19fa499ee1b2308af2efc1ffe12b18b0740b92864329e",
+      "prepared_size": 132122
+    },
+    "crates/nsh-platform-macos/tests/native/main.rs": {
+      "base_sha256": "9a7661ad36f433ee20d5b4ccc684430093350771eb4507ca18b957c1cc6ecd20",
+      "patched_sha256": "7e64d9a885f6595110ec6344abaa4921b98c7592f2fec76d82cf6d45a7ae6d9c",
+      "prepared_sha256": "386bf3a5f2643a9b5cbaae24140cec35bfa0d0a7471bd653b048ff8ac9d12d11",
+      "prepared_size": 10838
+    },
+    "crates/nsh-platform-macos/tests/native/scaled_input.rs": {
+      "base_sha256": "3384393f01840de9edc9343626921d9acab9e064f7b6475670b5c45a98aba642",
+      "patched_sha256": "9aede9302b93265c8e4b764e2992fc90b2b1c38dd0aeaa3ad996acefc4f5a695",
+      "prepared_sha256": "5f93b92e41c5ce09db93e6d4077658afaff3b1792a58da588a308c8bcd3dbf91",
+      "prepared_size": 26249
+    }
+  },
+  "git_tree": "5872f508d1975f72a13e49004505a0f8f3ac049d",
+  "modification_notice": "// Modified by Kithscope: preserved reactive render slots, focused placeholder refresh and accessibility\n// labels on native input fields; bounded native terminal cells, active-terminal input ownership, size bounds,\n// key repeats and a bounded hidden input; table sort buttons are named and pointer-only resize handles hidden\n// from assistive technologies; a table's Tab stop takes its label; a lifted input pad no longer keeps a deleted\n// view alive.\n// Local compatibility patch over NSH v0.7.0; see KITHSCOPE-PROVENANCE.json.\n",
+  "patch_sha256": "011ed034679dc809dbc2de6c28b83222c1b5fc446c63c3191538b4cd219a1c26",
+  "prepared_tree_sha256": "a5ce7830accf7ea1e9e94eedbb65fc7b0316495352b315d19dd879954610e027",
+  "previous_manifest_sha256": "34b5d6a864aab02a8b31f309321f5f24875f8a036b1682431a3c8664731fd521",
+  "previous_revision": "3f8ecd8b3c55ad6274c6babbf7ee55c4cd4ae359",
+  "production_directory": ".tools/nsh-0.7/nsh",
+  "repository": "https://github.com/longbridge/nsh",
+  "revision": "3f8ecd8b3c55ad6274c6babbf7ee55c4cd4ae359",
+  "schema": 1,
+  "source_bytes": 68934235,
+  "source_files": 3427
+}

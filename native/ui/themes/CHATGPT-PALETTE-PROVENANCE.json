@@ -1,0 +1,10 @@
+{
+  "source": "Installed ChatGPT.app, inspected at user request on 2026-11-12",
+  "app_version": "26.1106.51428",
+  "app_build": "26605",
+  "asset": "webview/assets/async/98815.7ebfedd002.js",
+  "asset_sha256": "9f18a43a7f505749aba582ab89c5c1794c07ee2be7ec08c1e7e0578a376ecf46",
+  "named_presets": 29,
+  "chatgpt_default": 1,
+  "scope": "Accent, ink, surface and semantic palette values only. Kithscope derives its own semantic UI roles. No fonts or app code copied. Missing variants use Codex defaults, matching the inspected preset resolver."
+}

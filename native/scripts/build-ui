@@ -1,0 +1,13 @@
+#!/bin/sh
+set -eu
+project_root=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
+set --
+if [ "${CARGO_NET_OFFLINE:-}" = true ]; then set -- --offline; fi
+"$project_root/native/scripts/cargo-local" run --locked "$@" -p kithscope-ui-build
+CARGO_TARGET_DIR="$project_root/native/target" "$project_root/native/scripts/cargo-local" run --locked "$@" --manifest-path tools/ui-compiler/Cargo.toml
+compiler="$project_root/.tools/typescript-7.0.2/package/lib/tsc"
+if [ ! -x "$compiler" ]; then
+    echo "TypeScript native compiler 7.0.2 is required in .tools/typescript-7.0.2; see native/ui/README.md." >&2
+    exit 1
+fi
+"$compiler" --project "$project_root/native/ui/tsconfig.json"

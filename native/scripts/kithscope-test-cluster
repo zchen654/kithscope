@@ -1,0 +1,532 @@
+#!/usr/bin/env python3
+"""Operate only the single UUID-owned Kithscope disposable cluster. Never default kubeconfig."""
+import argparse
+import base64
+import hashlib
+import json
+import os
+import selectors
+import signal
+import stat
+from pathlib import Path
+import subprocess
+import sys
+import time
+import uuid
+
+ROOT = Path(__file__).resolve().parents[2]
+# The long-lived 1.37 cluster has no profile. Each compatibility-matrix profile
+# (the minor versions upstream supports) is its own throwaway UUID-owned
+# cluster with private state beside it. Node images are kind v0.33.0's
+# published pins, never pulled by this harness.
+NODE_IMAGES = {
+    "": "kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5",
+    "v1.37": "kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5",
+    "v1.36": "kindest/node:v1.36.4@sha256:099e049362a1526b2db71494e1947aae99bd16290d7c895f2b7ea312e3cbfaed",
+    "v1.35": "kindest/node:v1.35.8@sha256:07b2536e30b803ed61d1677a79df6115f798ce64c80f9e22f6ed45afd09323c0",
+}
+PROFILE = os.environ.get("KITHSCOPE_TEST_CLUSTER_PROFILE", "")
+if PROFILE not in NODE_IMAGES:
+    raise SystemExit("unknown KITHSCOPE_TEST_CLUSTER_PROFILE; choose one of " + ", ".join(p for p in NODE_IMAGES if p))
+STATE = ROOT / "native/artifacts" / ("test-cluster-" + PROFILE if PROFILE else "test-cluster")
+RECORD = STATE / "ownership.json"
+CONFIG = STATE / "admin.kubeconfig"
+KIND = ROOT / ".tools/kind-v0.33.0/kind"
+IMAGE = NODE_IMAGES[PROFILE]
+KIND_SHA256 = "0c8c7dbe5e23594a198b786c4bc13dacc101fa6196b0cb0b23a1ca44e61f4b4f"
+LABEL = "kithscope.test/owner"
+READONLY_ACCOUNTS = ("inspector", "namespace-denied", "list-only")
+ACCEPTANCE_UUID = "0e4fdba0-50bf-4c0a-bc66-8c898ce4c403"
+
+
+def require(condition, message):
+    if not condition:
+        raise RuntimeError(message)
+
+
+def bounded_output(child, limit):
+    """Bound stdout before decoding; only read-only commands use this path."""
+    child.stdin.close()
+    streams = selectors.DefaultSelector()
+    output = {"stdout": bytearray(), "stderr": bytearray()}
+    for name in output:
+        streams.register(getattr(child, name), selectors.EVENT_READ, name)
+    deadline = time.monotonic() + 60
+    try:
+        while streams.get_map():
+            require(time.monotonic() < deadline, "bounded owned read exceeded60-second deadline")
+            for key, _ in streams.select(timeout=min(1, max(0, deadline - time.monotonic()))):
+                chunk = os.read(key.fileobj.fileno(), 65536)
+                if not chunk:
+                    streams.unregister(key.fileobj)
+                    continue
+                output[key.data].extend(chunk)
+                require(len(output[key.data]) <= (limit if key.data == "stdout" else 65536),
+                        "bounded owned read exceeded output limit")
+        child.wait(timeout=max(0.01, deadline - time.monotonic()))
+        return output["stdout"].decode("utf-8"), output["stderr"].decode("utf-8", errors="replace")
+    finally:
+        streams.close()
+        child.stdout.close()
+        child.stderr.close()
+
+
+def run(args, *, data=None, ok=True, max_stdout_bytes=None):
+    if max_stdout_bytes is not None:
+        require(data is None and 0 < max_stdout_bytes <= 16 * 1024 * 1024, "invalid bounded-read invocation")
+    env = dict(os.environ, KUBECONFIG=str(CONFIG), KIND_EXPERIMENTAL_PROVIDER="docker")
+    child = subprocess.Popen([str(a) for a in args], stdin=subprocess.PIPE,
+                             stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                             text=True, env=env, start_new_session=True)
+    try:
+        if max_stdout_bytes is None:
+            stdout, stderr = child.communicate(input=data, timeout=600)
+        else:
+            stdout, stderr = bounded_output(child, max_stdout_bytes)
+    except (subprocess.TimeoutExpired, KeyboardInterrupt, RuntimeError, OSError, UnicodeError) as error:
+        # kind may own a docker-pull child. Stop the owned process group too.
+        try:
+            os.killpg(child.pid, signal.SIGTERM)
+        except ProcessLookupError:
+            pass
+        try:
+            child.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            os.killpg(child.pid, signal.SIGKILL)
+            child.wait()
+        if isinstance(error, (RuntimeError, OSError, UnicodeError)):
+            raise
+        raise RuntimeError("owned command cancelled or exceeded 600-second deadline")
+    result = subprocess.CompletedProcess(args, child.returncode, stdout, stderr)
+    if ok and result.returncode:
+        # Avoid copying credentials or arbitrary API response bodies into diagnostics.
+        raise RuntimeError(f"{args[0]} {args[1]} failed (exit {result.returncode}); inspect owned environment locally")
+    return result
+
+
+def save(record):
+    target = STATE / "ownership.next"
+    target.write_text(json.dumps(record, indent=2) + "\n")
+    target.chmod(0o600)
+    target.replace(RECORD)
+
+
+def digest(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def kubectl(record, *args, config=CONFIG):
+    return run(["kubectl", "--kubeconfig", config, "--context", record["context"],
+                "--request-timeout=15s", *args]).stdout
+
+
+def inspect_container(record):
+    obj = json.loads(run(["docker", "inspect", record["name"] + "-control-plane"]).stdout)[0]
+    require(obj['Config']['Labels']['io.x-k8s.kind.cluster'] == record['name'], 'kind label mismatch')
+    if "container_id" in record:
+        require(obj['Id'] == record['container_id'], 'container identity changed')
+    return obj["Id"]
+
+
+def config_identity(record, *, bootstrap=False):
+    require(CONFIG.is_file() and (not CONFIG.is_symlink()), 'missing or symlinked dedicated kubeconfig')
+    if not bootstrap:
+        require(digest(CONFIG) == record['kubeconfig_sha256'], 'dedicated kubeconfig changed')
+    view = json.loads(kubectl(record, "config", "view", "-o", "json"))
+    require(len(view['contexts']) == len(view['clusters']) == len(view['users']) == 1, 'unexpected merged config')
+    require(view['current-context'] == record['context'], 'current context mismatch')
+    require(view['contexts'][0]['name'] == record['context'], 'explicit context mismatch')
+    endpoint = view["clusters"][0]["cluster"]["server"]
+    require(endpoint.startswith('https://127.0.0.1:'), 'API must bind loopback')
+    if not bootstrap:
+        require(endpoint == record['endpoint'], 'API endpoint changed')
+    return endpoint
+
+
+def guard():
+    require(not STATE.is_symlink(), "symlinked state directory")
+    require(RECORD.is_file() and (not RECORD.is_symlink()), 'no owned cluster record')
+    r = json.loads(RECORD.read_text())
+    require(r['status'] == 'ready', 'cluster bootstrap incomplete; do not guess ownership')
+    require(r['project'] == str(ROOT) and r['kubeconfig'] == str(CONFIG), 'project/config mismatch')
+    require(r.get('node_image', IMAGE) == IMAGE, 'node image differs from this profile')
+    uuid.UUID(r["uuid"])
+    config_identity(r)
+    inspect_container(r)
+    system = json.loads(kubectl(r, "get", "namespace", "kube-system", "-o", "json"))
+    require(system['metadata']['uid'] == r['kube_system_uid'], 'cluster UID changed')
+    nodes = json.loads(kubectl(r, "get", "nodes", "-o", "json"))["items"]
+    require(len(nodes) == 1 and nodes[0]['metadata']['labels'].get(LABEL) == r['uuid'], 'ownership UUID mismatch')
+    return r
+
+
+def selected_guard(expected_uuid):
+    """The acceptance grant selects one existing identity; never adopt by name."""
+    # A matrix profile accepts only the UUID its own private record created.
+    require(expected_uuid == ACCEPTANCE_UUID or PROFILE, "explicit approved existing UUID required")
+    r = guard()
+    require(r["uuid"] == expected_uuid and r["name"] == "kithscope-alpha-" + expected_uuid[:8]
+            and r["context"] == "kind-" + r["name"], "selected cluster identity mismatch")
+    return r
+
+
+def private_file(path):
+    require(path.is_file() and not path.is_symlink(), "missing or symlinked private file")
+    info = path.stat()
+    require(info.st_uid == os.getuid() and stat.S_IMODE(info.st_mode) == 0o600,
+            "private file must be owned by current user with mode0600")
+    require(info.st_size <= 1024 * 1024, "private file exceeds bound")
+
+
+def private_state():
+    require(STATE.is_dir() and not STATE.is_symlink(), "invalid private state directory")
+    require(STATE.stat().st_uid == os.getuid() and stat.S_IMODE(STATE.stat().st_mode) == 0o700,
+            "private state must be owned by current user with mode0700")
+
+
+def private_write(path, contents):
+    """Create privately from the first byte; refuse symlink/special destinations."""
+    private_state()
+    require(path.parent == STATE, "private output outside owned state")
+    if path.exists() or path.is_symlink():
+        private_file(path)
+    temp = STATE / (".private-" + str(uuid.uuid4()))
+    fd = os.open(temp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+    try:
+        with os.fdopen(fd, "w") as output:
+            output.write(contents)
+            output.flush()
+            os.fsync(output.fileno())
+        temp.replace(path)
+    finally:
+        if temp.exists():
+            temp.unlink()
+
+
+def account_claim(token, account):
+    """Use only the already-selected token's immutable SA UID as local evidence.
+
+    Decoding is not token authentication. The UID is compared to the existing SA
+    through the hash/container/kube-system verified admin connection before use.
+    """
+    require(isinstance(token, str) and len(token) <= 65536, "invalid existing account token")
+    pieces = token.split(".")
+    require(len(pieces) == 3, "existing account token is not a JWT")
+    try:
+        claims = json.loads(base64.urlsafe_b64decode(pieces[1] + "=" * (-len(pieces[1]) % 4)))
+        identity = claims["kubernetes.io"]
+        service = identity["serviceaccount"]
+        require(claims["sub"] == "system:serviceaccount:kithscope-lab:" + account
+                and identity["namespace"] == "kithscope-lab" and service["name"] == account
+                and bool(service["uid"]), "existing token service-account identity mismatch")
+        return service["uid"]
+    except (KeyError, TypeError, ValueError, UnicodeError):
+        raise RuntimeError("invalid existing token identity") from None
+
+
+def renewal_identity(r, account):
+    path = STATE / (account + ".kubeconfig")
+    private_file(path)
+    config = json.loads(path.read_text())  # Generated JSON only; never invoke a helper/parser.
+    require(config.get("kind") == "Config" and config.get("apiVersion") == "v1", "invalid account configuration")
+    require(len(config["contexts"]) == len(config["users"]) == len(config["clusters"]) == 1,
+            "account configuration must contain exactly one identity")
+    context, cluster, user = config["contexts"][0], config["clusters"][0], config["users"][0]
+    require(config["current-context"] == context["name"] == r["context"]
+            and context["context"] == dict(cluster=cluster["name"], user=account, namespace="kithscope-lab")
+            and user["name"] == account and set(user["user"]) == {"token"}, "account context/authentication mismatch")
+    require(cluster["cluster"]["server"] == r["endpoint"]
+            and not cluster["cluster"].get("insecure-skip-tls-verify")
+            and bool(cluster["cluster"].get("certificate-authority-data"))
+            and set(cluster["cluster"]) <= {"server", "certificate-authority-data"}, "account transport mismatch")
+    uid = account_claim(user["user"]["token"], account)
+    sa = json.loads(kubectl(r, "-n", "kithscope-lab", "get", "serviceaccount", account, "-o", "json"))
+    require(sa["metadata"]["name"] == account and sa["metadata"]["namespace"] == "kithscope-lab"
+            and sa["metadata"]["uid"] == uid and not sa["metadata"].get("deletionTimestamp"),
+            "existing service-account UID changed")
+    return config, uid
+
+
+def renew_readonly(expected_uuid):
+    """Only three TokenRequests and private local replacement. No apply/RBAC/workloads."""
+    private_state()
+    r = selected_guard(expected_uuid)
+    # Validate every existing config/SA BEFORE the first TokenRequest.
+    originals = {account: renewal_identity(r, account) for account in READONLY_ACCOUNTS}
+    admin_clusters = json.loads(kubectl(r, "config", "view", "--raw", "-o", "json"))["clusters"]
+    require(all(config["clusters"] == admin_clusters for config, _ in originals.values()),
+            "account CA/cluster does not match the verified admin transport")
+    renewed = {}
+    for account, (config, uid) in originals.items():
+        current = selected_guard(expected_uuid)
+        fresh, current_uid = renewal_identity(current, account)
+        require(fresh == config and current_uid == uid, "account changed during renewal")
+        token = kubectl(current, "-n", "kithscope-lab", "create", "token", account, "--duration=24h").strip()
+        require(account_claim(token, account) == uid, "renewed token service-account UID mismatch")
+        config["users"][0]["user"]["token"] = token
+        renewed[account] = json.dumps(config, indent=2) + "\n"
+    # Failed issuance leaves all original local credentials intact.
+    for account, contents in renewed.items():
+        private_write(STATE / (account + ".kubeconfig"), contents)
+    print("Renewed only inspector, namespace-denied and list-only tokens (requested24h); private configs replaced. RBAC/workloads untouched.")
+
+
+def mutate(*args, data=None):
+    r = guard()  # Recheck immediately before EVERY mutation, including each apply/token/delete.
+    return run(["kubectl", "--kubeconfig", CONFIG, "--context", r["context"],
+                "--request-timeout=30s", *args], data=data).stdout
+
+
+def create():
+    require(not STATE.is_symlink(), "symlinked state directory")
+    if PROFILE and RECORD.is_file() and not RECORD.is_symlink():
+        # A matrix profile is throwaway: a deleted cluster's tombstone is kept
+        # beside it, and only a deleted one; anything else still refuses.
+        old = json.loads(RECORD.read_text())
+        if old.get("status") == "deleted" and not CONFIG.exists():
+            RECORD.rename(STATE / ("ownership-" + old["uuid"][:8] + ".deleted.json"))
+    require(not RECORD.exists() and (not CONFIG.exists()), 'one-cluster record already exists; refusing another creation')
+    require(KIND.is_file() and digest(KIND) == KIND_SHA256,
+            "install checksum-verified darwin-arm64 kind v0.33.0 first")
+    STATE.mkdir(parents=True, exist_ok=True, mode=0o700)
+    STATE.chmod(0o700)
+    identity = str(uuid.uuid4())
+    name = "kithscope-alpha-" + identity[:8]
+    existing = run(["docker", "inspect", name + "-control-plane"], ok=False)
+    require(existing.returncode != 0, 'container name already occupied')
+    r = dict(uuid=identity, name=name, context="kind-" + name, project=str(ROOT),
+             kubeconfig=str(CONFIG), status="creating", node_image=IMAGE)
+    save(r)  # Intent is durable before cluster creation. Failure never silently retries/reuses.
+    configuration = dict(kind="Cluster", apiVersion="kind.x-k8s.io/v1alpha4",
+                         networking=dict(apiServerAddress="127.0.0.1"),
+                         nodes=[dict(role="control-plane", labels={LABEL: identity})])
+    cfg = STATE / "kind.json"
+    cfg.write_text(json.dumps(configuration))
+    bootstrap(r)
+
+def bootstrap(r):
+    cfg = STATE / "kind.json"
+    run([KIND, "create", "cluster", "--name", r["name"], "--image", IMAGE,
+         "--config", cfg, "--kubeconfig", CONFIG, "--wait", "120s"])
+    CONFIG.chmod(0o600)
+    r["container_id"] = inspect_container(r)
+    r["endpoint"] = config_identity(r, bootstrap=True)
+    nodes = json.loads(kubectl(r, "get", "nodes", "-o", "json"))["items"]
+    require(len(nodes) == 1 and nodes[0]['metadata']['labels'].get(LABEL) == r['uuid'], 'bootstrap UUID mismatch')
+    r["kube_system_uid"] = json.loads(kubectl(r, "get", "namespace", "kube-system", "-o", "json"))["metadata"]["uid"]
+    r["kubeconfig_sha256"] = digest(CONFIG)
+    r["status"] = "ready"
+    save(r)
+    print("Created UUID-owned cluster:", r["name"])
+
+
+def expected_kind(record):
+    return dict(kind="Cluster", apiVersion="kind.x-k8s.io/v1alpha4",
+                networking=dict(apiServerAddress="127.0.0.1"),
+                nodes=[dict(role="control-plane", labels={LABEL: record["uuid"]})])
+
+
+def absent_owned_nodes(record):
+    # Both successful inventories are required. A daemon/query failure never
+    # counts as proof that a named container does not exist.
+    for selector in ("name=" + record["name"], "label=io.x-k8s.kind.cluster=" + record["name"]):
+        found = run(["docker", "container", "ls", "--all", "--filter", selector,
+                     "--format", "{{.Names}}"])
+        require(not found.stdout.strip(), "expected cluster name or cluster-labelled node already exists; refusing adoption")
+
+
+def resume_guard(expected_uuid):
+    require(expected_uuid is not None, "resume requires explicit --uuid for the immutable recorded intent")
+    identity = str(uuid.UUID(expected_uuid))
+    require(identity == expected_uuid, "resume UUID must be canonical")
+    require(not STATE.is_symlink() and RECORD.is_file() and not RECORD.is_symlink(), "invalid owned intent state")
+    r = json.loads(RECORD.read_text())
+    name = "kithscope-alpha-" + identity[:8]
+    expected = dict(uuid=identity, name=name, context="kind-" + name, project=str(ROOT),
+                    kubeconfig=str(CONFIG), status="creating", node_image=IMAGE)
+    require(r == expected, "intent is not the exact original incomplete project/config/image/name/UUID; ready identity or unexpected fields refused")
+    require(not CONFIG.exists() and not CONFIG.is_symlink(), "admin kubeconfig already exists; refusing bootstrap adoption")
+    cfg = STATE / "kind.json"
+    require(cfg.is_file() and not cfg.is_symlink() and json.loads(cfg.read_text()) == expected_kind(r),
+            "persisted kind configuration differs from immutable UUID/loopback/single-node intent")
+    require(KIND.is_file() and not KIND.is_symlink() and digest(KIND) == KIND_SHA256, "pinned kind binary digest mismatch")
+    digests = json.loads(run(["docker", "image", "inspect", IMAGE, "--format", "{{json .RepoDigests}}"]).stdout)
+    expected_digest = "kindest/node@" + IMAGE.split("@", 1)[1]
+    require(any(d.removeprefix("docker.io/") == expected_digest for d in digests), "pinned official node digest is not locally verified")
+    absent_owned_nodes(r)
+    return r
+
+
+def resume(expected_uuid):
+    # No ownership/config intent is overwritten or regenerated. This is only
+    # the first successful bootstrap of the same previously uncreated cluster.
+    r = resume_guard(expected_uuid)
+    bootstrap(r)
+
+
+def provision():
+    manifest = (ROOT / "native/test-cluster/fixtures.json").read_text()
+    mutate("apply", "-f", "-", data=manifest)
+    r = guard()
+    # Raw view is used only in memory. Neither CA credentials nor tokens are printed.
+    view = json.loads(kubectl(r, "config", "view", "--raw", "-o", "json"))
+    for account in ("inspector", "namespace-denied", "list-only", "editor"):
+        token = mutate("-n", "kithscope-lab", "create", "token", account, "--duration=24h").strip()
+        readonly = dict(apiVersion="v1", kind="Config", clusters=view["clusters"],
+                        contexts=[dict(name=r["context"], context=dict(cluster=view["clusters"][0]["name"], user=account, namespace="kithscope-lab"))],
+                        users=[dict(name=account, user=dict(token=token))], **{"current-context": r["context"]})
+        out = STATE / (account + ".kubeconfig")
+        out.write_text(json.dumps(readonly, indent=2))
+        out.chmod(0o600)
+    print("Fixtures applied; 24-hour read-only and narrowly scoped synthetic-editor configs generated in ignored " + str(STATE.relative_to(ROOT)))
+
+
+def check():
+    r = guard()
+    pods = json.loads(kubectl(r, "-n", "kithscope-lab", "get", "pods", "-o", "json"))["items"]
+    print(json.dumps(dict(name=r["name"], context=r["context"], endpoint=r["endpoint"],
+                         pods=[dict(name=p["metadata"]["name"], uid=p["metadata"]["uid"], phase=p["status"]["phase"],
+                                    restarts=sum(c["restartCount"] for c in p["status"].get("containerStatuses", []))) for p in pods]), indent=2))
+
+
+def wait_ready():
+    """Bounded observation of real current/previous logs; never manufacture readiness."""
+    deadline = time.monotonic() + 120
+    reason = "fixtures have not reached stable inspection conditions"
+    while time.monotonic() < deadline:
+        r = guard()
+        pods = json.loads(kubectl(r, "-n", "kithscope-lab", "get", "pods", "-o", "json"))["items"]
+        crash = next((p for p in pods if p["metadata"].get("labels", {}).get("app") == "crashing"
+                      and not p["metadata"].get("deletionTimestamp")
+                      and p["metadata"].get("labels", {}).get("kithscope.test/scenario") == "previous-exit42-current-unready"), None)
+        healthy = next((p for p in pods if p["metadata"].get("labels", {}).get("app") == "healthy"), None)
+        ready = healthy and len(healthy["status"].get("containerStatuses", [])) == 2 and all(
+            c["ready"] for c in healthy["status"]["containerStatuses"])
+        state = (crash["status"].get("containerStatuses") or [{}])[0] if crash else {}
+        if ready and "running" in state.get("state", {}) and state.get("restartCount") == 1 and state.get("ready") is False and state.get("lastState", {}).get("terminated", {}).get("exitCode") == 42:
+            name = crash["metadata"]["name"]
+            current = kubectl(r, "-n", "kithscope-lab", "logs", name, "-c", "app", "--tail=20")
+            previous = kubectl(r, "-n", "kithscope-lab", "logs", name, "-c", "app", "--previous", "--tail=20")
+            events = json.loads(kubectl(r, "-n", "kithscope-lab", "get", "events", "--field-selector", "involvedObject.uid=" + crash["metadata"]["uid"], "-o", "json"))
+            probe_failed = any(e.get("reason") == "Unhealthy" and "Readiness probe failed" in e.get("message", "") for e in events["items"])
+            if "kithscope synthetic current" in current and "failure exit=42" in previous and probe_failed:
+                print(json.dumps(dict(name=name, uid=crash["metadata"]["uid"], restarts=state["restartCount"],
+                                      observed_current_state="running", previous_exit=42,
+                                      current_marker=True, previous_marker=True, readiness_false=True, readiness_failure_event=True,
+                                      note="first incarnation exit42; current incarnation streams indefinitely with deliberately failed real readiness"), indent=2))
+                return
+            reason = "current/previous marker or actual readiness-failure Event unavailable"
+        time.sleep(1)
+    raise RuntimeError("readiness deadline120s: " + reason)
+
+
+def verify():
+    """Read-only protocol evidence; this is not native-app interaction evidence."""
+    r = guard()
+    results = {}
+    for account in ("inspector", "namespace-denied", "list-only"):
+        config = STATE / (account + ".kubeconfig")
+        require(config.is_file() and not config.is_symlink(), "missing read-only config")
+        view = json.loads(kubectl(r, "config", "view", "-o", "json", config=config))
+        require(len(view["clusters"]) == len(view["contexts"]) == len(view["users"]) == 1,
+                "read-only config must not merge contexts")
+        require(view["clusters"][0]["cluster"]["server"] == r["endpoint"], "read-only endpoint mismatch")
+        require(view["current-context"] == r["context"], "read-only context mismatch")
+        def read(*args):
+            return kubectl(r, *args, config=config)
+        permissions = {}
+        for resource, verb, scope in (("namespaces", "list", []), ("pods", "list", ["-n", "kithscope-lab"]),
+                                      ("pods", "watch", ["-n", "kithscope-lab"]),
+                                      ("pods", "create", ["-n", "kithscope-lab"]),
+                                      ("pods", "list", ["-n", "kithscope-denied"])):
+            # can-i uses an authorization review (not a persisted workload mutation).
+            guard()
+            answer = run(["kubectl", "--kubeconfig", config, "--context", r["context"],
+                          "--request-timeout=15s", "auth", "can-i", verb, resource, *scope], ok=False)
+            permissions[verb + " " + resource + " " + " ".join(scope)] = answer.stdout.strip() == "yes"
+        require(permissions["list namespaces "] == (account == "inspector"), "unexpected namespace permission")
+        require(permissions["list pods -n kithscope-lab"], "missing Pod inspection permission")
+        require(permissions["watch pods -n kithscope-lab"] == (account != "list-only"), "unexpected watch permission")
+        require(not permissions["create pods -n kithscope-lab"], "app identity can mutate Pods")
+        require(not permissions["list pods -n kithscope-denied"], "denied fixture unexpectedly accessible")
+        page = json.loads(read("get", "--raw", "/api/v1/namespaces/kithscope-lab/pods?limit=1"))
+        require(len(page["items"]) == 1 and bool(page["metadata"].get("continue")), "pagination not exercised")
+        pods = json.loads(read("-n", "kithscope-lab", "get", "pods", "-o", "json"))["items"]
+        healthy = next(p for p in pods if p["metadata"]["labels"].get("app") == "healthy")
+        crash = next(p for p in pods if p["metadata"]["labels"].get("app") == "crashing")
+        pending = next(p for p in pods if p["metadata"]["name"] == "pending")
+        require(all(c["ready"] for c in healthy["status"].get("containerStatuses", []))
+                and len(healthy["status"].get("containerStatuses", [])) == 2, "healthy containers not ready")
+        state = crash["status"]["containerStatuses"][0]
+        require(state["restartCount"] == 1 and "running" in state["state"] and not state["ready"] and state.get("lastState", {}).get("terminated", {}).get("exitCode") == 42, "expected one prior exit42 and current running-but-unready instance")
+        current = read("-n", "kithscope-lab", "logs", crash["metadata"]["name"], "-c", "app", "--tail=20", "--timestamps=true")
+        previous = read("-n", "kithscope-lab", "logs", crash["metadata"]["name"], "-c", "app", "--previous", "--tail=20")
+        require("kithscope synthetic current" in current and "failure exit=42" in previous, "current/previous logs missing")
+        owner = crash["metadata"]["ownerReferences"][0]
+        replica = json.loads(read("-n", "kithscope-lab", "get", "replicaset", owner["name"], "-o", "json"))
+        require(replica["metadata"]["uid"] == owner["uid"] and
+                replica["metadata"]["ownerReferences"][0]["name"] == "crashing", "owner chain mismatch")
+        yaml = read("-n", "kithscope-lab", "get", "pod", crash["metadata"]["name"], "-o", "yaml")
+        events = json.loads(read("-n", "kithscope-lab", "get", "events", "--field-selector",
+                                 "involvedObject.uid=" + crash["metadata"]["uid"], "-o", "json"))
+        require(crash["metadata"]["uid"] in yaml and events["items"], "YAML/events missing")
+        require(any(e.get("reason") == "Unhealthy" and "Readiness probe failed" in e.get("message", "") for e in events["items"]), "actual readiness-probe failure Event missing")
+        require(pending["status"]["phase"] == "Pending" and any(
+            c.get("reason") == "Unschedulable" for c in pending["status"].get("conditions", [])), "Pending condition missing")
+        results[account] = dict(permissions=permissions, pod_count=len(pods), pagination=True,
+                                owner_chain=True, current_logs=True, previous_logs=True,
+                                yaml_uid=True, event_count=len(events["items"]), pending_unschedulable=True,
+                                current_running_unready=True, previous_exit=42, restart_count=state["restartCount"], readiness_failure_event=True)
+    print(json.dumps(dict(cluster=r["name"], context=r["context"], endpoint=r["endpoint"],
+                         scope="kubectl read-only API checks; not app UI acceptance", results=results), indent=2))
+
+
+def replace():
+    r = guard()
+    before = json.loads(kubectl(r, "-n", "kithscope-lab", "get", "pod", "same-name", "-o", "json"))["metadata"]["uid"]
+    mutate("-n", "kithscope-lab", "delete", "pod", "same-name", "--wait=true", "--timeout=30s")
+    fixtures = json.loads((ROOT / "native/test-cluster/fixtures.json").read_text())
+    pod = next(item for item in fixtures["items"] if item["kind"] == "Pod" and item["metadata"]["name"] == "same-name")
+    mutate("create", "-f", "-", data=json.dumps(pod))
+    r = guard()
+    after = json.loads(kubectl(r, "-n", "kithscope-lab", "get", "pod", "same-name", "-o", "json"))["metadata"]["uid"]
+    require(before != after, 'identity assertion failed')
+    print(json.dumps(dict(name="same-name", old_uid=before, new_uid=after)))
+
+
+def delete():
+    r = guard()
+    # Delete the recorded container ID, never a cluster selected only by a reusable name.
+    run(["docker", "rm", "--force", "--volumes", r["container_id"]])
+    r["status"] = "deleted"
+    save(r)
+    for path in STATE.glob("*.kubeconfig"):
+        path.unlink()
+    print("Deleted owned node only; retained ownership tombstone. Shared kind Docker network untouched.")
+
+
+def main():
+    os.umask(0o077)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("command", choices=("create", "provision", "check", "replace", "delete", "identity", "verify", "resume", "wait-ready", "renew-readonly"))
+    parser.add_argument("--uuid", help="required explicit UUID for resume or renew-readonly")
+    args = parser.parse_args()
+    command = args.command
+    if command == "wait-ready":
+        wait_ready()
+    elif command == "resume":
+        resume(args.uuid)
+    elif command == "renew-readonly":
+        renew_readonly(args.uuid)
+    elif command == "identity":
+        r = guard()
+        print(json.dumps({k: r[k] for k in ("name", "uuid", "context", "endpoint", "kubeconfig")}, indent=2))
+    else:
+        globals()[command]()
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (AssertionError, RuntimeError, OSError, KeyError, ValueError, subprocess.TimeoutExpired) as error:
+        sys.exit("Refused/failed: " + str(error))

@@ -1,0 +1,403 @@
+{
+  "schema": 1,
+  "baseline": "ed916b292ad97f7994aa110f6b80278410d55186",
+  "meaning": "Source-level functional coverage, not native acceptance: Workspace uses typed native hosts over the Rust core, and action names label backend capabilities. Representative tests are evidence routes; current resource-workflow gate logs retain actual passes, failures and pending checks. Earlier native captures do not certify the new source.",
+  "actions": 88,
+  "groups": [
+    {
+      "capability": "Connection references",
+      "status": "partial-workspace",
+      "actions": [
+        "Contexts",
+        "Connect",
+        "Disconnect"
+      ],
+      "workspace": "Settings › Connections lists every context of the remembered kubeconfig files and connects explicitly; the sidebar connection card switches the browsing connection.",
+      "source": [
+        "ui/components/Connections.tsx",
+        "crates/kithscope-app/src/connections.rs"
+      ],
+      "representative_tests": [
+        "crates/kithscope-app/src/tsx.rs",
+        "crates/kithscope-app/src/pagination_tests.rs"
+      ]
+    },
+    {
+      "capability": "Authentication providers",
+      "status": "partial-workspace",
+      "actions": [
+        "InspectAuthentication",
+        "ApproveAuthentication",
+        "RenewAuthentication",
+        "AuthenticationState",
+        "BeginAuthentication",
+        "AuthenticationInput",
+        "AuthenticationPoll"
+      ],
+      "workspace": "Connect reviews a context's exec credential plugin (command, masked arguments, environment names) and runs it only after approval; approvals last for the app session unless remembered (bound to the executable's SHA-256; Settings forgets them). Interactive plugins sign in on a sheet (device-code link and code, bounded prompt output, masked stdin line, Cancel, Try again), on first connect and from an authentication-failed list notice.",
+      "source": [
+        "ui/components/SignIn.tsx",
+        "crates/kithscope-app/src/sign_in.rs",
+        "crates/kithscope-app/src/connections.rs",
+        "crates/kithscope-kube/src/auth.rs"
+      ],
+      "representative_tests": [
+        "crates/kithscope-app/src/exec_auth_tests.rs"
+      ]
+    },
+    {
+      "capability": "Resource browsing",
+      "status": "partial-workspace",
+      "actions": [
+        "Discover",
+        "Subscribe",
+        "Page",
+        "ResourceTypes"
+      ],
+      "workspace": "Existing Pods/Deployments retain their working browser. Generic built-in/custom kinds now have discovered GVR descriptors, bounded catalogue and row paging, explicit namespace scope/search/supported sorting and stamped native table selection. Scope/loading/denied/stale/degraded/error states remain distinct; no aggregate browser or native visual acceptance is implied.",
+      "source": [
+        "ui/Workspace.tsx",
+        "crates/kithscope-app/src/tsx.rs",
+        "crates/kithscope-app/src/workspace.rs",
+        "ui/pages/ResourceWorkflow.tsx",
+        "crates/kithscope-app/src/resource_workflow.rs",
+        "crates/kithscope-app/src/resource_workflow_ui.rs"
+      ],
+      "representative_tests": [
+        "crates/kithscope-app/src/tsx.rs",
+        "crates/kithscope-app/src/pagination_tests.rs",
+        "crates/kithscope-app/src/resource_workflow_tests.rs"
+      ]
+    },
+    {
+      "capability": "Inspection and retained resources",
+      "status": "partial-workspace",
+      "actions": [
+        "Detail",
+        "Document",
+        "Events",
+        "Relationships"
+      ],
+      "workspace": "Generic original-connection/GVR/namespace/name/UID inspectors and up to 12 retained pages expose factual overview, UID-scoped Events, relationships, schema and paged YAML/JSON documents. Native list stays mounted behind inspector/full-page/editor presentation; sections and sensitive access have separate lifetimes. Physical focus, selection and layout remain pending.",
+      "source": [
+        "ui/pages/ResourcePage.tsx",
+        "crates/kithscope-app/src/resource_pages.rs",
+        "crates/kithscope-app/src/inspection.rs",
+        "ui/pages/ResourceWorkflow.tsx",
+        "crates/kithscope-app/src/resource_workflow.rs",
+        "crates/kithscope-app/src/resource_workflow_ui.rs"
+      ],
+      "representative_tests": [
+        "crates/kithscope-app/src/tsx.rs",
+        "crates/kithscope-app/src/inspection.rs",
+        "crates/kithscope-app/src/resource_workflow_tests.rs"
+      ]
+    },
+    {
+      "capability": "Sensitive values",
+      "status": "partial-workspace",
+      "actions": [
+        "InspectVolatile",
+        "RevealValues"
+      ],
+      "workspace": "Generic Secret/ConfigMap documents are masked until explicit Reveal values. A section request serial rejects late masked/reveal responses, and hidden/partial values cannot form an editable base. UID-less objects use separate inspect_volatile read-only state; persistent tabs/edit actions require a UID. Actual component/regression outcomes belong to the dated gate report.",
+      "source": [
+        "ui/pages/ResourceWorkflow.tsx",
+        "crates/kithscope-app/src/resource_workflow.rs",
+        "crates/kithscope-app/src/resource_workflow_ui.rs"
+      ],
+      "representative_tests": [
+        "crates/kithscope-app/src/resource_workflow_tests.rs"
+      ]
+    },
+    {
+      "capability": "Schema and draft comparison",
+      "status": "partial-workspace",
+      "actions": [
+        "Schema"
+      ],
+      "workspace": "Schema is exposed on generic resource inspection. Existing replacement drafts have bounded review summary, native side-by-side diff/exact request and reload with retained local text.",
+      "source": [
+        "ui/pages/ResourceWorkflow.tsx",
+        "crates/kithscope-app/src/resource_workflow.rs",
+        "crates/kithscope-app/src/resource_workflow_ui.rs"
+      ],
+      "representative_tests": [
+        "crates/kithscope-app/src/resource_workflow_tests.rs"
+      ]
+    },
+    {
+      "capability": "Existing YAML review flow",
+      "status": "partial-workspace",
+      "actions": [
+        "SetDraft",
+        "PreviewDocument",
+        "PreviewReplace",
+        "Apply",
+        "Observe"
+      ],
+      "workspace": "Generic existing-resource replacement uses one Rust-retained original-target draft, independent YAML/JSON format conversion, exact native editor sampling, validation/server dry-run, single-use Apply, original-target observation and retained conflict/unknown recovery. Editing invalidates review; unknown/consumed outcomes retain observation requirements before another review. Create/patch/delete/scale and provider operation product surfaces are outside this milestone.",
+      "source": [
+        "crates/kithscope-app/src/editing.rs",
+        "crates/kithscope-app/src/resource_pages.rs",
+        "ui/pages/ResourcePage.tsx",
+        "ui/pages/ResourceWorkflow.tsx",
+        "crates/kithscope-app/src/resource_workflow.rs",
+        "crates/kithscope-app/src/resource_workflow_ui.rs"
+      ],
+      "representative_tests": [
+        "crates/kithscope-app/src/editing.rs",
+        "crates/kithscope-app/src/resource_workflow_tests.rs"
+      ]
+    },
+    {
+      "capability": "Current metrics",
+      "status": "partial-workspace",
+      "actions": [
+        "Metrics"
+      ],
+      "workspace": "Overview availability and rankings; live CPU/Memory in the Pods list and inspector, Deployment, StatefulSet, DaemonSet, ReplicaSet and Job sums by matchLabels, and Node usage against allocatable in the Nodes list and inspector. Refreshed every 15 seconds; failed refreshes keep values.",
+      "source": [
+        "ui/pages/Overview.tsx",
+        "crates/kithscope-app/src/overview_metrics.rs",
+        "crates/kithscope-app/src/live.rs",
+        "crates/kithscope-app/src/node_usage.rs"
+      ],
+      "representative_tests": [
+        "crates/kithscope-app/src/usage_tests.rs",
+        "crates/kithscope-app/src/resource_workflow_tests.rs"
+      ]
+    },
+    {
+      "capability": "Historical metrics",
+      "status": "partial-workspace",
+      "actions": [
+        "PrometheusConnect",
+        "PrometheusService",
+        "HistoricalMetrics",
+        "HistoricalPage"
+      ],
+      "workspace": "Inspector usage history: CPU and Memory over 1h, 6h or 24h for Pods, workloads and Nodes, from a Prometheus Service found per connection through the API service proxy; Settings › Connections Auto/Off. No explicit endpoint, expression or external HTTPS source control.",
+      "source": [
+        "crates/kithscope-app/src/usage_history.rs",
+        "crates/kithscope-kube/src/history.rs"
+      ],
+      "representative_tests": [
+        "crates/kithscope-app/src/usage_history_tests.rs"
+      ]
+    },
+    {
+      "capability": "Resource operations",
+      "status": "partial-workspace",
+      "actions": [
+        "PreviewCreate",
+        "PreviewPatch",
+        "PreviewDelete",
+        "PreviewScale",
+        "PreviewRestart",
+        "PreviewSuspend",
+        "PreviewRunJob",
+        "PreviewCordon",
+        "PreviewRollback",
+        "ReviewOperation",
+        "RolloutHistory",
+        "RolloutStatus"
+      ],
+      "workspace": "Reviewed Scale, Restart, Suspend / resume, Delete, Roll back (revision list), Run now (CronJobs) and Cordon / Uncordon from the row menu, each with a server dry-run preview and one submit. New resource (⌘N, Go to, a list's +) creates one YAML document after a server dry-run review.",
+      "source": [
+        "crates/kithscope-app/src/resource_operations.rs"
+      ],
+      "representative_tests": [
+        "crates/kithscope-app/src/operations_tests.rs"
+      ]
+    },
+    {
+      "capability": "Terminal and attach",
+      "status": "partial-workspace",
+      "actions": [
+        "Terminal",
+        "Attach",
+        "TerminalInput",
+        "TerminalResize",
+        "TerminalPoll"
+      ],
+      "workspace": "Pod Shell opens directly in a resizable bottom pane, expandable to the workspace, with native input/output and retained original-target work tabs. Fresh inventory selects a running container; Auto chooses Bash/Ash/Sh once through a fixed exec bootstrap. Explicit container/shell changes create separate captured sessions. Close/quit cancel transport; no automatic reconnect or post-exit fallback. Attach (kubectl attach -i) sits beside Shell for containers whose spec keeps stdin open (inspector, resource tab, Pods row menu) in the same pane: no command, Stop only detaches, TTY containers resize, others are a local-echo line stream; a replaced Pod ends it. Input, resize and replaced-Pod Retry also pass in the app on kind; hardware-repeat timing and full terminal conformance are unverified.",
+      "source": [
+        "ui/pages/PodShellPage.tsx",
+        "crates/kithscope-app/src/pod_shell.rs",
+        "crates/kithscope-app/src/pod_shell_worker.rs",
+        "crates/kithscope-kube/src/sessions.rs"
+      ],
+      "representative_tests": [
+        "crates/kithscope-app/src/pod_shell_tests.rs",
+        "crates/kithscope-app/src/pod_attach_tests.rs",
+        "crates/kithscope-app/src/pod_shell_worker_tests.rs",
+        "crates/kithscope-kube/src/sessions.rs"
+      ]
+    },
+    {
+      "capability": "Port forwarding",
+      "status": "partial-workspace",
+      "actions": [
+        "Forward",
+        "ForwardPoll"
+      ],
+      "workspace": "Ports rows in Pod, Deployment, StatefulSet and Service inspectors and in resource tabs, Option-Command-F, the row menu and the Forwards page; Recent is kept between launches and starts only on its own connection.",
+      "source": [
+        "crates/kithscope-app/src/forwards.rs",
+        "crates/kithscope-kube/src/sessions.rs",
+        "ui/pages/ForwardsPage.tsx"
+      ],
+      "representative_tests": [
+        "crates/kithscope-app/src/forward_tests.rs"
+      ]
+    },
+    {
+      "capability": "Retained log reader",
+      "status": "partial-workspace",
+      "actions": [
+        "Logs",
+        "ResolveLogTargets",
+        "LogsPoll",
+        "LogSources",
+        "LogSearch",
+        "LogExport"
+      ],
+      "workspace": "Pod/application/init/ephemeral current and reported previous instance choices, the dock and one Logs tab per source (a container or a workload's Pods, up to four sessions, each keeping its buffer, follow state and search), filters, bounded history and export. Workload logs aggregate up to 8 Pods resolved through the owner chain, with a Sources menu and Follow new Pods.",
+      "source": [
+        "ui/pages/ResourcePage.tsx",
+        "crates/kithscope-app/src/resource_pages.rs",
+        "crates/kithscope-app/src/live.rs",
+        "crates/kithscope-app/src/log_toolbar.rs",
+        "crates/kithscope-app/src/workload_logs.rs"
+      ],
+      "representative_tests": [
+        "crates/kithscope-app/src/live_tests.rs",
+        "crates/kithscope-app/src/pagination_tests.rs",
+        "crates/kithscope-app/src/tsx.rs",
+        "crates/kithscope-app/src/log_sessions_tests.rs",
+        "crates/kithscope-app/src/workload_logs_tests.rs"
+      ]
+    },
+    {
+      "capability": "Log reconnect",
+      "status": "partial-workspace",
+      "actions": [
+        "LogReconnect"
+      ],
+      "workspace": "The log toolbar's Resume continues a stopped, ended or failed live session in place on its original connection and Pod UIDs, keeping its buffer, search and follow state; the catch-up is bounded (1,000 lines) and marked when earlier lines were skipped. A present container's live stream restarts after it exits.",
+      "source": [
+        "crates/kithscope-app/src/live.rs",
+        "crates/kithscope-app/src/workload_logs.rs",
+        "crates/kithscope-app/src/log_toolbar.rs"
+      ],
+      "representative_tests": [
+        "crates/kithscope-app/src/log_resume_tests.rs"
+      ]
+    },
+    {
+      "capability": "Node drain",
+      "status": "partial-workspace",
+      "actions": [
+        "PreviewDrain",
+        "Drain",
+        "DrainPoll"
+      ],
+      "workspace": "Node row menu Drain… reviews explicit options, evictions, skips and blockers, then runs one bounded session with per-Pod progress and Stop. No grace-period override.",
+      "source": [
+        "ui/components/ResourceOperations.tsx",
+        "crates/kithscope-app/src/resource_operations.rs",
+        "crates/kithscope-app/src/resource_drain.rs"
+      ],
+      "representative_tests": [
+        "crates/kithscope-app/src/operations_tests.rs"
+      ]
+    },
+    {
+      "capability": "GitOps",
+      "status": "partial-workspace",
+      "actions": [
+        "Ecosystem",
+        "ArgoSync",
+        "ArgoRefresh",
+        "FluxReconcile",
+        "FluxSuspend",
+        "ApplyEcosystem"
+      ],
+      "workspace": "Argo CD Applications and Flux toolkit objects list with health and sync/reconcile summaries; the inspector Overview leads with Sync or Reconciliation, conditions and managed resources that open on the same connection. Sync (Prune), Refresh (Hard), Reconcile and Suspend/Resume go through the shared reviewed dialog over prepare_ecosystem_action, one submit. The QuickJS Ecosystem/ApplyEcosystem bridge actions are not used; no other GitOps kinds or writes, and no native visual or real-controller acceptance.",
+      "source": [
+        "crates/kithscope-kube/src/backend.rs",
+        "crates/kithscope-app/src/gitops_overview.rs",
+        "crates/kithscope-app/src/resource_operations.rs",
+        "crates/kithscope-app/src/resource_workflow.rs",
+        "ui/pages/ResourceWorkflow.tsx",
+        "ui/components/ResourceOperations.tsx"
+      ],
+      "representative_tests": [
+        "crates/kithscope-app/src/gitops_tests.rs",
+        "crates/kithscope-app/src/gitops_overview.rs",
+        "crates/kithscope-kube/src/backend.rs"
+      ]
+    },
+    {
+      "capability": "Helm",
+      "status": "partial-workspace",
+      "actions": [
+        "HelmConnect",
+        "HelmList",
+        "HelmDetails",
+        "HelmValues",
+        "HelmManifests",
+        "HelmHistory",
+        "HelmRepositories",
+        "HelmAddRepository",
+        "HelmRemoveRepository",
+        "HelmUpdateRepositories",
+        "HelmRegistryLogin",
+        "HelmRegistryLogout",
+        "HelmSearchCharts",
+        "HelmPullChart",
+        "HelmImportChart",
+        "HelmChartDetails",
+        "HelmPreviewInstall",
+        "HelmPreviewUpgrade",
+        "HelmPreviewRollback",
+        "HelmPreviewUninstall",
+        "HelmApply"
+      ],
+      "workspace": "Helm releases page: first-use approval of the user's Helm 3 or 4 by path and SHA-256, release list in the scope, inspector with Overview, Values (user-supplied or all; secret-looking values masked until shown), History and Manifest, and reviewed Roll back and Uninstall with one submit. Install chart and Upgrade open one sheet: repository search with a version choice, an OCI reference or a local package, release name, namespace and values in the native editor, a server dry-run review and one submit; repositories are listed, added, removed and updated there. Registry login/logout and chart details have no workspace control.",
+      "source": [
+        "crates/kithscope-kube/src/helm.rs",
+        "crates/kithscope-app/src/helm_ui.rs",
+        "ui/pages/HelmPage.tsx"
+      ],
+      "representative_tests": [
+        "crates/kithscope-app/src/helm_tests.rs"
+      ]
+    },
+    {
+      "capability": "Lifetime handles",
+      "status": "partial-workspace",
+      "actions": [
+        "Close"
+      ],
+      "workspace": "Typed Rust hosts retain original resource pages/drafts and existing log owners across browsing/Settings; closing resource pages cancels their work and workspace cleanup aborts bounded pending jobs. Last active generic resource tab returns to another work tab or Overview without resetting list state.",
+      "source": [
+        "ui/Workspace.tsx",
+        "crates/kithscope-app/src/tsx.rs",
+        "crates/kithscope-app/src/resource_pages.rs",
+        "ui/pages/ResourceWorkflow.tsx",
+        "crates/kithscope-app/src/resource_workflow.rs",
+        "crates/kithscope-app/src/resource_workflow_ui.rs"
+      ],
+      "representative_tests": [
+        "crates/kithscope-app/src/tsx.rs",
+        "crates/kithscope-app/src/resource_workflow_tests.rs"
+      ]
+    }
+  ],
+  "pending": [
+    "Native visuals/input/IME/VoiceOver/presented-frame checks",
+    "Real managed-cloud compatibility"
+  ]
+}

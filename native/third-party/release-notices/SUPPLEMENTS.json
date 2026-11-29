@@ -1,0 +1,518 @@
+{
+  "schema": 1,
+  "scope": "Exact published crate VCS revisions; upstream source notices, no legal certification",
+  "standard_license_texts": [
+    {
+      "bytes": 11358,
+      "declared_for": [
+        "mac@0.1.1"
+      ],
+      "file": "texts/cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30.txt",
+      "path": "Apache-2.0",
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "url": "https://www.apache.org/licenses/LICENSE-2.0.txt"
+    },
+    {
+      "bytes": 7048,
+      "declared_for": [
+        "hexf-parse@0.2.1"
+      ],
+      "file": "texts/a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499.txt",
+      "path": "CC0-1.0",
+      "sha256": "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499",
+      "url": "https://creativecommons.org/publicdomain/zero/1.0/legalcode.txt"
+    }
+  ],
+  "supplements": [
+    {
+      "crates": [
+        {
+          "name": "taffy",
+          "path_in_vcs": "",
+          "vcs_info_sha256": "1f8b8f7de7adcc1f94fb5fe3770c9c7172f29a22e1eb8a5256c1e5815c5a40bb",
+          "version": "0.16.0"
+        }
+      ],
+      "notices": [
+        {
+          "bytes": 1100,
+          "file": "texts/f97daf1a0124413dccf399a4e6626b4b74acd05282f80b6d64ac82225650b77a.txt",
+          "git_blob_sha": "f6b3d8f95569d0dfca076b6b24901b2a4a89aca8",
+          "path": "LICENSE",
+          "sha256": "f97daf1a0124413dccf399a4e6626b4b74acd05282f80b6d64ac82225650b77a",
+          "url": "https://raw.githubusercontent.com/DioxusLabs/taffy/497de49c200daee81a18ce627bec98d5340ae57a/LICENSE"
+        }
+      ],
+      "repository": "https://github.com/DioxusLabs/taffy",
+      "revision": "497de49c200daee81a18ce627bec98d5340ae57a"
+    },
+    {
+      "crates": [
+        {
+          "name": "base64-simd",
+          "path_in_vcs": "crates/base64-simd",
+          "vcs_info_sha256": "b371389063321859f1fe9ea823e089d4a47be7a6d52304a36624f08a1a4d4c48",
+          "version": "0.8.0"
+        },
+        {
+          "name": "hex-simd",
+          "path_in_vcs": "crates/hex-simd",
+          "vcs_info_sha256": "d23f25cd7262b4010deb4300bc340a2c13da373d8bcd4f8d71b2b72d04d1ac64",
+          "version": "0.8.0"
+        },
+        {
+          "name": "vsimd",
+          "path_in_vcs": "crates/vsimd",
+          "vcs_info_sha256": "b6a479e65704d09745d31e0d86d23ca44ba673b01ddd0da81cc8ba619a92b2aa",
+          "version": "0.8.0"
+        }
+      ],
+      "notices": [
+        {
+          "bytes": 1062,
+          "file": "texts/71674605ec4c087fe9eb534e3e4f9e26eb2e4aabcd76a29fd156c6a844d44b3d.txt",
+          "git_blob_sha": "2c7eabb59093ea117d73b20effdd0414f87b2af2",
+          "path": "LICENSE",
+          "sha256": "71674605ec4c087fe9eb534e3e4f9e26eb2e4aabcd76a29fd156c6a844d44b3d",
+          "url": "https://raw.githubusercontent.com/Nugine/simd/d74c030d9dc4f3cae02146d1f497ff62726ef09a/LICENSE"
+        }
+      ],
+      "repository": "https://github.com/Nugine/simd",
+      "revision": "d74c030d9dc4f3cae02146d1f497ff62726ef09a"
+    },
+    {
+      "crates": [
+        {
+          "name": "profiling",
+          "path_in_vcs": "profiling",
+          "vcs_info_sha256": "15498e60d175e3e5a4a1c4d30a3a4c836c130c79a93b5dd27944d5ae9a3b3b82",
+          "version": "1.0.18"
+        }
+      ],
+      "notices": [
+        {
+          "bytes": 10818,
+          "file": "texts/10d30a673cd5e9349bdc02aeb48f14b3386d27d0da32df8f0a555d4aa16aa551.txt",
+          "git_blob_sha": "139dce95d473c201a8561ef17536314d8b8cda65",
+          "path": "LICENSE-APACHE",
+          "sha256": "10d30a673cd5e9349bdc02aeb48f14b3386d27d0da32df8f0a555d4aa16aa551",
+          "url": "https://raw.githubusercontent.com/aclysma/profiling/8271551172eb6fa4cba47369aedd93790c623df9/LICENSE-APACHE"
+        },
+        {
+          "bytes": 1093,
+          "file": "texts/c8167fdeeed46d3f244d3f85c5bf998ce889343691c32be2c61a8bc4b5c08333.txt",
+          "git_blob_sha": "6a84e059ad8b43e03c2b06bc2af4dc1d8442808d",
+          "path": "LICENSE-MIT",
+          "sha256": "c8167fdeeed46d3f244d3f85c5bf998ce889343691c32be2c61a8bc4b5c08333",
+          "url": "https://raw.githubusercontent.com/aclysma/profiling/8271551172eb6fa4cba47369aedd93790c623df9/LICENSE-MIT"
+        }
+      ],
+      "repository": "https://github.com/aclysma/profiling",
+      "revision": "8271551172eb6fa4cba47369aedd93790c623df9"
+    },
+    {
+      "crates": [
+        {
+          "name": "ratex-font",
+          "path_in_vcs": "crates/ratex-font",
+          "vcs_info_sha256": "abe006feae8bb1bafaf140f67fda61d8c1e7b62189360d51d7d60ecf2f909904",
+          "version": "0.1.15"
+        },
+        {
+          "name": "ratex-layout",
+          "path_in_vcs": "crates/ratex-layout",
+          "vcs_info_sha256": "bcfc3b8fd41bcd4348529afff18f12a111b5786bfdbf72436ce00f9ca482dd46",
+          "version": "0.1.15"
+        },
+        {
+          "name": "ratex-lexer",
+          "path_in_vcs": "crates/ratex-lexer",
+          "vcs_info_sha256": "a871975317f152669bf76326975761a98e19be82ca795f4201812c34950847d9",
+          "version": "0.1.15"
+        },
+        {
+          "name": "ratex-parser",
+          "path_in_vcs": "crates/ratex-parser",
+          "vcs_info_sha256": "5b9001c3d22bc71fe2801b1bbc72910ab811d04e61fe2ccc60ced8271cab71c7",
+          "version": "0.1.15"
+        },
+        {
+          "name": "ratex-types",
+          "path_in_vcs": "crates/ratex-types",
+          "vcs_info_sha256": "700d82a51db9f18f0de33e422638096696bdb976f1a7c32fe816b80f32beaf04",
+          "version": "0.1.15"
+        }
+      ],
+      "notices": [
+        {
+          "bytes": 1301,
+          "file": "texts/f65e10eaa978c50a58c5e792110b4be5014b865edcb2ade49076bfcc98fa92b0.txt",
+          "git_blob_sha": "92b4ec405e868c81051b3b659ce676fa366380ff",
+          "path": "LICENSE",
+          "sha256": "f65e10eaa978c50a58c5e792110b4be5014b865edcb2ade49076bfcc98fa92b0",
+          "url": "https://raw.githubusercontent.com/erweixin/RaTeX/7d9f9a39218914bead8ffdf39b79028a01d12c22/LICENSE"
+        }
+      ],
+      "repository": "https://github.com/erweixin/RaTeX",
+      "revision": "7d9f9a39218914bead8ffdf39b79028a01d12c22"
+    },
+    {
+      "crates": [
+        {
+          "name": "kube",
+          "path_in_vcs": "kube",
+          "vcs_info_sha256": "4ff72a0ffbe8918a961abca31134aa5c54023d77b449890b5fb501158f8509c5",
+          "version": "4.2.0"
+        },
+        {
+          "name": "kube-client",
+          "path_in_vcs": "kube-client",
+          "vcs_info_sha256": "fddae8a0b31e1bff84c5e1ee9900937ec84b033a3ed8b7fafc9dd42028cd8cdd",
+          "version": "4.2.0"
+        },
+        {
+          "name": "kube-core",
+          "path_in_vcs": "kube-core",
+          "vcs_info_sha256": "b08c559001e259ec9d8d6056daa2feb93e72a25b09d69ca85ed8bec6f2bd4fee",
+          "version": "4.2.0"
+        }
+      ],
+      "notices": [
+        {
+          "bytes": 11351,
+          "file": "texts/ed80bd7cef632e261d2d4e5d4dc96ea900429825fd6076008e7ebffd962466b9.txt",
+          "git_blob_sha": "1c8aacd6324bb543d6bfe5ca2f953a747c13dfb4",
+          "path": "LICENSE",
+          "sha256": "ed80bd7cef632e261d2d4e5d4dc96ea900429825fd6076008e7ebffd962466b9",
+          "url": "https://raw.githubusercontent.com/kube-rs/kube/526f1f2cfa996ed0e92510feabb2d2327df5e49f/LICENSE"
+        }
+      ],
+      "repository": "https://github.com/kube-rs/kube",
+      "revision": "526f1f2cfa996ed0e92510feabb2d2327df5e49f"
+    },
+    {
+      "crates": [
+        {
+          "name": "hexf-parse",
+          "path_in_vcs": "",
+          "vcs_info_sha256": "7c5579b3abe5e2dcdcba1c845849b7d2f20f028de49fb27437227fd32545aae7",
+          "version": "0.2.1"
+        }
+      ],
+      "notice_limitation": "Exact revision has no standalone license file; CC0-1.0 is declared in the checksum-bound Cargo manifest/metadata. The original README and canonical CC0-1.0 text are collected; no README license declaration or copyright is invented.",
+      "notices": [
+        {
+          "bytes": 4386,
+          "file": "texts/425cb6fae64b193ab5342094774bc66b7d7b9276c7c43d9ac7ccca7063f4ed5b.txt",
+          "path": "README.md",
+          "sha256": "425cb6fae64b193ab5342094774bc66b7d7b9276c7c43d9ac7ccca7063f4ed5b",
+          "url": "https://raw.githubusercontent.com/lifthrasiir/hexf/4225763d744183d720f575ae96d04161b4d08ea0/README.md"
+        }
+      ],
+      "repository": "https://github.com/lifthrasiir/hexf",
+      "revision": "4225763d744183d720f575ae96d04161b4d08ea0"
+    },
+    {
+      "crates": [
+        {
+          "name": "quickjs-jit-core",
+          "path_in_vcs": "core",
+          "vcs_info_sha256": "10fc5286bbdd3a916ddb3a0860a5741e434497ead09f03691ae9aaad28ccc26b",
+          "version": "0.14.1"
+        },
+        {
+          "name": "quickjs-jit-macro",
+          "path_in_vcs": "macro",
+          "vcs_info_sha256": "08ec0cf5f53cf822bc52fcc3c0ee753b5139e6bf0358eec7754255e7db4839d4",
+          "version": "0.14.1"
+        }
+      ],
+      "notices": [
+        {
+          "bytes": 1111,
+          "file": "texts/976ad3d07927343ab99b31510625acba89eac8e0e517c712925620ddeda91b70.txt",
+          "git_blob_sha": "3aa726b708598dbbf587e7ca2dcd0eff4987bef7",
+          "path": "LICENSE",
+          "sha256": "976ad3d07927343ab99b31510625acba89eac8e0e517c712925620ddeda91b70",
+          "url": "https://raw.githubusercontent.com/longbridge/rquickjs/efea66cc2e8717fd2283346c97aef91be4f1a825/LICENSE"
+        }
+      ],
+      "repository": "https://github.com/longbridge/rquickjs",
+      "revision": "efea66cc2e8717fd2283346c97aef91be4f1a825"
+    },
+    {
+      "crates": [
+        {
+          "name": "objc2-app-kit",
+          "path_in_vcs": "framework-crates/objc2-app-kit",
+          "vcs_info_sha256": "07762c2a438c287ac124300928c9da0f96cefc1932ff8cadac13716fd1e195eb",
+          "version": "0.3.2"
+        },
+        {
+          "name": "objc2-core-foundation",
+          "path_in_vcs": "framework-crates/objc2-core-foundation",
+          "vcs_info_sha256": "1c1a87985a2bd25015f5e2413f4041379bea0172b2fce88dae3e6482b50aab26",
+          "version": "0.3.2"
+        },
+        {
+          "name": "objc2-core-graphics",
+          "path_in_vcs": "framework-crates/objc2-core-graphics",
+          "vcs_info_sha256": "264ea4e6453d508410c33c7e5c05ef71f067cac56efc06603862b36d1fe5dfc3",
+          "version": "0.3.2"
+        },
+        {
+          "name": "objc2-core-text",
+          "path_in_vcs": "framework-crates/objc2-core-text",
+          "vcs_info_sha256": "505aa6c21bf36109e6e050055d239bcaf791b18e63cdefb7d601922b9f864545",
+          "version": "0.3.2"
+        },
+        {
+          "name": "objc2-image-io",
+          "path_in_vcs": "framework-crates/objc2-image-io",
+          "vcs_info_sha256": "583b666cbc15ad0671d5b1d819af352ac817f6e5293d019df09e45ad31dde6a7",
+          "version": "0.3.2"
+        },
+        {
+          "name": "objc2-io-kit",
+          "path_in_vcs": "framework-crates/objc2-io-kit",
+          "vcs_info_sha256": "f9cd70629de590df57227fdc11d9eb1d6cde8d9a35013ecf20950449c0cf176f",
+          "version": "0.3.2"
+        },
+        {
+          "name": "objc2-metal",
+          "path_in_vcs": "framework-crates/objc2-metal",
+          "vcs_info_sha256": "ea5eaec8d2785ebed65a43cdf097051d8900c7547797cea4bb3c7ba4476e052a",
+          "version": "0.3.2"
+        },
+        {
+          "name": "objc2-quartz-core",
+          "path_in_vcs": "framework-crates/objc2-quartz-core",
+          "vcs_info_sha256": "d18b21bb115491577880f7f8c491ac10dd8d9947bd27fdc3f6dafcf4cf92b2e9",
+          "version": "0.3.2"
+        },
+        {
+          "name": "objc2-io-surface",
+          "path_in_vcs": "framework-crates/objc2-io-surface",
+          "vcs_info_sha256": "a68dbb39ef7cfef6062e3d2e49c59539c7a34d70d13c5bdf4a443d2475280011",
+          "version": "0.3.2"
+        }
+      ],
+      "notices": [
+        {
+          "bytes": 1339,
+          "file": "texts/7f976f7e9cb2d87df7230606feb932c3f21ac0e664045a775b600046ff850c54.txt",
+          "git_blob_sha": "540ae4c81adb5f64a9f61e222b688880da24300e",
+          "path": "LICENSE.md",
+          "sha256": "7f976f7e9cb2d87df7230606feb932c3f21ac0e664045a775b600046ff850c54",
+          "url": "https://raw.githubusercontent.com/madsmtm/objc2/7b1abfd750a2cacaea71d6a56ecfb83cb7de560b/LICENSE.md"
+        }
+      ],
+      "repository": "https://github.com/madsmtm/objc2",
+      "revision": "7b1abfd750a2cacaea71d6a56ecfb83cb7de560b"
+    },
+    {
+      "crates": [
+        {
+          "name": "dispatch2",
+          "path_in_vcs": "crates/dispatch2",
+          "vcs_info_sha256": "26f5e6d699ba3ce13b8eea253ad7a7f7feb9345e9da3c01bb9b9bd911a6a7dba",
+          "version": "0.3.1"
+        }
+      ],
+      "notices": [
+        {
+          "bytes": 1339,
+          "file": "texts/7f976f7e9cb2d87df7230606feb932c3f21ac0e664045a775b600046ff850c54.txt",
+          "git_blob_sha": "540ae4c81adb5f64a9f61e222b688880da24300e",
+          "path": "LICENSE.md",
+          "sha256": "7f976f7e9cb2d87df7230606feb932c3f21ac0e664045a775b600046ff850c54",
+          "url": "https://raw.githubusercontent.com/madsmtm/objc2/8852b424193ca41602281b3d7540d7c8ed51e49a/LICENSE.md"
+        }
+      ],
+      "repository": "https://github.com/madsmtm/objc2",
+      "revision": "8852b424193ca41602281b3d7540d7c8ed51e49a"
+    },
+    {
+      "crates": [
+        {
+          "name": "objc2-encode",
+          "path_in_vcs": "crates/objc2-encode",
+          "vcs_info_sha256": "b23c761215887d90ac44e18b18c8b386f93139c65a4a14f110e22405830cb3f1",
+          "version": "4.1.0"
+        }
+      ],
+      "notices": [
+        {
+          "bytes": 1339,
+          "file": "texts/7f976f7e9cb2d87df7230606feb932c3f21ac0e664045a775b600046ff850c54.txt",
+          "git_blob_sha": "540ae4c81adb5f64a9f61e222b688880da24300e",
+          "path": "LICENSE.md",
+          "sha256": "7f976f7e9cb2d87df7230606feb932c3f21ac0e664045a775b600046ff850c54",
+          "url": "https://raw.githubusercontent.com/madsmtm/objc2/8d214f5477365ffcbcbb7de058c86ed9a518efb7/LICENSE.md"
+        }
+      ],
+      "repository": "https://github.com/madsmtm/objc2",
+      "revision": "8d214f5477365ffcbcbb7de058c86ed9a518efb7"
+    },
+    {
+      "crates": [
+        {
+          "name": "block2",
+          "path_in_vcs": "crates/block2",
+          "vcs_info_sha256": "5b87885cad87999d141e83cc8af4b073192f584b2b92cea77e2d87636621a264",
+          "version": "0.6.2"
+        }
+      ],
+      "notices": [
+        {
+          "bytes": 1339,
+          "file": "texts/7f976f7e9cb2d87df7230606feb932c3f21ac0e664045a775b600046ff850c54.txt",
+          "git_blob_sha": "540ae4c81adb5f64a9f61e222b688880da24300e",
+          "path": "LICENSE.md",
+          "sha256": "7f976f7e9cb2d87df7230606feb932c3f21ac0e664045a775b600046ff850c54",
+          "url": "https://raw.githubusercontent.com/madsmtm/objc2/b4167b582b2f75f9a1be75495c41b765344fd03c/LICENSE.md"
+        }
+      ],
+      "repository": "https://github.com/madsmtm/objc2",
+      "revision": "b4167b582b2f75f9a1be75495c41b765344fd03c"
+    },
+    {
+      "crates": [
+        {
+          "name": "objc2",
+          "path_in_vcs": "crates/objc2",
+          "vcs_info_sha256": "5f7c8e095d3933c477ff1f71021b551cbfe497a62346a1dc8615debd9846e257",
+          "version": "0.6.5"
+        }
+      ],
+      "notices": [
+        {
+          "bytes": 1339,
+          "file": "texts/7f976f7e9cb2d87df7230606feb932c3f21ac0e664045a775b600046ff850c54.txt",
+          "git_blob_sha": "540ae4c81adb5f64a9f61e222b688880da24300e",
+          "path": "LICENSE.md",
+          "sha256": "7f976f7e9cb2d87df7230606feb932c3f21ac0e664045a775b600046ff850c54",
+          "url": "https://raw.githubusercontent.com/madsmtm/objc2/d7d2fa23ceaa5e6096c923b081040e5d81b3b9df/LICENSE.md"
+        }
+      ],
+      "repository": "https://github.com/madsmtm/objc2",
+      "revision": "d7d2fa23ceaa5e6096c923b081040e5d81b3b9df"
+    },
+    {
+      "crates": [
+        {
+          "name": "wuff",
+          "path_in_vcs": "wuff",
+          "vcs_info_sha256": "dd587b75a4401c213d693660317ee5b8e9645868af4793b6a2ffb3b1466633c9",
+          "version": "0.2.9"
+        }
+      ],
+      "notices": [
+        {
+          "bytes": 1104,
+          "file": "texts/4b373ba4395e35d44ba1f41202c179b57ca3c5ba5e4a1aaafa1547aede7e1eb7.txt",
+          "git_blob_sha": "b463808a81e185c35bc4a63c3b1da4ae54c6f5f4",
+          "path": "LICENSE",
+          "sha256": "4b373ba4395e35d44ba1f41202c179b57ca3c5ba5e4a1aaafa1547aede7e1eb7",
+          "url": "https://raw.githubusercontent.com/nicoburns/wuff/78e67f52713c0a2c36bd083fea18ba029565c9ec/LICENSE"
+        }
+      ],
+      "repository": "https://github.com/nicoburns/wuff",
+      "revision": "78e67f52713c0a2c36bd083fea18ba029565c9ec"
+    },
+    {
+      "crates": [
+        {
+          "name": "mac",
+          "path_in_vcs": "",
+          "source_matches": {
+            ".gitignore": "f58cbb29ee4ff8a030c1e32d3f4ac2b19753d7fdf8f72d050d4bda1353364fda",
+            ".travis.yml": "180cc837b1ea2ce0ed737c2e15208e83abf6f92291a77ed1ebcc564c628c2077",
+            "Cargo.toml": "6d465c5e5a4b3e197049e9fb7393b2f996c1c654e6ded700afce046fac2f7969",
+            "README.md": "8edb7a912d295acf1e1cfeafdd19a6813a63b301c7bbfda3c67f65509bd8d8cc",
+            "src/cfg.rs": "63e9c4da8b0f588c6af1e157e626044fc1fb52757348aa466d08d69795335f33",
+            "src/format.rs": "3c528949cdde598d3ddc5abea31b136ca256c7bb3932e053c5ff6e49775579a3",
+            "src/inspect.rs": "cf039cc721daa177b13d6b432589ceef3bdfa6078af3f71c34c28d2eca68d0c3",
+            "src/lib.rs": "f9c7705196f71dcabb4cfe1636f1b71b6362abb7eac70ddaa6e05cf9a0683dee",
+            "src/matches.rs": "1ef2b80946cc5e3cd15e20a22f62b832066d2e2445881191741a83abe80e7566",
+            "src/mem.rs": "f74d9172bb136b370c33fa524aae3543cf37815eeacf1d862b29b3c8c32a6aee",
+            "src/syntax_ext.rs": "5c938b44d7aaa0f47eef495f4a42f1f91cd11fb0d1b20915786085b77e1db284",
+            "src/test.rs": "895fc0aed7f5f3863025b85de4d01c2551bed51778ca8846920be7febff837ac"
+          },
+          "version": "0.1.1"
+        }
+      ],
+      "notice_limitation": "No published VCS metadata or standalone upstream license text. Exact official tag commit matches every published source/manifest/README file; README author/license declaration and canonical Apache-2.0 text collected. No copyright statement invented.",
+      "notices": [
+        {
+          "bytes": 484,
+          "file": "texts/8edb7a912d295acf1e1cfeafdd19a6813a63b301c7bbfda3c67f65509bd8d8cc.txt",
+          "path": "README.md",
+          "sha256": "8edb7a912d295acf1e1cfeafdd19a6813a63b301c7bbfda3c67f65509bd8d8cc",
+          "url": "https://raw.githubusercontent.com/reem/rust-mac/66afc663b68a65633ea165c742b5a9c6734581c2/README.md"
+        }
+      ],
+      "repository": "https://github.com/reem/rust-mac",
+      "revision": "66afc663b68a65633ea165c742b5a9c6734581c2",
+      "tag": "0.1.1",
+      "tag_resolution_url": "https://api.github.com/repos/reem/rust-mac/git/ref/tags/0.1.1"
+    },
+    {
+      "crates": [
+        {
+          "name": "quickjs-jit-core",
+          "path_in_vcs": "core",
+          "vcs_info_sha256": "de6e758b08ff210f3c5e94915a52c09f2bc6fb94eb63d2978bffed38a39555ba",
+          "version": "0.14.2"
+        },
+        {
+          "name": "quickjs-jit-macro",
+          "path_in_vcs": "macro",
+          "vcs_info_sha256": "92f7a5654d1b436ec872c84063270afc3e21954dfa112c0cd84c86951d4a8ff8",
+          "version": "0.14.2"
+        }
+      ],
+      "notices": [
+        {
+          "bytes": 1111,
+          "file": "texts/976ad3d07927343ab99b31510625acba89eac8e0e517c712925620ddeda91b70.txt",
+          "git_blob_sha": "3aa726b708598dbbf587e7ca2dcd0eff4987bef7",
+          "path": "LICENSE",
+          "sha256": "976ad3d07927343ab99b31510625acba89eac8e0e517c712925620ddeda91b70",
+          "url": "https://raw.githubusercontent.com/longbridge/rquickjs/c4d75b659ee2ef3e510e222203607b988fba494a/LICENSE"
+        }
+      ],
+      "repository": "https://github.com/longbridge/rquickjs",
+      "revision": "c4d75b659ee2ef3e510e222203607b988fba494a"
+    },
+    {
+      "crates": [
+        {
+          "name": "rust-i18n-macro",
+          "path_in_vcs": "crates/macro",
+          "vcs_info_sha256": "4ea9ef121715adc33ce29b8d9eff89debe6117b1f2dd3e8bd8105be8c21b19c4",
+          "version": "4.2.4"
+        },
+        {
+          "name": "rust-i18n-support",
+          "path_in_vcs": "crates/support",
+          "vcs_info_sha256": "5338c7f35da036c151c91c1bd3cc268a5c6259983e2062d5d347f0546fc3073a",
+          "version": "4.2.4"
+        }
+      ],
+      "notices": [
+        {
+          "bytes": 1067,
+          "file": "texts/d6fde6c28ecbccfc7f6d97c0badbb14bbea2cc8f5e81a8c1537204bdfed9a6d5.txt",
+          "git_blob_sha": "b276fc5af9586ff23f664513917341f41960a33e",
+          "path": "LICENSE",
+          "sha256": "d6fde6c28ecbccfc7f6d97c0badbb14bbea2cc8f5e81a8c1537204bdfed9a6d5",
+          "url": "https://raw.githubusercontent.com/longbridge/rust-i18n/5f3ea5ba03395f2f2908e3587e01788cfdfd3555/LICENSE"
+        }
+      ],
+      "repository": "https://github.com/longbridge/rust-i18n",
+      "revision": "5f3ea5ba03395f2f2908e3587e01788cfdfd3555"
+    }
+  ],
+  "unresolved": []
+}

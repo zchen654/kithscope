@@ -1,0 +1,3276 @@
+{
+  "owner_uuid": "8221c5d1-9a58-48c5-98ad-1c7771b5cbae",
+  "lab": "non-ui-20261107",
+  "applied": false,
+  "renderer": "Python stdlib + existing Ruby/Psych safe_load_stream; no Kubernetes installer",
+  "images": {
+    "registry.k8s.io/metrics-server/metrics-server:v0.9.1": "registry.k8s.io/metrics-server/metrics-server@sha256:9b0ba1926e1d3089673f45461c3c1416109dea33b3ba3434048defd380df329b",
+    "quay.io/prometheus/prometheus:v3.16.0": "quay.io/prometheus/prometheus@sha256:9332054523223e2ddc18d8101799d54a4a8d823b030c53216f063a6c117773cd",
+    "quay.io/argoproj/argocd:v3.6.1": "quay.io/argoproj/argocd@sha256:296e3d74f449b2ce45265613fcb68c18ed7366488360c8ea32f5f2a93d2e5c54",
+    "public.ecr.aws/docker/library/redis:8.10.1-alpine": "public.ecr.aws/docker/library/redis@sha256:ef216d85ec44f4fdf7c0e6df2d1757a4734ed32fbb278cabd3181b5a27353b79",
+    "ghcr.io/fluxcd/source-controller:v1.10.1": "ghcr.io/fluxcd/source-controller@sha256:611b6bca3eae95bcff471414d1fb14a4ab83d7f14e609cccef2bd389c121f37e",
+    "ghcr.io/fluxcd/kustomize-controller:v1.10.1": "ghcr.io/fluxcd/kustomize-controller@sha256:37db29b25dae35b881a5e064acedb0cc954442da453a39eaa0eab7a90dbecc4e",
+    "ghcr.io/fluxcd/helm-controller:v1.7.1": "ghcr.io/fluxcd/helm-controller@sha256:54526cc6ed1202d71d44c310676448065664f3255ad671d9a69ac26f904e617a"
+  },
+  "upstream": {
+    "metrics-server": {
+      "file": "upstream/metrics-server-v0.9.1.yaml",
+      "url": "https://github.com/kubernetes-sigs/metrics-server/releases/download/v0.9.1/components.yaml",
+      "sha256": "3c7f57cdbee0f57fb0259a150e8f6d6cb4f29d72d1aa5dce8803151dd6d4c2a1",
+      "bytes": 4330
+    },
+    "argocd-core": {
+      "file": "upstream/argocd-core-v3.6.1.yaml",
+      "url": "https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.1/manifests/core-install.yaml",
+      "sha256": "0b38189d6e1fd76ef5c3db10355026c48a02020d82bf21a1a1b5ab16dffe4f3c",
+      "bytes": 2079093
+    },
+    "flux": {
+      "file": "upstream/flux-v2.10.0.yaml",
+      "url": "https://github.com/fluxcd/flux2/releases/download/v2.10.0/install.yaml",
+      "sha256": "a8c838ccd9be5d30eba9df87cd229b7c4eb80c0049fba1bc3b9840829f267f28",
+      "bytes": 383901
+    }
+  },
+  "stages": {
+    "01-metrics-server": {
+      "file": "rendered/01-metrics-server.yaml",
+      "sha256": "39d3a38d09c630f891f285433436ce510e5dd30f193dfac83977c9518715b628",
+      "bytes": 5580,
+      "object_count": 9,
+      "objects": [
+        {
+          "apiVersion": "v1",
+          "kind": "ServiceAccount",
+          "namespace": "kube-system",
+          "name": "metrics-server"
+        },
+        {
+          "apiVersion": "rbac.authorization.k8s.io/v1",
+          "kind": "ClusterRole",
+          "namespace": null,
+          "name": "system:aggregated-metrics-reader"
+        },
+        {
+          "apiVersion": "rbac.authorization.k8s.io/v1",
+          "kind": "ClusterRole",
+          "namespace": null,
+          "name": "system:metrics-server"
+        },
+        {
+          "apiVersion": "rbac.authorization.k8s.io/v1",
+          "kind": "RoleBinding",
+          "namespace": "kube-system",
+          "name": "metrics-server-auth-reader"
+        },
+        {
+          "apiVersion": "rbac.authorization.k8s.io/v1",
+          "kind": "ClusterRoleBinding",
+          "namespace": null,
+          "name": "metrics-server:system:auth-delegator"
+        },
+        {
+          "apiVersion": "rbac.authorization.k8s.io/v1",
+          "kind": "ClusterRoleBinding",
+          "namespace": null,
+          "name": "system:metrics-server"
+        },
+        {
+          "apiVersion": "v1",
+          "kind": "Service",
+          "namespace": "kube-system",
+          "name": "metrics-server"
+        },
+        {
+          "apiVersion": "apps/v1",
+          "kind": "Deployment",
+          "namespace": "kube-system",
+          "name": "metrics-server"
+        },
+        {
+          "apiVersion": "apiregistration.k8s.io/v1",
+          "kind": "APIService",
+          "namespace": null,
+          "name": "v1beta1.metrics.k8s.io"
+        }
+      ],
+      "added": [],
+      "removed": [],
+      "patches": [
+        {
+          "object": {
+            "apiVersion": "v1",
+            "kind": "ServiceAccount",
+            "namespace": "kube-system",
+            "name": "metrics-server"
+          },
+          "changes": [
+            {
+              "path": "/metadata/labels/kithscope.test~1lab",
+              "operation": "add",
+              "value": "non-ui-20261107"
+            },
+            {
+              "path": "/metadata/labels/kithscope.test~1owner",
+              "operation": "add",
+              "value": "8221c5d1-9a58-48c5-98ad-1c7771b5cbae"
+            }
+          ]
+        },
+        {
+          "object": {
+            "apiVersion": "rbac.authorization.k8s.io/v1",
+            "kind": "ClusterRole",
+            "namespace": null,
+            "name": "system:aggregated-metrics-reader"
+          },
+          "changes": [
+            {
+              "path": "/metadata/labels/kithscope.test~1lab",
+              "operation": "add",
+              "value": "non-ui-20261107"
+            },
+            {
+              "path": "/metadata/labels/kithscope.test~1owner",
+              "operation": "add",
+              "value": "8221c5d1-9a58-48c5-98ad-1c7771b5cbae"
+            }
+          ]
+        },
+        {
+          "object": {
+            "apiVersion": "rbac.authorization.k8s.io/v1",
+            "kind": "ClusterRole",
+            "namespace": null,
+            "name": "system:metrics-server"
+          },
+          "changes": [
+            {
+              "path": "/metadata/labels/kithscope.test~1lab",
+              "operation": "add",
+              "value": "non-ui-20261107"
+            },
+            {
+              "path": "/metadata/labels/kithscope.test~1owner",
+              "operation": "add",
+              "value": "8221c5d1-9a58-48c5-98ad-1c7771b5cbae"
+            }
+          ]
+        },
+        {
+          "object": {
+            "apiVersion": "rbac.authorization.k8s.io/v1",
+            "kind": "RoleBinding",
+            "namespace": "kube-system",
+            "name": "metrics-server-auth-reader"
+          },
+          "changes": [
+            {
+              "path": "/metadata/labels/kithscope.test~1lab",
+              "operation": "add",
+              "value": "non-ui-20261107"
+            },
+            {
+              "path": "/metadata/labels/kithscope.test~1owner",
+              "operation": "add",
+              "value": "8221c5d1-9a58-48c5-98ad-1c7771b5cbae"
+            }
+          ]
+        },
+        {
+          "object": {
+            "apiVersion": "rbac.authorization.k8s.io/v1",
+            "kind": "ClusterRoleBinding",
+            "namespace": null,
+            "name": "metrics-server:system:auth-delegator"
+          },
+          "changes": [
+            {
+              "path": "/metadata/labels/kithscope.test~1lab",
+              "operation": "add",
+              "value": "non-ui-20261107"
+            },
+            {
+              "path": "/metadata/labels/kithscope.test~1owner",
+              "operation": "add",
+              "value": "8221c5d1-9a58-48c5-98ad-1c7771b5cbae"
+            }
+          ]
+        },
+        {
+          "object": {
+            "apiVersion": "rbac.authorization.k8s.io/v1",
+            "kind": "ClusterRoleBinding",
+            "namespace": null,
+            "name": "system:metrics-server"
+          },
+          "changes": [
+            {
+              "path": "/metadata/labels/kithscope.test~1lab",
+              "operation": "add",
+              "value": "non-ui-20261107"
+            },
+            {
+              "path": "/metadata/labels/kithscope.test~1owner",
+              "operation": "add",
+              "value": "8221c5d1-9a58-48c5-98ad-1c7771b5cbae"
+            }
+          ]
+        },
+        {
+          "object": {
+            "apiVersion": "v1",
+            "kind": "Service",
+            "namespace": "kube-system",
+            "name": "metrics-server"
+          },
+          "changes": [
+            {
+              "path": "/metadata/labels/kithscope.test~1lab",
+              "operation": "add",
+              "value": "non-ui-20261107"
+            },
+            {
+              "path": "/metadata/labels/kithscope.test~1owner",
+              "operation": "add",
+              "value": "8221c5d1-9a58-48c5-98ad-1c7771b5cbae"
+            }
+          ]
+        },
+        {
+          "object": {
+            "apiVersion": "apps/v1",
+            "kind": "Deployment",
+            "namespace": "kube-system",
+            "name": "metrics-server"
+          },
+          "changes": [
+            {
+              "path": "/metadata/labels/kithscope.test~1lab",
+              "operation": "add",
+              "value": "non-ui-20261107"
+            },
+            {
+              "path": "/metadata/labels/kithscope.test~1owner",
+              "operation": "add",
+              "value": "8221c5d1-9a58-48c5-98ad-1c7771b5cbae"
+            },
+            {
+              "path": "/spec/replicas",
+              "operation": "add",
+              "value": 1
+            },
+            {
+              "path": "/spec/template/metadata/labels/kithscope.test~1lab",
+              "operation": "add",
+              "value": "non-ui-20261107"
+            },
+            {
+              "path": "/spec/template/metadata/labels/kithscope.test~1owner",
+              "operation": "add",
+              "value": "8221c5d1-9a58-48c5-98ad-1c7771b5cbae"
+            },
+            {
+              "path": "/spec/template/spec/containers/0/image",
+              "operation": "replace",
+              "previous": "registry.k8s.io/metrics-server/metrics-server:v0.9.1",
+              "value": "registry.k8s.io/metrics-server/metrics-server@sha256:9b0ba1926e1d3089673f45461c3c1416109dea33b3ba3434048defd380df329b"
+            },
+            {
+              "path": "/spec/template/spec/containers/0/resources/limits",
+              "operation": "add",
+              "value": {
+                "cpu": "300m",
+                "memory": "400Mi",
+                "ephemeral-storage": "128Mi"
+              }
+            },
+            {
+              "path": "/spec/template/spec/containers/0/resources/requests/ephemeral-storage",
+              "operation": "add",
+              "value": "32Mi"
+            },
+            {
+              "path": "/spec/template/spec/priorityClassName",
+              "operation": "remove",
+              "previous": "system-cluster-critical"
+            },
+            {
+              "path": "/spec/template/spec/volumes/0/emptyDir/sizeLimit",
+              "operation": "add",
+              "value": "64Mi"
+            }
+          ]
+        },
+        {
+          "object": {
+            "apiVersion": "apiregistration.k8s.io/v1",
+            "kind": "APIService",
+            "namespace": null,
+            "name": "v1beta1.metrics.k8s.io"
+          },
+          "changes": [
+            {
+              "path": "/metadata/labels/kithscope.test~1lab",
+              "operation": "add",
+              "value": "non-ui-20261107"
+            },
+            {
+              "path": "/metadata/labels/kithscope.test~1owner",
+              "operation": "add",
+              "value": "8221c5d1-9a58-48c5-98ad-1c7771b5cbae"
+            }
+          ]
+        }
+      ],
+      "tls_limit": null
+    },
+    "01-metrics-server-kind-insecure-kubelet": {
+      "file": "rendered/alternatives/01-metrics-server-kind-insecure-kubelet.yaml",
+      "sha256": "64e82dcf2dc0ba28ad75aa3fc39ac9f148c52fc4b352066c4c2db68391a01c68",
+      "bytes": 5615,
+      "object_count": 9,
+      "objects": [
+        {
+          "apiVersion": "v1",
+          "kind": "ServiceAccount",
+          "namespace": "kube-system",
+          "name": "metrics-server"
+        },
+        {
+          "apiVersion": "rbac.authorization.k8s.io/v1",
+          "kind": "ClusterRole",
+          "namespace": null,
+          "name": "system:aggregated-metrics-reader"
+        },
+        {
+          "apiVersion": "rbac.authorization.k8s.io/v1",
+          "kind": "ClusterRole",
+          "namespace": null,
+          "name": "system:metrics-server"
+        },
+        {
+          "apiVersion": "rbac.authorization.k8s.io/v1",
+          "kind": "RoleBinding",
+          "namespace": "kube-system",
+          "name": "metrics-server-auth-reader"
+        },
+        {
+          "apiVersion": "rbac.authorization.k8s.io/v1",
+          "kind": "ClusterRoleBinding",
+          "namespace": null,
+          "name": "metrics-server:system:auth-delegator"
+        },
+        {
+          "apiVersion": "rbac.authorization.k8s.io/v1",
+          "kind": "ClusterRoleBinding",
+          "namespace": null,
+          "name": "system:metrics-server"
+        },
+        {
+          "apiVersion": "v1",
+          "kind": "Service",
+          "namespace": "kube-system",
+          "name": "metrics-server"
+        },
+        {
+          "apiVersion": "apps/v1",
+          "kind": "Deployment",
+          "namespace": "kube-system",
+          "name": "metrics-server"
+        },
+        {
+          "apiVersion": "apiregistration.k8s.io/v1",
+          "kind": "APIService",
+          "namespace": null,
+          "name": "v1beta1.metrics.k8s.io"
+        }
+      ],
+      "added": [],
+      "removed": [],
+      "patches": [
+        {
+          "object": {
+            "apiVersion": "v1",
+            "kind": "ServiceAccount",
+            "namespace": "kube-system",
+            "name": "metrics-server"
+          },
+          "changes": [
+            {
+              "path": "/metadata/labels/kithscope.test~1lab",
+              "operation": "add",
+              "value": "non-ui-20261107"
+            },
+            {
+              "path": "/metadata/labels/kithscope.test~1owner",
+              "operation": "add",
+              "value": "8221c5d1-9a58-48c5-98ad-1c7771b5cbae"
+            }
+          ]
+        },
+        {
+          "object": {
+            "apiVersion": "rbac.authorization.k8s.io/v1",
+            "kind": "ClusterRole",
+            "namespace": null,
+            "name": "system:aggregated-metrics-reader"
+          },
+          "changes": [
+            {
+              "path": "/metadata/labels/kithscope.test~1lab",
+              "operation": "add",
+              "value": "non-ui-20261107"
+            },
+            {
+              "path": "/metadata/labels/kithscope.test~1owner",
+              "operation": "add",
+              "value": "8221c5d1-9a58-48c5-98ad-1c7771b5cbae"
+            }
+          ]
+        },
+        {
+          "object": {
+            "apiVersion": "rbac.authorization.k8s.io/v1",
+            "kind": "ClusterRole",
+            "namespace": null,
+            "name": "system:metrics-server"
+          },
+          "changes": [
+            {
+              "path": "/metadata/labels/kithscope.test~1lab",
+              "operation": "add",
+              "value": "non-ui-20261107"
+            },
+            {
+              "path": "/metadata/labels/kithscope.test~1owner",
+              "operation": "add",
+              "value": "8221c5d1-9a58-48c5-98ad-1c7771b5cbae"
+            }
+          ]
+        },
+        {
+          "object": {
+            "apiVersion": "rbac.authorization.k8s.io/v1",
+            "kind": "RoleBinding",
+            "namespace": "kube-system",
+            "name": "metrics-server-auth-reader"
+          },
+          "changes": [
+            {
+              "path": "/metadata/labels/kithscope.test~1lab",
+              "operation": "add",
+              "value": "non-ui-20261107"
+            },
+            {
+              "path": "/metadata/labels/kithscope.test~1owner",
+              "operation": "add",
+              "value": "8221c5d1-9a58-48c5-98ad-1c7771b5cbae"
+            }
+          ]
+        },
+        {
+          "object": {
+            "apiVersion": "rbac.authorization.k8s.io/v1",
+            "kind": "ClusterRoleBinding",
+            "namespace": null,
+            "name": "metrics-server:system:auth-delegator"
+          },
+          "changes": [
+            {
+              "path": "/metadata/labels/kithscope.test~1lab",
+              "operation": "add",
+              "value": "non-ui-20261107"
+            },
+            {
+              "path": "/metadata/labels/kithscope.test~1owner",
+              "operation": "add",
+              "value": "8221c5d1-9a58-48c5-98ad-1c7771b5cbae"
+            }
+          ]
+        },
+        {
+          "object": {
+            "apiVersion": "rbac.authorization.k8s.io/v1",
+            "kind": "ClusterRoleBinding",
+            "namespace": null,
+            "name": "system:metrics-server"
+          },
+          "changes": [
+            {
+              "path": "/metadata/labels/kithscope.test~1lab",
+              "operation": "add",
+              "value": "non-ui-20261107"
+            },
+            {
+              "path": "/metadata/labels/kithscope.test~1owner",
+              "operation": "add",
+              "value": "8221c5d1-9a58-48c5-98ad-1c7771b5cbae"
+            }
+          ]
+        },
+        {
+          "object": {
+            "apiVersion": "v1",
+            "kind": "Service",
+            "namespace": "kube-system",
+            "name": "metrics-server"
+          },
+          "changes": [
+            {
+              "path": "/metadata/labels/kithscope.test~1lab",
+              "operation": "add",
+              "value": "non-ui-20261107"
+            },
+            {
+              "path": "/metadata/labels/kithscope.test~1owner",
+              "operation": "add",
+              "value": "8221c5d1-9a58-48c5-98ad-1c7771b5cbae"
+            }
+          ]
+        },
+        {
+          "object": {
+            "apiVersion": "apps/v1",
+            "kind": "Deployment",
+            "namespace": "kube-system",
+            "name": "metrics-server"
+          },
+          "changes": [
+            {
+              "path": "/metadata/labels/kithscope.test~1lab",
+              "operation": "add",
+              "value": "non-ui-20261107"
+            },
+            {
+              "path": "/metadata/labels/kithscope.test~1owner",
+              "operation": "add",
+              "value": "8221c5d1-9a58-48c5-98ad-1c7771b5cbae"
+            },
+            {
+              "path": "/spec/replicas",
+              "operation": "add",
+              "value": 1
+            },
+            {
+              "path": "/spec/template/metadata/labels/kithscope.test~1lab",
+              "operation": "add",
+              "value": "non-ui-20261107"
+            },
+            {
+              "path": "/spec/template/metadata/labels/kithscope.test~1owner",
+              "operation": "add",
+              "value": "8221c5d1-9a58-48c5-98ad-1c7771b5cbae"
+            },
+            {
+              "path": "/spec/template/spec/containers/0/args",
+              "operation": "replace",
+              "previous": [
+                "--cert-dir=/tmp",
+                "--secure-port=10250",
+                "--kubelet-preferred-address-types=InternalIP,ExternalIP,Hostname",
+                "--kubelet-use-node-status-port",
+                "--metric-resolution=15s"
+              ],
+              "value": [
+                "--cert-dir=/tmp",
+                "--secure-port=10250",
+                "--kubelet-preferred-address-types=InternalIP,ExternalIP,Hostname",
+                "--kubelet-use-node-status-port",
+                "--metric-resolution=15s",
+                "--kubelet-insecure-tls"
+              ]
+            },
+            {
+              "path": "/spec/template/spec/containers/0/image",
+              "operation": "replace",
+              "previous": "registry.k8s.io/metrics-server/metrics-server:v0.9.1",
+              "value": "registry.k8s.io/metrics-server/metrics-server@sha256:9b0ba1926e1d3089673f45461c3c1416109dea33b3ba3434048defd380df329b"
+            },
+            {
+              "path": "/spec/template/spec/containers/0/resources/limits",
+              "operation": "add",
+              "value": {
+                "cpu": "300m",
+                "memory": "400Mi",
+                "ephemeral-storage": "128Mi"
+              }
+            },
+            {
+              "path": "/spec/template/spec/containers/0/resources/requests/ephemeral-storage",
+              "operation": "add",
+              "value": "32Mi"
+            },
+            {
+              "path": "/spec/template/spec/priorityClassName",
+              "operation": "remove",
+              "previous": "system-cluster-critical"
+            },
+            {
+              "path": "/spec/template/spec/volumes/0/emptyDir/sizeLimit",
+              "operation": "add",
+              "value": "64Mi"
+            }
+          ]
+        },
+        {
+          "object": {
+            "apiVersion": "apiregistration.k8s.io/v1",
+            "kind": "APIService",
+            "namespace": null,
+            "name": "v1beta1.metrics.k8s.io"
+          },
+          "changes": [
+            {
+              "path": "/metadata/labels/kithscope.test~1lab",
+              "operation": "add",
+              "value": "non-ui-20261107"
+            },
+            {
+              "path": "/metadata/labels/kithscope.test~1owner",
+              "operation": "add",
+              "value": "8221c5d1-9a58-48c5-98ad-1c7771b5cbae"
+            }
+          ]
+        }
+      ],
+      "tls_limit": "Lab-only metrics-server to kubelet verification bypass explicitly enabled; Kithscope TLS unchanged"
+    },
+    "02-prometheus": {
+      "file": "rendered/02-prometheus.yaml",
+      "sha256": "7a03ef3063494a0c54c0d42983e552390472235f0774f323721c1be8fb57707c",
+      "bytes": 3283,
+      "object_count": 4,
+      "objects": [
+        {
+          "apiVersion": "v1",
+          "kind": "Namespace",
+          "namespace": null,
+          "name": "kithscope-prometheus"
+        },
+        {
+          "apiVersion": "v1",
+          "kind": "ConfigMap",
+          "namespace": "kithscope-prometheus",
+          "name": "prometheus"
+        },
+        {
+          "apiVersion": "apps/v1",
+          "kind": "Deployment",
+          "namespace": "kithscope-prometheus",
+          "name": "prometheus"
+        },
+        {
+          "apiVersion": "v1",
+          "kind": "Service",
+          "namespace": "kithscope-prometheus",
+          "name": "prometheus"
+        }
+      ],
+      "added": [
+        {
+          "apiVersion": "v1",
+          "kind": "Namespace",
+          "namespace": null,
+          "name": "kithscope-prometheus"
+        },
+        {
+          "apiVersion": "v1",
+          "kind": "ConfigMap",
+          "namespace": "kithscope-prometheus",
+          "name": "prometheus"
+        },
+        {
+          "apiVersion": "apps/v1",
+          "kind": "Deployment",
+          "namespace": "kithscope-prometheus",
+          "name": "prometheus"
+        },
+        {
+          "apiVersion": "v1",
+          "kind": "Service",
+          "namespace": "kithscope-prometheus",
+          "name": "prometheus"
+        }
+      ],
+      "removed": [],
+      "patches": [],
+      "tls_limit": null
+    },
+    "03-argocd-core": {
+      "file": "rendered/03-argocd-core.yaml",
+      "sha256": "a131a5737a9bb0320803e15b7ffdcb4acca5512a58d0bc178d31d9e6e532da78",
+      "bytes": 492429,
+      "object_count": 29,
+      "objects": [
+        {
+          "apiVersion": "v1",
+          "kind": "Namespace",
+          "namespace": null,
+          "name": "argocd"
+        },
+        {
+          "apiVersion": "apiextensions.k8s.io/v1",
+          "kind": "CustomResourceDefinition",
+          "namespace": null,
+          "name": "applications.argoproj.io"
+        },
+        {
+          "apiVersion": "apiextensions.k8s.io/v1",
+          "kind": "CustomResourceDefinition",
+          "namespace": null,
+          "name": "appprojects.argoproj.io"
+        },
+        {
+          "apiVersion": "v1",
+          "kind": "ServiceAccount",
+          "namespace": "argocd",
+          "name": "argocd-application-controller"
+        },
+        {
+          "apiVersion": "v1",
+          "kind": "ServiceAccount",
+          "namespace": "argocd",
+          "name": "argocd-redis"
+        },
+        {
+          "apiVersion": "v1",
+          "kind": "ServiceAccount",
+          "namespace": "argocd",
+          "name": "argocd-repo-server"
+        },
+        {
+          "apiVersion": "rbac.authorization.k8s.io/v1",
+          "kind": "Role",
+          "namespace": "argocd",
+          "name": "argocd-application-controller"
+        },
+        {
+          "apiVersion": "rbac.authorization.k8s.io/v1",
+          "kind": "Role",
+          "namespace": "argocd",
+          "name": "argocd-redis"
+        },
+        {
+          "apiVersion": "rbac.authorization.k8s.io/v1",
+          "kind": "ClusterRole",
+          "namespace": null,
+          "name": "argocd-application-controller"
+        },
+        {
+          "apiVersion": "rbac.authorization.k8s.io/v1",
+          "kind": "RoleBinding",
+          "namespace": "argocd",
+          "name": "argocd-application-controller"
+        },
+        {
+          "apiVersion": "rbac.authorization.k8s.io/v1",
+          "kind": "RoleBinding",
+          "namespace": "argocd",
+          "name": "argocd-redis"
+        },
+        {
+          "apiVersion": "rbac.authorization.k8s.io/v1",
+          "kind": "ClusterRoleBinding",
+          "namespace": null,
+          "name": "argocd-application-controller"
+        },
+        {
+          "apiVersion": "v1",
+          "kind": "ConfigMap",
+          "namespace": "argocd",
+          "name": "argocd-cm"
+        },
+        {
+          "apiVersion": "v1",
+          "kind": "ConfigMap",
+          "namespace": "argocd",
+          "name": "argocd-cmd-params-cm"
+        },
+        {
+          "apiVersion": "v1",
+          "kind": "ConfigMap",
+          "namespace": "argocd",
+          "name": "argocd-gpg-keys-cm"
+        },
+        {
+          "apiVersion": "v1",
+          "kind": "ConfigMap",
+          "namespace": "argocd",
+          "name": "argocd-rbac-cm"
+        },
+        {
+          "apiVersion": "v1",
+          "kind": "ConfigMap",
+          "namespace": "argocd",
+          "name": "argocd-ssh-known-hosts-cm"
+        },
+        {
+          "apiVersion": "v1",
+          "kind": "ConfigMap",
+          "namespace": "argocd",
+          "name": "argocd-tls-certs-cm"
+        },
+        {
+          "apiVersion": "v1",
+          "kind": "Secret",
+          "namespace": "argocd",
+          "name": "argocd-secret"
+        },
+        {
+          "apiVersion": "v1",
+          "kind": "Service",
+          "namespace": "argocd",
+          "name": "argocd-application-controller"
+        },
+        {
+          "apiVersion": "v1",
+          "kind": "Service",
+          "namespace": "argocd",
+          "name": "argocd-metrics"
+        },
+        {
+          "apiVersion": "v1",
+          "kind": "Service",
+          "namespace": "argocd",
+          "name": "argocd-redis"
+        },
+        {
+          "apiVersion": "v1",
+          "kind": "Service",
+          "namespace": "argocd",
+          "name": "argocd-repo-server"
+        },
+        {
+          "apiVersion": "apps/v1",
+          "kind": "Deployment",
+          "namespace": "argocd",
+          "name": "argocd-redis"
+        },
+        {
+          "apiVersion": "apps/v1",
+          "kind": "Deployment",
+          "namespace": "argocd",
+          "name": "argocd-repo-server"
+        },
+        {
+          "apiVersion": "apps/v1",
+          "kind": "StatefulSet",
+          "namespace": "argocd",
+          "name": "argocd-application-controller"
+        },
+        {
+          "apiVersion": "networking.k8s.io/v1",
+          "kind": "NetworkPolicy",
+          "namespace": "argocd",
+          "name": "argocd-application-controller-network-policy"
+        },
+        {
+          "apiVersion": "networking.k8s.io/v1",
+          "kind": "NetworkPolicy",
+          "namespace": "argocd",
+          "name": "argocd-redis-network-policy"
+        },
+        {
+          "apiVersion": "networking.k8s.io/v1",
+          "kind": "NetworkPolicy",
+          "namespace": "argocd",
+          "name": "argocd-repo-server-network-policy"
+        }
+      ],
+      "added": [
+        {
+          "apiVersion": "v1",
+          "kind": "Namespace",
+          "namespace": null,
+          "name": "argocd"
+        }
+      ],
+      "removed": [
+        {
+          "apiVersion": "apiextensions.k8s.io/v1",
+          "kind": "CustomResourceDefinition",
+          "namespace": null,
+          "name": "applicationsets.argoproj.io"
+        },
+        {
+          "apiVersion": "v1",
+          "kind": "ServiceAccount",
+          "namespace": null,
+          "name": "argocd-applicationset-controller"
+        },
+        {
+          "apiVersion": "rbac.authorization.k8s.io/v1",
+          "kind": "Role",
+          "namespace": null,
+          "name": "argocd-applicationset-controller"
+        },
+        {
+          "apiVersion": "rbac.authorization.k8s.io/v1",
+          "kind": "RoleBinding",
+          "namespace": null,
+          "name": "argocd-applicationset-controller"
+        },
+        {
+          "apiVersion": "v1",
+          "kind": "Service",
+          "namespace": null,
+          "name": "argocd-applicationset-controller"
+        },
+        {
+          "apiVersion": "apps/v1",
+          "kind": "Deployment",
+          "namespace": null,
+          "name": "argocd-applicationset-controller"
+        },
+        {
+          "apiVersion": "networking.k8s.io/v1",
+          "kind": "NetworkPolicy",
+          "namespace": null,
+          "name": "argocd-applicationset-controller-network-policy"
+        }
+      ],
+      "patches": [
+        {
+          "object": {
+            "apiVersion": "apiextensions.k8s.io/v1",
+            "kind": "CustomResourceDefinition",
+            "namespace": null,
+            "name": "applications.argoproj.io"
+          },
+          "changes": [
+            {
+              "path": "/metadata/labels/kithscope.test~1lab",
+              "operation": "add",
+              "value": "non-ui-20261107"
+            },
+            {
+              "path": "/metadata/labels/kithscope.test~1owner",
+              "operation": "add",
+              "value": "8221c5d1-9a58-48c5-98ad-1c7771b5cbae"
+            }
+          ]
+        },
+        {
+          "object": {
+            "apiVersion": "apiextensions.k8s.io/v1",
+            "kind": "CustomResourceDefinition",
+            "namespace": null,
+            "name": "appprojects.argoproj.io"
+          },
+          "changes": [
+            {
+              "path": "/metadata/labels/kithscope.test~1lab",
+              "operation": "add",
+              "value": "non-ui-20261107"
+            },
+            {
+              "path": "/metadata/labels/kithscope.test~1owner",
+              "operation": "add",
+              "value": "8221c5d1-9a58-48c5-98ad-1c7771b5cbae"
+            }
+          ]
+        },
+        {
+          "object": {
+            "apiVersion": "v1",
+            "kind": "ServiceAccount",
+            "namespace": "argocd",
+            "name": "argocd-application-controller"
+          },
+          "changes": [
+            {
+              "path": "/metadata/labels/kithscope.test~1lab",
+              "operation": "add",
+              "value": "non-ui-20261107"
+            },
+            {
+              "path": "/metadata/labels/kithscope.test~1owner",
+              "operation": "add",
+              "value": "8221c5d1-9a58-48c5-98ad-1c7771b5cbae"
+            },
+            {
+              "path": "/metadata/namespace",
+              "operation": "add",
+              "value": "argocd"
+            }
+          ]
+        },
+        {
+          "object": {
+            "apiVersion": "v1",
+            "kind": "ServiceAccount",
+            "namespace": "argocd",
+            "name": "argocd-redis"
+          },
+          "changes": [
+            {
+              "path": "/metadata/labels/kithscope.test~1lab",
+              "operation": "add",
+              "value": "non-ui-20261107"
+            },
+            {
+              "path": "/metadata/labels/kithscope.test~1owner",
+              "operation": "add",
+              "value": "8221c5d1-9a58-48c5-98ad-1c7771b5cbae"
+            },
+            {
+              "path": "/metadata/namespace",
+              "operation": "add",
+              "value": "argocd"
+            }
+          ]
+        },
+        {
+          "object": {
+            "apiVersion": "v1",
+            "kind": "ServiceAccount",
+            "namespace": "argocd",
+            "name": "argocd-repo-server"
+          },
+          "changes": [
+            {
+              "path": "/metadata/labels/kithscope.test~1lab",
+              "operation": "add",
+              "value": "non-ui-20261107"
+            },
+            {
+              "path": "/metadata/labels/kithscope.test~1owner",
+              "operation": "add",
+              "value": "8221c5d1-9a58-48c5-98ad-1c7771b5cbae"
+            },
+            {
+              "path": "/metadata/namespace",
+              "operation": "add",
+              "value": "argocd"
+            }
+          ]
+        },
+        {
+          "object": {
+            "apiVersion": "rbac.authorization.k8s.io/v1",
+            "kind": "Role",
+            "namespace": "argocd",
+            "name": "argocd-application-controller"
+          },
+          "changes": [
+            {
+              "path": "/metadata/labels/kithscope.test~1lab",
+              "operation": "add",
+              "value": "non-ui-20261107"
+            },
+            {
+              "path": "/metadata/labels/kithscope.test~1owner",
+              "operation": "add",
+              "value": "8221c5d1-9a58-48c5-98ad-1c7771b5cbae"
+            },
+            {
+              "path": "/metadata/namespace",
+              "operation": "add",
+              "value": "argocd"
+            },
+            {
+              "path": "/rules/1/resources",
+              "operation": "replace",
+              "previous": [
+                "applications",
+                "applicationsets",
+                "appprojects"
+              ],
+              "value": [
+                "applications",
+                "appprojects"
+              ]
+            }
+          ]
+        },
+        {
+          "object": {
+            "apiVersion": "rbac.authorization.k8s.io/v1",
+            "kind": "Role",
+            "namespace": "argocd",
+            "name": "argocd-redis"
+          },
+          "changes": [
+            {
+              "path": "/metadata/labels/kithscope.test~1lab",
+              "operation": "add",
+              "value": "non-ui-20261107"
+            },
+            {
+              "path": "/metadata/labels/kithscope.test~1owner",
+              "operation": "add",
+              "value": "8221c5d1-9a58-48c5-98ad-1c7771b5cbae"
+            },
+            {
+              "path": "/metadata/namespace",
+              "operation": "add",
+              "value": "argocd"
+            }
+          ]
+        },
+        {
+          "object": {
+            "apiVersion": "rbac.authorization.k8s.io/v1",
+            "kind": "ClusterRole",
+            "namespace": null,
+            "name": "argocd-application-controller"
+          },
+          "changes": [
+            {
+              "path": "/metadata/labels/kithscope.test~1lab",
+              "operation": "add",
+              "value": "non-ui-20261107"
+            },
+            {
+              "path": "/metadata/labels/kithscope.test~1owner",
+              "operation": "add",
+              "value": "8221c5d1-9a58-48c5-98ad-1c7771b5cbae"
+            }
+          ]
+        },
+        {
+          "object": {
+            "apiVersion": "rbac.authorization.k8s.io/v1",
+            "kind": "RoleBinding",
+            "namespace": "argocd",
+            "name": "argocd-application-controller"
+          },
+          "changes": [
+            {
+              "path": "/metadata/labels/kithscope.test~1lab",
+              "operation": "add",
+              "value": "non-ui-20261107"
+            },
+            {
+              "path": "/metadata/labels/kithscope.test~1owner",
+              "operation": "add",
+              "value": "8221c5d1-9a58-48c5-98ad-1c7771b5cbae"
+            },
+            {
+              "path": "/metadata/namespace",
+              "operation": "add",
+              "value": "argocd"
+            },
+            {
+              "path": "/subjects/0/namespace",
+              "operation": "add",
+              "value": "argocd"
+            }
+          ]
+        },
+        {
+          "object": {
+            "apiVersion": "rbac.authorization.k8s.io/v1",
+            "kind": "RoleBinding",
+            "namespace": "argocd",
+            "name": "argocd-redis"
+          },
+          "changes": [
+            {
+              "path": "/metadata/labels/kithscope.test~1lab",
+              "operation": "add",
+              "value": "non-ui-20261107"
+            },
+            {
+              "path": "/metadata/labels/kithscope.test~1owner",
+              "operation": "add",
+              "value": "8221c5d1-9a58-48c5-98ad-1c7771b5cbae"
+            },
+            {
+              "path": "/metadata/namespace",
+              "operation": "add",
+              "value": "argocd"
+            },
+            {
+              "path": "/subjects/0/namespace",
+              "operation": "add",
+              "value": "argocd"
+            }
+          ]
+        },
+        {
+          "object": {
+            "apiVersion": "rbac.authorization.k8s.io/v1",
+            "kind": "ClusterRoleBinding",
+            "namespace": null,
+            "name": "argocd-application-controller"
+          },
+          "changes": [
+            {
+              "path": "/metadata/labels/kithscope.test~1lab",
+              "operation": "add",
+              "value": "non-ui-20261107"
+            },
+            {
+              "path": "/metadata/labels/kithscope.test~1owner",
+              "operation": "add",
+              "value": "8221c5d1-9a58-48c5-98ad-1c7771b5cbae"
+            }
+          ]
+        },
+        {
+          "object": {
+            "apiVersion": "v1",
+            "kind": "ConfigMap",
+            "namespace": "argocd",
+            "name": "argocd-cm"
+          },
+          "changes": [
+            {
+              "path": "/metadata/labels/kithscope.test~1lab",
+              "operation": "add",
+              "value": "non-ui-20261107"
+            },
+            {
+              "path": "/metadata/labels/kithscope.test~1owner",
+              "operation": "add",
+              "value": "8221c5d1-9a58-48c5-98ad-1c7771b5cbae"
+            },
+            {
+              "path": "/metadata/namespace",
+              "operation": "add",
+              "value": "argocd"
+            }
+          ]
+        },
+        {
+          "object": {
+            "apiVersion": "v1",
+            "kind": "ConfigMap",
+            "namespace": "argocd",
+            "name": "argocd-cmd-params-cm"
+          },
+          "changes": [
+            {
+              "path": "/data",
+              "operation": "add",
+              "value": {
+                "reposerver.parallelism.limit": "2",
+                "reposerver.git.lsremote.parallelism.limit": "2",
+                "controller.status.processors": "2",
+                "controller.operation.processors": "1",
+                "controller.kubectl.parallelism.limit": "2"
+              }
+            },
+            {
+              "path": "/metadata/labels/kithscope.test~1lab",
+              "operation": "add",
+              "value": "non-ui-20261107"
+            },
+            {
+              "path": "/metadata/labels/kithscope.test~1owner",
+              "operation": "add",
+              "value": "8221c5d1-9a58-48c5-98ad-1c7771b5cbae"
+            },
+            {
+              "path": "/metadata/namespace",
+              "operation": "add",
+              "value": "argocd"
+            }
+          ]
+        },
+        {
+          "object": {
+            "apiVersion": "v1",
+            "kind": "ConfigMap",
+            "namespace": "argocd",
+            "name": "argocd-gpg-keys-cm"
+          },
+          "changes": [
+            {
+              "path": "/metadata/labels/kithscope.test~1lab",
+              "operation": "add",
+              "value": "non-ui-20261107"
+            },
+            {
+              "path": "/metadata/labels/kithscope.test~1owner",
+              "operation": "add",
+              "value": "8221c5d1-9a58-48c5-98ad-1c7771b5cbae"
+            },
+            {
+              "path": "/metadata/namespace",
+              "operation": "add",
+              "value": "argocd"
+            }
+          ]
+        },
+        {
+          "object": {
+            "apiVersion": "v1",
+            "kind": "ConfigMap",
+            "namespace": "argocd",
+            "name": "argocd-rbac-cm"
+          },
+          "changes": [
+            {
+              "path": "/metadata/labels/kithscope.test~1lab",
+              "operation": "add",
+              "value": "non-ui-20261107"
+            },
+            {
+              "path": "/metadata/labels/kithscope.test~1owner",
+              "operation": "add",
+              "value": "8221c5d1-9a58-48c5-98ad-1c7771b5cbae"
+            },
+            {
+              "path": "/metadata/namespace",
+              "operation": "add",
+              "value": "argocd"
+            }
+          ]
+        },
+        {
+          "object": {
+            "apiVersion": "v1",
+            "kind": "ConfigMap",
+            "namespace": "argocd",
+            "name": "argocd-ssh-known-hosts-cm"
+          },
+          "changes": [
+            {
+              "path": "/metadata/labels/kithscope.test~1lab",
+              "operation": "add",
+              "value": "non-ui-20261107"
+            },
+            {
+              "path": "/metadata/labels/kithscope.test~1owner",
+              "operation": "add",
+              "value": "8221c5d1-9a58-48c5-98ad-1c7771b5cbae"
+            },
+            {
+              "path": "/metadata/namespace",
+              "operation": "add",
+              "value": "argocd"
+            }
+          ]
+        },
+        {
+          "object": {
+            "apiVersion": "v1",
+            "kind": "ConfigMap",
+            "namespace": "argocd",
+            "name": "argocd-tls-certs-cm"
+          },
+          "changes": [
+            {
+              "path": "/metadata/labels/kithscope.test~1lab",
+              "operation": "add",
+              "value": "non-ui-20261107"
+            },
+            {
+              "path": "/metadata/labels/kithscope.test~1owner",
+              "operation": "add",
+              "value": "8221c5d1-9a58-48c5-98ad-1c7771b5cbae"
+            },
+            {
+              "path": "/metadata/namespace",
+              "operation": "add",
+              "value": "argocd"
+            }
+          ]
+        },
+        {
+          "object": {
+            "apiVersion": "v1",
+            "kind": "Secret",
+            "namespace": "argocd",
+            "name": "argocd-secret"
+          },
+          "changes": [
+            {
+              "path": "/metadata/labels/kithscope.test~1lab",
+              "operation": "add",
+              "value": "non-ui-20261107"
+            },
+            {
+              "path": "/metadata/labels/kithscope.test~1owner",
+              "operation": "add",
+              "value": "8221c5d1-9a58-48c5-98ad-1c7771b5cbae"
+            },
+            {
+              "path": "/metadata/namespace",
+              "operation": "add",
+              "value": "argocd"
+            }
+          ]
+        },
+        {
+          "object": {
+            "apiVersion": "v1",
+            "kind": "Service",
+            "namespace": "argocd",
+            "name": "argocd-application-controller"
+          },
+          "changes": [
+            {
+              "path": "/metadata/labels/kithscope.test~1lab",
+              "operation": "add",
+              "value": "non-ui-20261107"
+            },
+            {
+              "path": "/metadata/labels/kithscope.test~1owner",
+              "operation": "add",
+              "value": "8221c5d1-9a58-48c5-98ad-1c7771b5cbae"
+            },
+            {
+              "path": "/metadata/namespace",
+              "operation": "add",
+              "value": "argocd"
+            }
+          ]
+        },
+        {
+          "object": {
+            "apiVersion": "v1",
+            "kind": "Service",
+            "namespace": "argocd",
+            "name": "argocd-metrics"
+          },
+          "changes": [
+            {
+              "path": "/metadata/labels/kithscope.test~1lab",
+              "operation": "add",
+              "value": "non-ui-20261107"
+            },
+            {
+              "path": "/metadata/labels/kithscope.test~1owner",
+              "operation": "add",
+              "value": "8221c5d1-9a58-48c5-98ad-1c7771b5cbae"
+            },
+            {
+              "path": "/metadata/namespace",
+              "operation": "add",
+              "value": "argocd"
+            }
+          ]
+        },
+        {
+          "object": {
+            "apiVersion": "v1",
+            "kind": "Service",
+            "namespace": "argocd",
+            "name": "argocd-redis"
+          },
+          "changes": [
+            {
+              "path": "/metadata/labels/kithscope.test~1lab",
+              "operation": "add",
+              "value": "non-ui-20261107"
+            },
+            {
+              "path": "/metadata/labels/kithscope.test~1owner",
+              "operation": "add",
+              "value": "8221c5d1-9a58-48c5-98ad-1c7771b5cbae"
+            },
+            {
+              "path": "/metadata/namespace",
+              "operation": "add",
+              "value": "argocd"
+            }
+          ]
+        },
+        {
+          "object": {
+            "apiVersion": "v1",
+            "kind": "Service",
+            "namespace": "argocd",
+            "name": "argocd-repo-server"
+          },
+          "changes": [
+            {
+              "path": "/metadata/labels/kithscope.test~1lab",
+              "operation": "add",
+              "value": "non-ui-20261107"
+            },
+            {
+              "path": "/metadata/labels/kithscope.test~1owner",
+              "operation": "add",
+              "value": "8221c5d1-9a58-48c5-98ad-1c7771b5cbae"
+            },
+            {
+              "path": "/metadata/namespace",
+              "operation": "add",
+              "value": "argocd"
+            }
+          ]
+        },
+        {
+          "object": {
+            "apiVersion": "apps/v1",
+            "kind": "Deployment",
+            "namespace": "argocd",
+            "name": "argocd-redis"
+          },
+          "changes": [
+            {
+              "path": "/metadata/labels/kithscope.test~1lab",
+              "operation": "add",
+              "value": "non-ui-20261107"
+            },
+            {
+              "path": "/metadata/labels/kithscope.test~1owner",
+              "operation": "add",
+              "value": "8221c5d1-9a58-48c5-98ad-1c7771b5cbae"
+            },
+            {
+              "path": "/metadata/namespace",
+              "operation": "add",
+              "value": "argocd"
+            },
+            {
+              "path": "/spec/replicas",
+              "operation": "add",
+              "value": 1
+            },
+            {
+              "path": "/spec/template/metadata/labels/kithscope.test~1lab",
+              "operation": "add",
+              "value": "non-ui-20261107"
+            },
+            {
+              "path": "/spec/template/metadata/labels/kithscope.test~1owner",
+              "operation": "add",
+              "value": "8221c5d1-9a58-48c5-98ad-1c7771b5cbae"
+            },
+            {
+              "path": "/spec/template/spec/containers/0/args",
+              "operation": "replace",
+              "previous": [
+                "--save",
+                "",
+                "--appendonly",
+                "no",
+                "--requirepass $(REDIS_PASSWORD)"
+              ],
+              "value": [
+                "--save",
+                "",
+                "--appendonly",
+                "no",
+                "--requirepass $(REDIS_PASSWORD)",
+                "--maxmemory",
+                "64mb",
+                "--maxmemory-policy",
+                "allkeys-lru"
+              ]
+            },
+            {
+              "path": "/spec/template/spec/containers/0/image",
+              "operation": "replace",
+              "previous": "public.ecr.aws/docker/library/redis:8.10.1-alpine",
+              "value": "public.ecr.aws/docker/library/redis@sha256:ef216d85ec44f4fdf7c0e6df2d1757a4734ed32fbb278cabd3181b5a27353b79"
+            },
+            {
+              "path": "/spec/template/spec/containers/0/imagePullPolicy",
+              "operation": "replace",
+              "previous": "Always",
+              "value": "IfNotPresent"
+            },
+            {
+              "path": "/spec/template/spec/containers/0/resources",
+              "operation": "add",
+              "value": {
+                "requests": {
+                  "cpu": "50m",
+                  "memory": "64Mi",
+                  "ephemeral-storage": "32Mi"
+                },
+                "limits": {
+                  "cpu": "250m",
+                  "memory": "128Mi",
+                  "ephemeral-storage": "128Mi"
+                }
+              }
+            },
+            {
+              "path": "/spec/template/spec/initContainers/0/image",
+              "operation": "replace",
+              "previous": "quay.io/argoproj/argocd:v3.6.1",
+              "value": "quay.io/argoproj/argocd@sha256:296e3d74f449b2ce45265613fcb68c18ed7366488360c8ea32f5f2a93d2e5c54"
+            },
+            {
+              "path": "/spec/template/spec/initContainers/0/resources",
+              "operation": "add",
+              "value": {
+                "requests": {
+                  "cpu": "50m",
+                  "memory": "64Mi",
+                  "ephemeral-storage": "32Mi"
+                },
+                "limits": {
+                  "cpu": "250m",
+                  "memory": "256Mi",
+                  "ephemeral-storage": "512Mi"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "object": {
+            "apiVersion": "apps/v1",
+            "kind": "Deployment",
+            "namespace": "argocd",
+            "name": "argocd-repo-server"
+          },
+          "changes": [
+            {
+              "path": "/metadata/labels/kithscope.test~1lab",
+              "operation": "add",
+              "value": "non-ui-20261107"
+            },
+            {
+              "path": "/metadata/labels/kithscope.test~1owner",
+              "operation": "add",
+              "value": "8221c5d1-9a58-48c5-98ad-1c7771b5cbae"
+            },
+            {
+              "path": "/metadata/namespace",
+              "operation": "add",
+              "value": "argocd"
+            },
+            {
+              "path": "/spec/replicas",
+              "operation": "add",
+              "value": 1
+            },
+            {
+              "path": "/spec/template/metadata/labels/kithscope.test~1lab",
+              "operation": "add",
+              "value": "non-ui-20261107"
+            },
+            {
+              "path": "/spec/template/metadata/labels/kithscope.test~1owner",
+              "operation": "add",
+              "value": "8221c5d1-9a58-48c5-98ad-1c7771b5cbae"
+            },
+            {
+              "path": "/spec/template/spec/containers/0/image",
+              "operation": "replace",
+              "previous": "quay.io/argoproj/argocd:v3.6.1",
+              "value": "quay.io/argoproj/argocd@sha256:296e3d74f449b2ce45265613fcb68c18ed7366488360c8ea32f5f2a93d2e5c54"
+            },
+            {
+              "path": "/spec/template/spec/containers/0/imagePullPolicy",
+              "operation": "replace",
+              "previous": "Always",
+              "value": "IfNotPresent"
+            },
+            {
+              "path": "/spec/template/spec/containers/0/resources",
+              "operation": "add",
+              "value": {
+                "requests": {
+                  "cpu": "100m",
+                  "memory": "128Mi",
+                  "ephemeral-storage": "32Mi"
+                },
+                "limits": {
+                  "cpu": "500m",
+                  "memory": "512Mi",
+                  "ephemeral-storage": "1024Mi"
+                }
+              }
+            },
+            {
+              "path": "/spec/template/spec/initContainers/0/image",
+              "operation": "replace",
+              "previous": "quay.io/argoproj/argocd:v3.6.1",
+              "value": "quay.io/argoproj/argocd@sha256:296e3d74f449b2ce45265613fcb68c18ed7366488360c8ea32f5f2a93d2e5c54"
+            },
+            {
+              "path": "/spec/template/spec/initContainers/0/imagePullPolicy",
+              "operation": "add",
+              "value": "IfNotPresent"
+            },
+            {
+              "path": "/spec/template/spec/initContainers/0/resources",
+              "operation": "add",
+              "value": {
+                "requests": {
+                  "cpu": "50m",
+                  "memory": "64Mi",
+                  "ephemeral-storage": "32Mi"
+                },
+                "limits": {
+                  "cpu": "250m",
+                  "memory": "256Mi",
+                  "ephemeral-storage": "512Mi"
+                }
+              }
+            },
+            {
+              "path": "/spec/template/spec/volumes/3/emptyDir/sizeLimit",
+              "operation": "add",
+              "value": "128Mi"
+            },
+            {
+              "path": "/spec/template/spec/volumes/4/emptyDir/sizeLimit",
+              "operation": "add",
+              "value": "128Mi"
+            },
+            {
+              "path": "/spec/template/spec/volumes/5/emptyDir/sizeLimit",
+              "operation": "add",
+              "value": "128Mi"
+            },
+            {
+              "path": "/spec/template/spec/volumes/8/emptyDir/sizeLimit",
+              "operation": "add",
+              "value": "256Mi"
+            },
+            {
+              "path": "/spec/template/spec/volumes/9/emptyDir/sizeLimit",
+              "operation": "add",
+              "value": "128Mi"
+            }
+          ]
+        },
+        {
+          "object": {
+            "apiVersion": "apps/v1",
+            "kind": "StatefulSet",
+            "namespace": "argocd",
+            "name": "argocd-application-controller"
+          },
+          "changes": [
+            {
+              "path": "/metadata/labels/kithscope.test~1lab",
+              "operation": "add",
+              "value": "non-ui-20261107"
+            },
+            {
+              "path": "/metadata/labels/kithscope.test~1owner",
+              "operation": "add",
+              "value": "8221c5d1-9a58-48c5-98ad-1c7771b5cbae"
+            },
+            {
+              "path": "/metadata/namespace",
+              "operation": "add",
+              "value": "argocd"
+            },
+            {
+              "path": "/spec/template/metadata/labels/kithscope.test~1lab",
+              "operation": "add",
+              "value": "non-ui-20261107"
+            },
+            {
+              "path": "/spec/template/metadata/labels/kithscope.test~1owner",
+              "operation": "add",
+              "value": "8221c5d1-9a58-48c5-98ad-1c7771b5cbae"
+            },
+            {
+              "path": "/spec/template/spec/containers/0/image",
+              "operation": "replace",
+              "previous": "quay.io/argoproj/argocd:v3.6.1",
+              "value": "quay.io/argoproj/argocd@sha256:296e3d74f449b2ce45265613fcb68c18ed7366488360c8ea32f5f2a93d2e5c54"
+            },
+            {
+              "path": "/spec/template/spec/containers/0/imagePullPolicy",
+              "operation": "replace",
+              "previous": "Always",
+              "value": "IfNotPresent"
+            },
+            {
+              "path": "/spec/template/spec/containers/0/resources",
+              "operation": "add",
+              "value": {
+                "requests": {
+                  "cpu": "100m",
+                  "memory": "256Mi",
+                  "ephemeral-storage": "32Mi"
+                },
+                "limits": {
+                  "cpu": "1000m",
+                  "memory": "768Mi",
+                  "ephemeral-storage": "512Mi"
+                }
+              }
+            },
+            {
+              "path": "/spec/template/spec/volumes/0/emptyDir/sizeLimit",
+              "operation": "add",
+              "value": "128Mi"
+            },
+            {
+              "path": "/spec/template/spec/volumes/2/emptyDir/sizeLimit",
+              "operation": "add",
+              "value": "128Mi"
+            }
+          ]
+        },
+        {
+          "object": {
+            "apiVersion": "networking.k8s.io/v1",
+            "kind": "NetworkPolicy",
+            "namespace": "argocd",
+            "name": "argocd-application-controller-network-policy"
+          },
+          "changes": [
+            {
+              "path": "/metadata/labels/kithscope.test~1lab",
+              "operation": "add",
+              "value": "non-ui-20261107"
+            },
+            {
+              "path": "/metadata/labels/kithscope.test~1owner",
+              "operation": "add",
+              "value": "8221c5d1-9a58-48c5-98ad-1c7771b5cbae"
+            },
+            {
+              "path": "/metadata/namespace",
+              "operation": "add",
+              "value": "argocd"
+            }
+          ]
+        },
+        {
+          "object": {
+            "apiVersion": "networking.k8s.io/v1",
+            "kind": "NetworkPolicy",
+            "namespace": "argocd",
+            "name": "argocd-redis-network-policy"
+          },
+          "changes": [
+            {
+              "path": "/metadata/labels/kithscope.test~1lab",
+              "operation": "add",
+              "value": "non-ui-20261107"
+            },
+            {
+              "path": "/metadata/labels/kithscope.test~1owner",
+              "operation": "add",
+              "value": "8221c5d1-9a58-48c5-98ad-1c7771b5cbae"
+            },
+            {
+              "path": "/metadata/namespace",
+              "operation": "add",
+              "value": "argocd"
+            }
+          ]
+        },
+        {
+          "object": {
+            "apiVersion": "networking.k8s.io/v1",
+            "kind": "NetworkPolicy",
+            "namespace": "argocd",
+            "name": "argocd-repo-server-network-policy"
+          },
+          "changes": [
+            {
+              "path": "/metadata/labels/kithscope.test~1lab",
+              "operation": "add",
+              "value": "non-ui-20261107"
+            },
+            {
+              "path": "/metadata/labels/kithscope.test~1owner",
+              "operation": "add",
+              "value": "8221c5d1-9a58-48c5-98ad-1c7771b5cbae"
+            },
+            {
+              "path": "/metadata/namespace",
+              "operation": "add",
+              "value": "argocd"
+            }
+          ]
+        }
+      ],
+      "tls_limit": null
+    },
+    "03-argocd-project": {
+      "file": "rendered/03-argocd-project.yaml",
+      "sha256": "c6f6ab1b8aed71535c5aa95f847feedf4ea8c349c26b63b607e7445c1fcfd6fb",
+      "bytes": 624,
+      "object_count": 1,
+      "objects": [
+        {
+          "apiVersion": "argoproj.io/v1alpha1",
+          "kind": "AppProject",
+          "namespace": "argocd",
+          "name": "kithscope-non-ui-lab"
+        }
+      ],
+      "added": [
+        {
+          "apiVersion": "argoproj.io/v1alpha1",
+          "kind": "AppProject",
+          "namespace": "argocd",
+          "name": "kithscope-non-ui-lab"
+        }
+      ],
+      "removed": [],
+      "patches": [],
+      "tls_limit": null
+    },
+    "04-flux": {
+      "file": "rendered/04-flux.yaml",
+      "sha256": "002fac028a33c30498ce951545bdb2f5eb86fb58cd765759e3a0bab4dffd4abd",
+      "bytes": 247268,
+      "object_count": 23,
+      "objects": [
+        {
+          "apiVersion": "v1",
+          "kind": "Namespace",
+          "namespace": null,
+          "name": "flux-system"
+        },
+        {
+          "apiVersion": "apiextensions.k8s.io/v1",
+          "kind": "CustomResourceDefinition",
+          "namespace": null,
+          "name": "buckets.source.toolkit.fluxcd.io"
+        },
+        {
+          "apiVersion": "apiextensions.k8s.io/v1",
+          "kind": "CustomResourceDefinition",
+          "namespace": null,
+          "name": "externalartifacts.source.toolkit.fluxcd.io"
+        },
+        {
+          "apiVersion": "apiextensions.k8s.io/v1",
+          "kind": "CustomResourceDefinition",
+          "namespace": null,
+          "name": "gitrepositories.source.toolkit.fluxcd.io"
+        },
+        {
+          "apiVersion": "apiextensions.k8s.io/v1",
+          "kind": "CustomResourceDefinition",
+          "namespace": null,
+          "name": "helmcharts.source.toolkit.fluxcd.io"
+        },
+        {
+          "apiVersion": "apiextensions.k8s.io/v1",
+          "kind": "CustomResourceDefinition",
+          "namespace": null,
+          "name": "helmreleases.helm.toolkit.fluxcd.io"
+        },
+        {
+          "apiVersion": "apiextensions.k8s.io/v1",
+          "kind": "CustomResourceDefinition",
+          "namespace": null,
+          "name": "helmrepositories.source.toolkit.fluxcd.io"
+        },
+        {
+          "apiVersion": "apiextensions.k8s.io/v1",
+          "kind": "CustomResourceDefinition",
+          "namespace": null,
+          "name": "kustomizations.kustomize.toolkit.fluxcd.io"
+        },
+        {
+          "apiVersion": "apiextensions.k8s.io/v1",
+          "kind": "CustomResourceDefinition",
+          "namespace": null,
+          "name": "ocirepositories.source.toolkit.fluxcd.io"
+        },
+        {
+          "apiVersion": "v1",
+          "kind": "ServiceAccount",
+          "namespace": "flux-system",
+          "name": "helm-controller"
+        },
+        {
+          "apiVersion": "v1",
+          "kind": "ServiceAccount",
+          "namespace": "flux-system",
+          "name": "kustomize-controller"
+        },
+        {
+          "apiVersion": "v1",
+          "kind": "ServiceAccount",
+          "namespace": "flux-system",
+          "name": "source-controller"
+        },
+        {
+          "apiVersion": "rbac.authorization.k8s.io/v1",
+          "kind": "ClusterRole",
+          "namespace": null,
+          "name": "crd-controller"
+        },
+        {
+          "apiVersion": "rbac.authorization.k8s.io/v1",
+          "kind": "ClusterRole",
+          "namespace": null,
+          "name": "flux-edit"
+        },
+        {
+          "apiVersion": "rbac.authorization.k8s.io/v1",
+          "kind": "ClusterRole",
+          "namespace": null,
+          "name": "flux-view"
+        },
+        {
+          "apiVersion": "rbac.authorization.k8s.io/v1",
+          "kind": "ClusterRoleBinding",
+          "namespace": null,
+          "name": "cluster-reconciler"
+        },
+        {
+          "apiVersion": "rbac.authorization.k8s.io/v1",
+          "kind": "ClusterRoleBinding",
+          "namespace": null,
+          "name": "crd-controller"
+        },
+        {
+          "apiVersion": "v1",
+          "kind": "Service",
+          "namespace": "flux-system",
+          "name": "source-controller"
+        },
+        {
+          "apiVersion": "apps/v1",
+          "kind": "Deployment",
+          "namespace": "flux-system",
+          "name": "helm-controller"
+        },
+        {
+          "apiVersion": "apps/v1",
+          "kind": "Deployment",
+          "namespace": "flux-system",
+          "name": "kustomize-controller"
+        },
+        {
+          "apiVersion": "apps/v1",
+          "kind": "Deployment",
+          "namespace": "flux-system",
+          "name": "source-controller"
+        },
+        {
+          "apiVersion": "networking.k8s.io/v1",
+          "kind": "NetworkPolicy",
+          "namespace": "flux-system",
+          "name": "allow-egress"
+        },
+        {
+          "apiVersion": "networking.k8s.io/v1",
+          "kind": "NetworkPolicy",
+          "namespace": "flux-system",
+          "name": "allow-scraping"
+        }
+      ],
+      "added": [],
+      "removed": [
+        {
+          "apiVersion": "v1",
+          "kind": "ResourceQuota",
+          "namespace": "flux-system",
+          "name": "critical-pods"
+        },
+        {
+          "apiVersion": "apiextensions.k8s.io/v1",
+          "kind": "CustomResourceDefinition",
+          "namespace": null,
+          "name": "alerts.notification.toolkit.fluxcd.io"
+        },
+        {
+          "apiVersion": "apiextensions.k8s.io/v1",
+          "kind": "CustomResourceDefinition",
+          "namespace": null,
+          "name": "artifactgenerators.source.extensions.fluxcd.io"
+        },
+        {
+          "apiVersion": "apiextensions.k8s.io/v1",
+          "kind": "CustomResourceDefinition",
+          "namespace": null,
+          "name": "imagepolicies.image.toolkit.fluxcd.io"
+        },
+        {
+          "apiVersion": "apiextensions.k8s.io/v1",
+          "kind": "CustomResourceDefinition",
+          "namespace": null,
+          "name": "imagerepositories.image.toolkit.fluxcd.io"
+        },
+        {
+          "apiVersion": "apiextensions.k8s.io/v1",
+          "kind": "CustomResourceDefinition",
+          "namespace": null,
+          "name": "imageupdateautomations.image.toolkit.fluxcd.io"
+        },
+        {
+          "apiVersion": "apiextensions.k8s.io/v1",
+          "kind": "CustomResourceDefinition",
+          "namespace": null,
+          "name": "providers.notification.toolkit.fluxcd.io"
+        },
+        {
+          "apiVersion": "apiextensions.k8s.io/v1",
+          "kind": "CustomResourceDefinition",
+          "namespace": null,
+          "name": "receivers.notification.toolkit.fluxcd.io"
+        },
+        {
+          "apiVersion": "v1",
+          "kind": "ServiceAccount",
+          "namespace": "flux-system",
+          "name": "image-automation-controller"
+        },
+        {
+          "apiVersion": "v1",
+          "kind": "ServiceAccount",
+          "namespace": "flux-system",
+          "name": "image-reflector-controller"
+        },
+        {
+          "apiVersion": "v1",
+          "kind": "ServiceAccount",
+          "namespace": "flux-system",
+          "name": "notification-controller"
+        },
+        {
+          "apiVersion": "v1",
+          "kind": "ServiceAccount",
+          "namespace": "flux-system",
+          "name": "source-watcher"
+        },
+        {
+          "apiVersion": "v1",
+          "kind": "Service",
+          "namespace": "flux-system",
+          "name": "notification-controller"
+        },
+        {
+          "apiVersion": "v1",
+          "kind": "Service",
+          "namespace": "flux-system",
+          "name": "source-watcher"
+        },
+        {
+          "apiVersion": "v1",
+          "kind": "Service",
+          "namespace": "flux-system",
+          "name": "webhook-receiver"
+        },
+        {
+          "apiVersion": "apps/v1",
+          "kind": "Deployment",
+          "namespace": "flux-system",
+          "name": "image-automation-controller"
+        },
+        {
+          "apiVersion": "apps/v1",
+          "kind": "Deployment",
+          "namespace": "flux-system",
+          "name": "image-reflector-controller"
+        },
+        {
+          "apiVersion": "apps/v1",
+          "kind": "Deployment",
+          "namespace": "flux-system",
+          "name": "notification-controller"
+        },
+        {
+          "apiVersion": "apps/v1",
+          "kind": "Deployment",
+          "namespace": "flux-system",
+          "name": "source-watcher"
+        },
+        {
+          "apiVersion": "networking.k8s.io/v1",
+          "kind": "NetworkPolicy",
+          "namespace": "flux-system",
+          "name": "allow-webhooks"
+        }
+      ],
+      "patches": [
+        {
+          "object": {
+            "apiVersion": "v1",
+            "kind": "Namespace",
+            "namespace": null,
+            "name": "flux-system"
+          },
+          "changes": [
+            {
+              "path": "/metadata/labels/kithscope.test~1lab",
+              "operation": "add",
+              "value": "non-ui-20261107"
+            },
+            {
+              "path": "/metadata/labels/kithscope.test~1owner",
+              "operation": "add",
+              "value": "8221c5d1-9a58-48c5-98ad-1c7771b5cbae"
+            }
+          ]
+        },
+        {
+          "object": {
+            "apiVersion": "apiextensions.k8s.io/v1",
+            "kind": "CustomResourceDefinition",
+            "namespace": null,
+            "name": "buckets.source.toolkit.fluxcd.io"
+          },
+          "changes": [
+            {
+              "path": "/metadata/labels/kithscope.test~1lab",
+              "operation": "add",
+              "value": "non-ui-20261107"
+            },
+            {
+              "path": "/metadata/labels/kithscope.test~1owner",
+              "operation": "add",
+              "value": "8221c5d1-9a58-48c5-98ad-1c7771b5cbae"
+            }
+          ]
+        },
+        {
+          "object": {
+            "apiVersion": "apiextensions.k8s.io/v1",
+            "kind": "CustomResourceDefinition",
+            "namespace": null,
+            "name": "externalartifacts.source.toolkit.fluxcd.io"
+          },
+          "changes": [
+            {
+              "path": "/metadata/labels/kithscope.test~1lab",
+              "operation": "add",
+              "value": "non-ui-20261107"
+            },
+            {
+              "path": "/metadata/labels/kithscope.test~1owner",
+              "operation": "add",
+              "value": "8221c5d1-9a58-48c5-98ad-1c7771b5cbae"
+            }
+          ]
+        },
+        {
+          "object": {
+            "apiVersion": "apiextensions.k8s.io/v1",
+            "kind": "CustomResourceDefinition",
+            "namespace": null,
+            "name": "gitrepositories.source.toolkit.fluxcd.io"
+          },
+          "changes": [
+            {
+              "path": "/metadata/labels/kithscope.test~1lab",
+              "operation": "add",
+              "value": "non-ui-20261107"
+            },
+            {
+              "path": "/metadata/labels/kithscope.test~1owner",
+              "operation": "add",
+              "value": "8221c5d1-9a58-48c5-98ad-1c7771b5cbae"
+            }
+          ]
+        },
+        {
+          "object": {
+            "apiVersion": "apiextensions.k8s.io/v1",
+            "kind": "CustomResourceDefinition",
+            "namespace": null,
+            "name": "helmcharts.source.toolkit.fluxcd.io"
+          },
+          "changes": [
+            {
+              "path": "/metadata/labels/kithscope.test~1lab",
+              "operation": "add",
+              "value": "non-ui-20261107"
+            },
+            {
+              "path": "/metadata/labels/kithscope.test~1owner",
+              "operation": "add",
+              "value": "8221c5d1-9a58-48c5-98ad-1c7771b5cbae"
+            }
+          ]
+        },
+        {
+          "object": {
+            "apiVersion": "apiextensions.k8s.io/v1",
+            "kind": "CustomResourceDefinition",
+            "namespace": null,
+            "name": "helmreleases.helm.toolkit.fluxcd.io"
+          },
+          "changes": [
+            {
+              "path": "/metadata/labels/kithscope.test~1lab",
+              "operation": "add",
+              "value": "non-ui-20261107"
+            },
+            {
+              "path": "/metadata/labels/kithscope.test~1owner",
+              "operation": "add",
+              "value": "8221c5d1-9a58-48c5-98ad-1c7771b5cbae"
+            }
+          ]
+        },
+        {
+          "object": {
+            "apiVersion": "apiextensions.k8s.io/v1",
+            "kind": "CustomResourceDefinition",
+            "namespace": null,
+            "name": "helmrepositories.source.toolkit.fluxcd.io"
+          },
+          "changes": [
+            {
+              "path": "/metadata/labels/kithscope.test~1lab",
+              "operation": "add",
+              "value": "non-ui-20261107"
+            },
+            {
+              "path": "/metadata/labels/kithscope.test~1owner",
+              "operation": "add",
+              "value": "8221c5d1-9a58-48c5-98ad-1c7771b5cbae"
+            }
+          ]
+        },
+        {
+          "object": {
+            "apiVersion": "apiextensions.k8s.io/v1",
+            "kind": "CustomResourceDefinition",
+            "namespace": null,
+            "name": "kustomizations.kustomize.toolkit.fluxcd.io"
+          },
+          "changes": [
+            {
+              "path": "/metadata/labels/kithscope.test~1lab",
+              "operation": "add",
+              "value": "non-ui-20261107"
+            },
+            {
+              "path": "/metadata/labels/kithscope.test~1owner",
+              "operation": "add",
+              "value": "8221c5d1-9a58-48c5-98ad-1c7771b5cbae"
+            }
+          ]
+        },
+        {
+          "object": {
+            "apiVersion": "apiextensions.k8s.io/v1",
+            "kind": "CustomResourceDefinition",
+            "namespace": null,
+            "name": "ocirepositories.source.toolkit.fluxcd.io"
+          },
+          "changes": [
+            {
+              "path": "/metadata/labels/kithscope.test~1lab",
+              "operation": "add",
+              "value": "non-ui-20261107"
+            },
+            {
+              "path": "/metadata/labels/kithscope.test~1owner",
+              "operation": "add",
+              "value": "8221c5d1-9a58-48c5-98ad-1c7771b5cbae"
+            }
+          ]
+        },
+        {
+          "object": {
+            "apiVersion": "v1",
+            "kind": "ServiceAccount",
+            "namespace": "flux-system",
+            "name": "helm-controller"
+          },
+          "changes": [
+            {
+              "path": "/metadata/labels/kithscope.test~1lab",
+              "operation": "add",
+              "value": "non-ui-20261107"
+            },
+            {
+              "path": "/metadata/labels/kithscope.test~1owner",
+              "operation": "add",
+              "value": "8221c5d1-9a58-48c5-98ad-1c7771b5cbae"
+            }
+          ]
+        },
+        {
+          "object": {
+            "apiVersion": "v1",
+            "kind": "ServiceAccount",
+            "namespace": "flux-system",
+            "name": "kustomize-controller"
+          },
+          "changes": [
+            {
+              "path": "/metadata/labels/kithscope.test~1lab",
+              "operation": "add",
+              "value": "non-ui-20261107"
+            },
+            {
+              "path": "/metadata/labels/kithscope.test~1owner",
+              "operation": "add",
+              "value": "8221c5d1-9a58-48c5-98ad-1c7771b5cbae"
+            }
+          ]
+        },
+        {
+          "object": {
+            "apiVersion": "v1",
+            "kind": "ServiceAccount",
+            "namespace": "flux-system",
+            "name": "source-controller"
+          },
+          "changes": [
+            {
+              "path": "/metadata/labels/kithscope.test~1lab",
+              "operation": "add",
+              "value": "non-ui-20261107"
+            },
+            {
+              "path": "/metadata/labels/kithscope.test~1owner",
+              "operation": "add",
+              "value": "8221c5d1-9a58-48c5-98ad-1c7771b5cbae"
+            }
+          ]
+        },
+        {
+          "object": {
+            "apiVersion": "rbac.authorization.k8s.io/v1",
+            "kind": "ClusterRole",
+            "namespace": null,
+            "name": "crd-controller"
+          },
+          "changes": [
+            {
+              "path": "/metadata/labels/kithscope.test~1lab",
+              "operation": "add",
+              "value": "non-ui-20261107"
+            },
+            {
+              "path": "/metadata/labels/kithscope.test~1owner",
+              "operation": "add",
+              "value": "8221c5d1-9a58-48c5-98ad-1c7771b5cbae"
+            },
+            {
+              "path": "/rules",
+              "operation": "replace",
+              "previous": [
+                {
+                  "apiGroups": [
+                    "source.toolkit.fluxcd.io"
+                  ],
+                  "resources": [
+                    "*"
+                  ],
+                  "verbs": [
+                    "*"
+                  ]
+                },
+                {
+                  "apiGroups": [
+                    "kustomize.toolkit.fluxcd.io"
+                  ],
+                  "resources": [
+                    "*"
+                  ],
+                  "verbs": [
+                    "*"
+                  ]
+                },
+                {
+                  "apiGroups": [
+                    "helm.toolkit.fluxcd.io"
+                  ],
+                  "resources": [
+                    "*"
+                  ],
+                  "verbs": [
+                    "*"
+                  ]
+                },
+                {
+                  "apiGroups": [
+                    "notification.toolkit.fluxcd.io"
+                  ],
+                  "resources": [
+                    "*"
+                  ],
+                  "verbs": [
+                    "*"
+                  ]
+                },
+                {
+                  "apiGroups": [
+                    "image.toolkit.fluxcd.io"
+                  ],
+                  "resources": [
+                    "*"
+                  ],
+                  "verbs": [
+                    "*"
+                  ]
+                },
+                {
+                  "apiGroups": [
+                    "source.extensions.fluxcd.io"
+                  ],
+                  "resources": [
+                    "*"
+                  ],
+                  "verbs": [
+                    "*"
+                  ]
+                },
+                {
+                  "apiGroups": [
+                    ""
+                  ],
+                  "resources": [
+                    "namespaces",
+                    "secrets",
+                    "configmaps",
+                    "serviceaccounts"
+                  ],
+                  "verbs": [
+                    "get",
+                    "list",
+                    "watch"
+                  ]
+                },
+                {
+                  "apiGroups": [
+                    ""
+                  ],
+                  "resources": [
+                    "events"
+                  ],
+                  "verbs": [
+                    "create",
+                    "patch"
+                  ]
+                },
+                {
+                  "apiGroups": [
+                    ""
+                  ],
+                  "resources": [
+                    "configmaps"
+                  ],
+                  "verbs": [
+                    "get",
+                    "list",
+                    "watch",
+                    "create",
+                    "update",
+                    "patch",
+                    "delete"
+                  ]
+                },
+                {
+                  "apiGroups": [
+                    ""
+                  ],
+                  "resources": [
+                    "configmaps/status"
+                  ],
+                  "verbs": [
+                    "get",
+                    "update",
+                    "patch"
+                  ]
+                },
+                {
+                  "apiGroups": [
+                    "coordination.k8s.io"
+                  ],
+                  "resources": [
+                    "leases"
+                  ],
+                  "verbs": [
+                    "get",
+                    "list",
+                    "watch",
+                    "create",
+                    "update",
+                    "patch",
+                    "delete"
+                  ]
+                },
+                {
+                  "apiGroups": [
+                    "authorization.k8s.io"
+                  ],
+                  "resources": [
+                    "subjectaccessreviews"
+                  ],
+                  "verbs": [
+                    "create"
+                  ]
+                },
+                {
+                  "nonResourceURLs": [
+                    "/livez/ping"
+                  ],
+                  "verbs": [
+                    "head"
+                  ]
+                }
+              ],
+              "value": [
+                {
+                  "apiGroups": [
+                    "source.toolkit.fluxcd.io"
+                  ],
+                  "resources": [
+                    "*"
+                  ],
+                  "verbs": [
+                    "*"
+                  ]
+                },
+                {
+                  "apiGroups": [
+                    "kustomize.toolkit.fluxcd.io"
+                  ],
+                  "resources": [
+                    "*"
+                  ],
+                  "verbs": [
+                    "*"
+                  ]
+                },
+                {
+                  "apiGroups": [
+                    "helm.toolkit.fluxcd.io"
+                  ],
+                  "resources": [
+                    "*"
+                  ],
+                  "verbs": [
+                    "*"
+                  ]
+                },
+                {
+                  "apiGroups": [
+                    ""
+                  ],
+                  "resources": [
+                    "namespaces",
+                    "secrets",
+                    "configmaps",
+                    "serviceaccounts"
+                  ],
+                  "verbs": [
+                    "get",
+                    "list",
+                    "watch"
+                  ]
+                },
+                {
+                  "apiGroups": [
+                    ""
+                  ],
+                  "resources": [
+                    "events"
+                  ],
+                  "verbs": [
+                    "create",
+                    "patch"
+                  ]
+                },
+                {
+                  "apiGroups": [
+                    ""
+                  ],
+                  "resources": [
+                    "configmaps"
+                  ],
+                  "verbs": [
+                    "get",
+                    "list",
+                    "watch",
+                    "create",
+                    "update",
+                    "patch",
+                    "delete"
+                  ]
+                },
+                {
+                  "apiGroups": [
+                    ""
+                  ],
+                  "resources": [
+                    "configmaps/status"
+                  ],
+                  "verbs": [
+                    "get",
+                    "update",
+                    "patch"
+                  ]
+                },
+                {
+                  "apiGroups": [
+                    "coordination.k8s.io"
+                  ],
+                  "resources": [
+                    "leases"
+                  ],
+                  "verbs": [
+                    "get",
+                    "list",
+                    "watch",
+                    "create",
+                    "update",
+                    "patch",
+                    "delete"
+                  ]
+                },
+                {
+                  "apiGroups": [
+                    "authorization.k8s.io"
+                  ],
+                  "resources": [
+                    "subjectaccessreviews"
+                  ],
+                  "verbs": [
+                    "create"
+                  ]
+                },
+                {
+                  "nonResourceURLs": [
+                    "/livez/ping"
+                  ],
+                  "verbs": [
+                    "head"
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "object": {
+            "apiVersion": "rbac.authorization.k8s.io/v1",
+            "kind": "ClusterRole",
+            "namespace": null,
+            "name": "flux-edit"
+          },
+          "changes": [
+            {
+              "path": "/metadata/labels/kithscope.test~1lab",
+              "operation": "add",
+              "value": "non-ui-20261107"
+            },
+            {
+              "path": "/metadata/labels/kithscope.test~1owner",
+              "operation": "add",
+              "value": "8221c5d1-9a58-48c5-98ad-1c7771b5cbae"
+            },
+            {
+              "path": "/rules/0/apiGroups",
+              "operation": "replace",
+              "previous": [
+                "notification.toolkit.fluxcd.io",
+                "source.toolkit.fluxcd.io",
+                "source.extensions.fluxcd.io",
+                "helm.toolkit.fluxcd.io",
+                "image.toolkit.fluxcd.io",
+                "kustomize.toolkit.fluxcd.io"
+              ],
+              "value": [
+                "source.toolkit.fluxcd.io",
+                "helm.toolkit.fluxcd.io",
+                "kustomize.toolkit.fluxcd.io"
+              ]
+            }
+          ]
+        },
+        {
+          "object": {
+            "apiVersion": "rbac.authorization.k8s.io/v1",
+            "kind": "ClusterRole",
+            "namespace": null,
+            "name": "flux-view"
+          },
+          "changes": [
+            {
+              "path": "/metadata/labels/kithscope.test~1lab",
+              "operation": "add",
+              "value": "non-ui-20261107"
+            },
+            {
+              "path": "/metadata/labels/kithscope.test~1owner",
+              "operation": "add",
+              "value": "8221c5d1-9a58-48c5-98ad-1c7771b5cbae"
+            },
+            {
+              "path": "/rules/0/apiGroups",
+              "operation": "replace",
+              "previous": [
+                "notification.toolkit.fluxcd.io",
+                "source.toolkit.fluxcd.io",
+                "source.extensions.fluxcd.io",
+                "helm.toolkit.fluxcd.io",
+                "image.toolkit.fluxcd.io",
+                "kustomize.toolkit.fluxcd.io"
+              ],
+              "value": [
+                "source.toolkit.fluxcd.io",
+                "helm.toolkit.fluxcd.io",
+                "kustomize.toolkit.fluxcd.io"
+              ]
+            }
+          ]
+        },
+        {
+          "object": {
+            "apiVersion": "rbac.authorization.k8s.io/v1",
+            "kind": "ClusterRoleBinding",
+            "namespace": null,
+            "name": "cluster-reconciler"
+          },
+          "changes": [
+            {
+              "path": "/metadata/labels/kithscope.test~1lab",
+              "operation": "add",
+              "value": "non-ui-20261107"
+            },
+            {
+              "path": "/metadata/labels/kithscope.test~1owner",
+              "operation": "add",
+              "value": "8221c5d1-9a58-48c5-98ad-1c7771b5cbae"
+            }
+          ]
+        },
+        {
+          "object": {
+            "apiVersion": "rbac.authorization.k8s.io/v1",
+            "kind": "ClusterRoleBinding",
+            "namespace": null,
+            "name": "crd-controller"
+          },
+          "changes": [
+            {
+              "path": "/metadata/labels/kithscope.test~1lab",
+              "operation": "add",
+              "value": "non-ui-20261107"
+            },
+            {
+              "path": "/metadata/labels/kithscope.test~1owner",
+              "operation": "add",
+              "value": "8221c5d1-9a58-48c5-98ad-1c7771b5cbae"
+            },
+            {
+              "path": "/subjects",
+              "operation": "replace",
+              "previous": [
+                {
+                  "kind": "ServiceAccount",
+                  "name": "kustomize-controller",
+                  "namespace": "flux-system"
+                },
+                {
+                  "kind": "ServiceAccount",
+                  "name": "helm-controller",
+                  "namespace": "flux-system"
+                },
+                {
+                  "kind": "ServiceAccount",
+                  "name": "source-controller",
+                  "namespace": "flux-system"
+                },
+                {
+                  "kind": "ServiceAccount",
+                  "name": "notification-controller",
+                  "namespace": "flux-system"
+                },
+                {
+                  "kind": "ServiceAccount",
+                  "name": "image-reflector-controller",
+                  "namespace": "flux-system"
+                },
+                {
+                  "kind": "ServiceAccount",
+                  "name": "image-automation-controller",
+                  "namespace": "flux-system"
+                },
+                {
+                  "kind": "ServiceAccount",
+                  "name": "source-watcher",
+                  "namespace": "flux-system"
+                }
+              ],
+              "value": [
+                {
+                  "kind": "ServiceAccount",
+                  "name": "kustomize-controller",
+                  "namespace": "flux-system"
+                },
+                {
+                  "kind": "ServiceAccount",
+                  "name": "helm-controller",
+                  "namespace": "flux-system"
+                },
+                {
+                  "kind": "ServiceAccount",
+                  "name": "source-controller",
+                  "namespace": "flux-system"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "object": {
+            "apiVersion": "v1",
+            "kind": "Service",
+            "namespace": "flux-system",
+            "name": "source-controller"
+          },
+          "changes": [
+            {
+              "path": "/metadata/labels/kithscope.test~1lab",
+              "operation": "add",
+              "value": "non-ui-20261107"
+            },
+            {
+              "path": "/metadata/labels/kithscope.test~1owner",
+              "operation": "add",
+              "value": "8221c5d1-9a58-48c5-98ad-1c7771b5cbae"
+            }
+          ]
+        },
+        {
+          "object": {
+            "apiVersion": "apps/v1",
+            "kind": "Deployment",
+            "namespace": "flux-system",
+            "name": "helm-controller"
+          },
+          "changes": [
+            {
+              "path": "/metadata/labels/kithscope.test~1lab",
+              "operation": "add",
+              "value": "non-ui-20261107"
+            },
+            {
+              "path": "/metadata/labels/kithscope.test~1owner",
+              "operation": "add",
+              "value": "8221c5d1-9a58-48c5-98ad-1c7771b5cbae"
+            },
+            {
+              "path": "/spec/template/metadata/labels/kithscope.test~1lab",
+              "operation": "add",
+              "value": "non-ui-20261107"
+            },
+            {
+              "path": "/spec/template/metadata/labels/kithscope.test~1owner",
+              "operation": "add",
+              "value": "8221c5d1-9a58-48c5-98ad-1c7771b5cbae"
+            },
+            {
+              "path": "/spec/template/spec/containers/0/args/0",
+              "operation": "replace",
+              "previous": "--events-addr=http://notification-controller.flux-system.svc.cluster.local./",
+              "value": "--watch-all-namespaces"
+            },
+            {
+              "path": "/spec/template/spec/containers/0/args/1",
+              "operation": "replace",
+              "previous": "--watch-all-namespaces",
+              "value": "--log-level=info"
+            },
+            {
+              "path": "/spec/template/spec/containers/0/args/2",
+              "operation": "replace",
+              "previous": "--log-level=info",
+              "value": "--log-encoding=json"
+            },
+            {
+              "path": "/spec/template/spec/containers/0/args/3",
+              "operation": "replace",
+              "previous": "--log-encoding=json",
+              "value": "--enable-leader-election"
+            },
+            {
+              "path": "/spec/template/spec/containers/0/args/4",
+              "operation": "replace",
+              "previous": "--enable-leader-election",
+              "value": "--concurrent=2"
+            },
+            {
+              "path": "/spec/template/spec/containers/0/image",
+              "operation": "replace",
+              "previous": "ghcr.io/fluxcd/helm-controller:v1.7.1",
+              "value": "ghcr.io/fluxcd/helm-controller@sha256:54526cc6ed1202d71d44c310676448065664f3255ad671d9a69ac26f904e617a"
+            },
+            {
+              "path": "/spec/template/spec/containers/0/resources/limits/cpu",
+              "operation": "replace",
+              "previous": "1000m",
+              "value": "500m"
+            },
+            {
+              "path": "/spec/template/spec/containers/0/resources/limits/ephemeral-storage",
+              "operation": "add",
+              "value": "256Mi"
+            },
+            {
+              "path": "/spec/template/spec/containers/0/resources/limits/memory",
+              "operation": "replace",
+              "previous": "1Gi",
+              "value": "256Mi"
+            },
+            {
+              "path": "/spec/template/spec/containers/0/resources/requests/ephemeral-storage",
+              "operation": "add",
+              "value": "32Mi"
+            },
+            {
+              "path": "/spec/template/spec/priorityClassName",
+              "operation": "remove",
+              "previous": "system-cluster-critical"
+            },
+            {
+              "path": "/spec/template/spec/volumes/0/emptyDir/sizeLimit",
+              "operation": "add",
+              "value": "128Mi"
+            }
+          ]
+        },
+        {
+          "object": {
+            "apiVersion": "apps/v1",
+            "kind": "Deployment",
+            "namespace": "flux-system",
+            "name": "kustomize-controller"
+          },
+          "changes": [
+            {
+              "path": "/metadata/labels/kithscope.test~1lab",
+              "operation": "add",
+              "value": "non-ui-20261107"
+            },
+            {
+              "path": "/metadata/labels/kithscope.test~1owner",
+              "operation": "add",
+              "value": "8221c5d1-9a58-48c5-98ad-1c7771b5cbae"
+            },
+            {
+              "path": "/spec/template/metadata/labels/kithscope.test~1lab",
+              "operation": "add",
+              "value": "non-ui-20261107"
+            },
+            {
+              "path": "/spec/template/metadata/labels/kithscope.test~1owner",
+              "operation": "add",
+              "value": "8221c5d1-9a58-48c5-98ad-1c7771b5cbae"
+            },
+            {
+              "path": "/spec/template/spec/containers/0/args",
+              "operation": "replace",
+              "previous": [
+                "--events-addr=http://notification-controller.flux-system.svc.cluster.local./",
+                "--watch-all-namespaces",
+                "--log-level=info",
+                "--log-encoding=json",
+                "--enable-leader-election"
+              ],
+              "value": [
+                "--watch-all-namespaces",
+                "--log-level=info",
+                "--log-encoding=json",
+                "--enable-leader-election",
+                "--concurrent=2",
+                "--concurrent-ssa=2"
+              ]
+            },
+            {
+              "path": "/spec/template/spec/containers/0/image",
+              "operation": "replace",
+              "previous": "ghcr.io/fluxcd/kustomize-controller:v1.10.1",
+              "value": "ghcr.io/fluxcd/kustomize-controller@sha256:37db29b25dae35b881a5e064acedb0cc954442da453a39eaa0eab7a90dbecc4e"
+            },
+            {
+              "path": "/spec/template/spec/containers/0/resources/limits/cpu",
+              "operation": "replace",
+              "previous": "1000m",
+              "value": "500m"
+            },
+            {
+              "path": "/spec/template/spec/containers/0/resources/limits/ephemeral-storage",
+              "operation": "add",
+              "value": "256Mi"
+            },
+            {
+              "path": "/spec/template/spec/containers/0/resources/limits/memory",
+              "operation": "replace",
+              "previous": "1Gi",
+              "value": "256Mi"
+            },
+            {
+              "path": "/spec/template/spec/containers/0/resources/requests/ephemeral-storage",
+              "operation": "add",
+              "value": "32Mi"
+            },
+            {
+              "path": "/spec/template/spec/priorityClassName",
+              "operation": "remove",
+              "previous": "system-cluster-critical"
+            },
+            {
+              "path": "/spec/template/spec/volumes/0/emptyDir/sizeLimit",
+              "operation": "add",
+              "value": "128Mi"
+            }
+          ]
+        },
+        {
+          "object": {
+            "apiVersion": "apps/v1",
+            "kind": "Deployment",
+            "namespace": "flux-system",
+            "name": "source-controller"
+          },
+          "changes": [
+            {
+              "path": "/metadata/labels/kithscope.test~1lab",
+              "operation": "add",
+              "value": "non-ui-20261107"
+            },
+            {
+              "path": "/metadata/labels/kithscope.test~1owner",
+              "operation": "add",
+              "value": "8221c5d1-9a58-48c5-98ad-1c7771b5cbae"
+            },
+            {
+              "path": "/spec/template/metadata/labels/kithscope.test~1lab",
+              "operation": "add",
+              "value": "non-ui-20261107"
+            },
+            {
+              "path": "/spec/template/metadata/labels/kithscope.test~1owner",
+              "operation": "add",
+              "value": "8221c5d1-9a58-48c5-98ad-1c7771b5cbae"
+            },
+            {
+              "path": "/spec/template/spec/containers/0/args/0",
+              "operation": "replace",
+              "previous": "--events-addr=http://notification-controller.flux-system.svc.cluster.local./",
+              "value": "--watch-all-namespaces"
+            },
+            {
+              "path": "/spec/template/spec/containers/0/args/1",
+              "operation": "replace",
+              "previous": "--watch-all-namespaces",
+              "value": "--log-level=info"
+            },
+            {
+              "path": "/spec/template/spec/containers/0/args/2",
+              "operation": "replace",
+              "previous": "--log-level=info",
+              "value": "--log-encoding=json"
+            },
+            {
+              "path": "/spec/template/spec/containers/0/args/3",
+              "operation": "replace",
+              "previous": "--log-encoding=json",
+              "value": "--enable-leader-election"
+            },
+            {
+              "path": "/spec/template/spec/containers/0/args/4",
+              "operation": "replace",
+              "previous": "--enable-leader-election",
+              "value": "--storage-path=/data"
+            },
+            {
+              "path": "/spec/template/spec/containers/0/args/5",
+              "operation": "replace",
+              "previous": "--storage-path=/data",
+              "value": "--storage-adv-addr=source-controller.$(RUNTIME_NAMESPACE).svc.cluster.local."
+            },
+            {
+              "path": "/spec/template/spec/containers/0/args/6",
+              "operation": "replace",
+              "previous": "--storage-adv-addr=source-controller.$(RUNTIME_NAMESPACE).svc.cluster.local.",
+              "value": "--concurrent=2"
+            },
+            {
+              "path": "/spec/template/spec/containers/0/image",
+              "operation": "replace",
+              "previous": "ghcr.io/fluxcd/source-controller:v1.10.1",
+              "value": "ghcr.io/fluxcd/source-controller@sha256:611b6bca3eae95bcff471414d1fb14a4ab83d7f14e609cccef2bd389c121f37e"
+            },
+            {
+              "path": "/spec/template/spec/containers/0/resources/limits/cpu",
+              "operation": "replace",
+              "previous": "1000m",
+              "value": "500m"
+            },
+            {
+              "path": "/spec/template/spec/containers/0/resources/limits/ephemeral-storage",
+              "operation": "add",
+              "value": "768Mi"
+            },
+            {
+              "path": "/spec/template/spec/containers/0/resources/limits/memory",
+              "operation": "replace",
+              "previous": "1Gi",
+              "value": "256Mi"
+            },
+            {
+              "path": "/spec/template/spec/containers/0/resources/requests/cpu",
+              "operation": "replace",
+              "previous": "50m",
+              "value": "100m"
+            },
+            {
+              "path": "/spec/template/spec/containers/0/resources/requests/ephemeral-storage",
+              "operation": "add",
+              "value": "32Mi"
+            },
+            {
+              "path": "/spec/template/spec/priorityClassName",
+              "operation": "remove",
+              "previous": "system-cluster-critical"
+            },
+            {
+              "path": "/spec/template/spec/volumes/0/emptyDir/sizeLimit",
+              "operation": "add",
+              "value": "512Mi"
+            },
+            {
+              "path": "/spec/template/spec/volumes/1/emptyDir/sizeLimit",
+              "operation": "add",
+              "value": "128Mi"
+            }
+          ]
+        },
+        {
+          "object": {
+            "apiVersion": "networking.k8s.io/v1",
+            "kind": "NetworkPolicy",
+            "namespace": "flux-system",
+            "name": "allow-egress"
+          },
+          "changes": [
+            {
+              "path": "/metadata/labels/kithscope.test~1lab",
+              "operation": "add",
+              "value": "non-ui-20261107"
+            },
+            {
+              "path": "/metadata/labels/kithscope.test~1owner",
+              "operation": "add",
+              "value": "8221c5d1-9a58-48c5-98ad-1c7771b5cbae"
+            }
+          ]
+        },
+        {
+          "object": {
+            "apiVersion": "networking.k8s.io/v1",
+            "kind": "NetworkPolicy",
+            "namespace": "flux-system",
+            "name": "allow-scraping"
+          },
+          "changes": [
+            {
+              "path": "/metadata/labels/kithscope.test~1lab",
+              "operation": "add",
+              "value": "non-ui-20261107"
+            },
+            {
+              "path": "/metadata/labels/kithscope.test~1owner",
+              "operation": "add",
+              "value": "8221c5d1-9a58-48c5-98ad-1c7771b5cbae"
+            }
+          ]
+        }
+      ],
+      "tls_limit": null
+    }
+  },
+  "yaml_runtime": {
+    "ruby": "3.3.11",
+    "psych": "5.4.0"
+  }
+}

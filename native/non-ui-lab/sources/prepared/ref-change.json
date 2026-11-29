@@ -1,0 +1,8 @@
+{
+  "namespace": "kithscope-nonui-source",
+  "name": "kithscope-owned-source-ref",
+  "field": "/data/main",
+  "before": "f396507bd30d70f9c6c38050bc04faa6913ded34\n",
+  "after": "5697a5c401dccad6f5aa94a24424558a4825f89b\n",
+  "guard": "Root must test current ConfigMap UID/resourceVersion before replacing this one key; this is not an apply manifest."
+}

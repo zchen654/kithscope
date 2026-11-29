@@ -1,0 +1,24 @@
+---
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: kithscope-non-ui-lab
+  namespace: argocd
+  labels:
+    kithscope.test/owner: 8221c5d1-9a58-48c5-98ad-1c7771b5cbae
+    kithscope.test/lab: non-ui-20261107
+spec:
+  description: Only an explicitly selected local lab source and ConfigMap destination;
+    sources are initially denied.
+  sourceRepos: []
+  sourceNamespaces:
+  - argocd
+  destinations:
+  - server: https://kubernetes.default.svc
+    namespace: kithscope-gitops
+  clusterResourceWhitelist: []
+  namespaceResourceWhitelist:
+  - group: ''
+    kind: ConfigMap
+  orphanedResources:
+    warn: true

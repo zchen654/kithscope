@@ -1,0 +1,559 @@
+{
+  "apiVersion": "v1",
+  "kind": "List",
+  "items": [
+    {
+      "apiVersion": "v1",
+      "kind": "Namespace",
+      "metadata": {
+        "name": "kithscope-lab"
+      }
+    },
+    {
+      "apiVersion": "v1",
+      "kind": "Namespace",
+      "metadata": {
+        "name": "kithscope-denied"
+      }
+    },
+    {
+      "apiVersion": "v1",
+      "kind": "ServiceAccount",
+      "metadata": {
+        "name": "inspector",
+        "namespace": "kithscope-lab"
+      }
+    },
+    {
+      "apiVersion": "v1",
+      "kind": "ServiceAccount",
+      "metadata": {
+        "name": "namespace-denied",
+        "namespace": "kithscope-lab"
+      }
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "kind": "Role",
+      "metadata": {
+        "name": "inspect",
+        "namespace": "kithscope-lab"
+      },
+      "rules": [
+        {
+          "apiGroups": [
+            ""
+          ],
+          "resources": [
+            "pods",
+            "pods/log",
+            "events"
+          ],
+          "verbs": [
+            "get",
+            "list",
+            "watch"
+          ]
+        },
+        {
+          "apiGroups": [
+            "apps"
+          ],
+          "resources": [
+            "deployments",
+            "replicasets"
+          ],
+          "verbs": [
+            "get",
+            "list",
+            "watch"
+          ]
+        }
+      ]
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "kind": "RoleBinding",
+      "metadata": {
+        "name": "inspect",
+        "namespace": "kithscope-lab"
+      },
+      "roleRef": {
+        "apiGroup": "rbac.authorization.k8s.io",
+        "kind": "Role",
+        "name": "inspect"
+      },
+      "subjects": [
+        {
+          "kind": "ServiceAccount",
+          "name": "inspector",
+          "namespace": "kithscope-lab"
+        },
+        {
+          "kind": "ServiceAccount",
+          "name": "namespace-denied",
+          "namespace": "kithscope-lab"
+        },
+        {
+          "kind": "ServiceAccount",
+          "name": "editor",
+          "namespace": "kithscope-lab"
+        }
+      ]
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "kind": "ClusterRole",
+      "metadata": {
+        "name": "kithscope-test-namespaces"
+      },
+      "rules": [
+        {
+          "apiGroups": [
+            ""
+          ],
+          "resources": [
+            "namespaces"
+          ],
+          "verbs": [
+            "get",
+            "list",
+            "watch"
+          ]
+        }
+      ]
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "kind": "ClusterRoleBinding",
+      "metadata": {
+        "name": "kithscope-test-namespaces"
+      },
+      "roleRef": {
+        "apiGroup": "rbac.authorization.k8s.io",
+        "kind": "ClusterRole",
+        "name": "kithscope-test-namespaces"
+      },
+      "subjects": [
+        {
+          "kind": "ServiceAccount",
+          "name": "inspector",
+          "namespace": "kithscope-lab"
+        },
+        {
+          "kind": "ServiceAccount",
+          "name": "editor",
+          "namespace": "kithscope-lab"
+        }
+      ]
+    },
+    {
+      "apiVersion": "apps/v1",
+      "kind": "Deployment",
+      "metadata": {
+        "name": "healthy",
+        "namespace": "kithscope-lab"
+      },
+      "spec": {
+        "replicas": 1,
+        "selector": {
+          "matchLabels": {
+            "app": "healthy"
+          }
+        },
+        "template": {
+          "metadata": {
+            "labels": {
+              "app": "healthy"
+            }
+          },
+          "spec": {
+            "automountServiceAccountToken": false,
+            "terminationGracePeriodSeconds": 1,
+            "containers": [
+              {
+                "name": "app",
+                "image": "registry.k8s.io/e2e-test-images/busybox:1.29-4",
+                "command": [
+                  "sh",
+                  "-c",
+                  "i=0; while true; do echo \"kithscope healthy sequence=$i\"; i=$((i+1)); sleep 2; done"
+                ],
+                "resources": {
+                  "requests": {
+                    "cpu": "5m",
+                    "memory": "8Mi"
+                  },
+                  "limits": {
+                    "cpu": "50m",
+                    "memory": "32Mi"
+                  }
+                },
+                "securityContext": {
+                  "allowPrivilegeEscalation": false,
+                  "readOnlyRootFilesystem": true,
+                  "runAsNonRoot": true,
+                  "runAsUser": 65534,
+                  "capabilities": {
+                    "drop": [
+                      "ALL"
+                    ]
+                  }
+                }
+              },
+              {
+                "name": "sidecar",
+                "image": "registry.k8s.io/e2e-test-images/busybox:1.29-4",
+                "command": [
+                  "sh",
+                  "-c",
+                  "while true; do echo \"kithscope sidecar\"; sleep 5; done"
+                ],
+                "resources": {
+                  "requests": {
+                    "cpu": "5m",
+                    "memory": "8Mi"
+                  },
+                  "limits": {
+                    "cpu": "50m",
+                    "memory": "32Mi"
+                  }
+                },
+                "securityContext": {
+                  "allowPrivilegeEscalation": false,
+                  "readOnlyRootFilesystem": true,
+                  "runAsNonRoot": true,
+                  "runAsUser": 65534,
+                  "capabilities": {
+                    "drop": [
+                      "ALL"
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "apiVersion": "apps/v1",
+      "kind": "Deployment",
+      "metadata": {
+        "name": "crashing",
+        "namespace": "kithscope-lab"
+      },
+      "spec": {
+        "replicas": 1,
+        "selector": {
+          "matchLabels": {
+            "app": "crashing"
+          }
+        },
+        "template": {
+          "metadata": {
+            "labels": {
+              "app": "crashing",
+              "kithscope.test/scenario": "previous-exit42-current-unready"
+            }
+          },
+          "spec": {
+            "automountServiceAccountToken": false,
+            "terminationGracePeriodSeconds": 1,
+            "containers": [
+              {
+                "name": "app",
+                "image": "registry.k8s.io/e2e-test-images/busybox:1.29-4",
+                "command": [
+                  "sh",
+                  "-c",
+                  "set -eu; if [ ! -f /state/failed-once ]; then touch /state/failed-once; echo \"kithscope crash start\"; echo \"kithscope synthetic failure exit=42\"; exit 42; fi; echo \"kithscope crash start\"; i=0; while true; do echo \"kithscope synthetic current sequence=$i\"; i=$((i+1)); sleep 2; done"
+                ],
+                "resources": {
+                  "requests": {
+                    "cpu": "5m",
+                    "memory": "8Mi"
+                  },
+                  "limits": {
+                    "cpu": "50m",
+                    "memory": "32Mi"
+                  }
+                },
+                "securityContext": {
+                  "allowPrivilegeEscalation": false,
+                  "readOnlyRootFilesystem": true,
+                  "runAsNonRoot": true,
+                  "runAsUser": 65534,
+                  "capabilities": {
+                    "drop": [
+                      "ALL"
+                    ]
+                  }
+                },
+                "volumeMounts": [
+                  {
+                    "name": "lifecycle-state",
+                    "mountPath": "/state"
+                  }
+                ],
+                "readinessProbe": {
+                  "httpGet": {
+                    "path": "/deliberately-unready",
+                    "port": 65535
+                  },
+                  "initialDelaySeconds": 1,
+                  "periodSeconds": 5,
+                  "timeoutSeconds": 1,
+                  "failureThreshold": 1
+                }
+              }
+            ],
+            "securityContext": {
+              "fsGroup": 65534
+            },
+            "volumes": [
+              {
+                "name": "lifecycle-state",
+                "emptyDir": {
+                  "medium": "Memory",
+                  "sizeLimit": "1Mi"
+                }
+              }
+            ]
+          }
+        },
+        "strategy": {
+          "type": "Recreate"
+        }
+      }
+    },
+    {
+      "apiVersion": "v1",
+      "kind": "Pod",
+      "metadata": {
+        "name": "pending",
+        "namespace": "kithscope-lab",
+        "labels": {
+          "app": "pending"
+        }
+      },
+      "spec": {
+        "automountServiceAccountToken": false,
+        "terminationGracePeriodSeconds": 1,
+        "containers": [
+          {
+            "name": "app",
+            "image": "registry.k8s.io/e2e-test-images/busybox:1.29-4",
+            "command": [
+              "sh",
+              "-c",
+              "while true; do echo \"kithscope same-name original or replacement\"; sleep 2; done"
+            ],
+            "resources": {
+              "requests": {
+                "cpu": "5m",
+                "memory": "8Mi"
+              },
+              "limits": {
+                "cpu": "50m",
+                "memory": "32Mi"
+              }
+            },
+            "securityContext": {
+              "allowPrivilegeEscalation": false,
+              "readOnlyRootFilesystem": true,
+              "runAsNonRoot": true,
+              "runAsUser": 65534,
+              "capabilities": {
+                "drop": [
+                  "ALL"
+                ]
+              }
+            }
+          }
+        ],
+        "nodeSelector": {
+          "kithscope.test/nonexistent-node": "true"
+        }
+      }
+    },
+    {
+      "apiVersion": "v1",
+      "kind": "Pod",
+      "metadata": {
+        "name": "same-name",
+        "namespace": "kithscope-lab",
+        "labels": {
+          "app": "same-name"
+        }
+      },
+      "spec": {
+        "automountServiceAccountToken": false,
+        "terminationGracePeriodSeconds": 1,
+        "containers": [
+          {
+            "name": "app",
+            "image": "registry.k8s.io/e2e-test-images/busybox:1.29-4",
+            "command": [
+              "sh",
+              "-c",
+              "while true; do echo \"kithscope same-name original or replacement\"; sleep 2; done"
+            ],
+            "resources": {
+              "requests": {
+                "cpu": "5m",
+                "memory": "8Mi"
+              },
+              "limits": {
+                "cpu": "50m",
+                "memory": "32Mi"
+              }
+            },
+            "securityContext": {
+              "allowPrivilegeEscalation": false,
+              "readOnlyRootFilesystem": true,
+              "runAsNonRoot": true,
+              "runAsUser": 65534,
+              "capabilities": {
+                "drop": [
+                  "ALL"
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "apiVersion": "v1",
+      "kind": "ServiceAccount",
+      "metadata": {
+        "name": "list-only",
+        "namespace": "kithscope-lab"
+      }
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "kind": "Role",
+      "metadata": {
+        "name": "list-only",
+        "namespace": "kithscope-lab"
+      },
+      "rules": [
+        {
+          "apiGroups": [
+            ""
+          ],
+          "resources": [
+            "pods",
+            "pods/log",
+            "events"
+          ],
+          "verbs": [
+            "get",
+            "list"
+          ]
+        },
+        {
+          "apiGroups": [
+            "apps"
+          ],
+          "resources": [
+            "deployments",
+            "replicasets"
+          ],
+          "verbs": [
+            "get",
+            "list"
+          ]
+        }
+      ]
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "kind": "RoleBinding",
+      "metadata": {
+        "name": "list-only",
+        "namespace": "kithscope-lab"
+      },
+      "roleRef": {
+        "apiGroup": "rbac.authorization.k8s.io",
+        "kind": "Role",
+        "name": "list-only"
+      },
+      "subjects": [
+        {
+          "kind": "ServiceAccount",
+          "name": "list-only",
+          "namespace": "kithscope-lab"
+        }
+      ]
+    },
+    {
+      "apiVersion": "v1",
+      "kind": "ServiceAccount",
+      "metadata": {
+        "name": "editor",
+        "namespace": "kithscope-lab"
+      }
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "kind": "Role",
+      "metadata": {
+        "name": "edit-synthetic",
+        "namespace": "kithscope-lab"
+      },
+      "rules": [
+        {
+          "apiGroups": [
+            ""
+          ],
+          "resources": [
+            "pods"
+          ],
+          "resourceNames": [
+            "same-name"
+          ],
+          "verbs": [
+            "update"
+          ]
+        },
+        {
+          "apiGroups": [
+            "apps"
+          ],
+          "resources": [
+            "deployments"
+          ],
+          "resourceNames": [
+            "healthy"
+          ],
+          "verbs": [
+            "update"
+          ]
+        }
+      ]
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "kind": "RoleBinding",
+      "metadata": {
+        "name": "edit-synthetic",
+        "namespace": "kithscope-lab"
+      },
+      "roleRef": {
+        "apiGroup": "rbac.authorization.k8s.io",
+        "kind": "Role",
+        "name": "edit-synthetic"
+      },
+      "subjects": [
+        {
+          "kind": "ServiceAccount",
+          "name": "editor",
+          "namespace": "kithscope-lab"
+        }
+      ]
+    }
+  ]
+}

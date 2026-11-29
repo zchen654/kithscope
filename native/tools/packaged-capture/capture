@@ -1,0 +1,134 @@
+#!/usr/bin/env python3
+"""Drive a diagnostic copy of a packaged Kithscope app with the injected capture library.
+
+Development only. Never targets the user's app: the bundle must be a diagnostic
+copy (bundle ID `local.kithscope.ui-fixtures.*`, made by the fixture preparer), ad-hoc
+signed without hardened runtime. Settings must be an explicit synthetic file. No
+Screen Recording or Accessibility permission is used or requested.
+
+  capture build
+  capture launch --app "PATH/Kithscope UI Fixtures.app" --settings FILE --out DIR
+  capture send --out DIR "shot overview" "click 331 199" "wait 1.5" ...
+  capture stop --out DIR
+"""
+import argparse
+import json
+import os
+from pathlib import Path
+import plistlib
+import signal
+import subprocess
+import sys
+import time
+
+ROOT = Path(__file__).resolve().parents[3]
+NATIVE = ROOT / 'native'
+MANIFEST = NATIVE / 'tools/packaged-capture/Cargo.toml'
+LIBRARY = NATIVE / 'target/release/libkithscope_packaged_capture.dylib'
+
+
+def fail(message):
+    sys.exit(f'capture: {message}')
+
+
+def build():
+    env = dict(os.environ, CARGO_TARGET_DIR=str(NATIVE / 'target'))
+    subprocess.run([str(NATIVE / 'scripts/cargo-local'), 'build', '--release', '--locked',
+                    '--offline', '--manifest-path', str(MANIFEST)], env=env, check=True)
+    print(LIBRARY)
+
+
+def diagnostic_app(app):
+    app = app.resolve()
+    info = plistlib.loads((app / 'Contents/Info.plist').read_bytes())
+    bundle = info.get('CFBundleIdentifier', '')
+    if not bundle.startswith('local.kithscope.ui-fixtures.'):
+        fail(f'{bundle!r} is not a diagnostic copy; prepare one with the fixture preparer.')
+    executable = app / 'Contents/MacOS' / 'kithscope-native'
+    if not executable.is_file():
+        fail('diagnostic executable kithscope-native is missing')
+    signature = subprocess.run(['/usr/bin/codesign', '-dv', str(executable)],
+                               capture_output=True, text=True).stderr
+    if 'runtime' in signature.split('flags=', 1)[-1].split('\n', 1)[0]:
+        fail('hardened runtime would refuse the capture library')
+    return executable
+
+
+def launch(app, settings, out):
+    executable = diagnostic_app(app)
+    settings = settings.resolve()
+    if not settings.is_file():
+        fail('choose an explicit synthetic settings file')
+    if not LIBRARY.is_file():
+        fail('run `capture build` first')
+    out.mkdir(parents=True, exist_ok=True)
+    for name in ('commands', 'results'):
+        (out / name).unlink(missing_ok=True)
+    env = dict(os.environ, KITHSCOPE_SETTINGS_PATH=str(settings), KITHSCOPE_CAPTURE_DIR=str(out),
+               DYLD_INSERT_LIBRARIES=str(LIBRARY))
+    env.pop('KITHSCOPE_DEVELOPER_FIXTURES', None)
+    with (out / 'process.log').open('ab') as log:
+        child = subprocess.Popen([str(executable)], env=env, stdin=subprocess.DEVNULL,
+                                 stdout=log, stderr=log, start_new_session=True)
+    (out / 'process.json').write_text(json.dumps(dict(pid=child.pid, executable=str(executable),
+                                                      library=str(LIBRARY))) + '\n')
+    print(json.dumps(dict(pid=child.pid, out=str(out))))
+
+
+def send(out, commands, timeout=15.0):
+    command_file, result_file = out / 'commands', out / 'results'
+    sent = len(command_file.read_text().splitlines()) if command_file.exists() else 0
+    for command in commands:
+        if command.startswith('wait '):
+            time.sleep(float(command.split()[1]))
+            continue
+        with command_file.open('a') as handle:
+            handle.write(command + '\n')
+        sent += 1
+        deadline = time.time() + timeout
+        while time.time() < deadline:
+            lines = result_file.read_text().splitlines() if result_file.exists() else []
+            hit = [line for line in lines if line.split(' ', 1)[0] == str(sent)]
+            if hit:
+                print(command, '->', hit[0].split(' ', 1)[1])
+                break
+            time.sleep(0.05)
+        else:
+            fail(f'no result for {command!r}; is the app running?')
+
+
+def stop(out):
+    record = json.loads((out / 'process.json').read_text())
+    try:
+        os.kill(record['pid'], signal.SIGTERM)
+    except ProcessLookupError:
+        pass
+    print(json.dumps(dict(stopped=record['pid'])))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = parser.add_subparsers(dest='action', required=True)
+    sub.add_parser('build')
+    start = sub.add_parser('launch')
+    start.add_argument('--app', type=Path, required=True)
+    start.add_argument('--settings', type=Path, required=True)
+    start.add_argument('--out', type=Path, required=True)
+    commands = sub.add_parser('send')
+    commands.add_argument('--out', type=Path, required=True)
+    commands.add_argument('commands', nargs='+')
+    halt = sub.add_parser('stop')
+    halt.add_argument('--out', type=Path, required=True)
+    args = parser.parse_args()
+    if args.action == 'build':
+        build()
+    elif args.action == 'launch':
+        launch(args.app, args.settings, args.out.resolve())
+    elif args.action == 'send':
+        send(args.out.resolve(), args.commands)
+    else:
+        stop(args.out.resolve())
+
+
+if __name__ == '__main__':
+    main()

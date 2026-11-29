@@ -1,0 +1,447 @@
+{
+  "absolutely": {
+    "light": {
+      "accent": "#cc7d5e",
+      "ink": "#2d2d2b",
+      "semanticColors": {
+        "diffAdded": "#00c853",
+        "diffRemoved": "#ff5f38"
+      },
+      "surface": "#f9f9f7"
+    },
+    "dark": {
+      "accent": "#cc7d5e",
+      "ink": "#f9f9f7",
+      "semanticColors": {
+        "diffAdded": "#00c853",
+        "diffRemoved": "#ff5f38"
+      },
+      "surface": "#2d2d2b"
+    }
+  },
+  "ayu": {
+    "dark": {
+      "accent": "#e6b450",
+      "ink": "#bfbdb6",
+      "semanticColors": {
+        "diffAdded": "#70bf56",
+        "diffRemoved": "#f26d78"
+      },
+      "surface": "#10141c"
+    }
+  },
+  "catppuccin": {
+    "light": {
+      "accent": "#8839ef",
+      "ink": "#4c4f69",
+      "semanticColors": {
+        "diffAdded": "#40a02b",
+        "diffRemoved": "#d20f39"
+      },
+      "surface": "#eff1f5"
+    },
+    "dark": {
+      "accent": "#cba6f7",
+      "ink": "#cdd6f4",
+      "semanticColors": {
+        "diffAdded": "#a6e3a1",
+        "diffRemoved": "#f38ba8"
+      },
+      "surface": "#1e1e2e"
+    }
+  },
+  "codex": {
+    "light": {
+      "accent": "#339cff",
+      "ink": "#1a1c1f",
+      "surface": "#ffffff"
+    },
+    "dark": {
+      "accent": "#339cff",
+      "ink": "#ffffff",
+      "surface": "#181818"
+    }
+  },
+  "dracula": {
+    "dark": {
+      "accent": "#ff79c6",
+      "ink": "#f8f8f2",
+      "semanticColors": {
+        "diffAdded": "#50fa7b",
+        "diffRemoved": "#ff5555"
+      },
+      "surface": "#282a36"
+    }
+  },
+  "everforest": {
+    "light": {
+      "accent": "#93b259",
+      "ink": "#5c6a72",
+      "semanticColors": {
+        "diffAdded": "#8da101",
+        "diffRemoved": "#f85552"
+      },
+      "surface": "#fdf6e3"
+    },
+    "dark": {
+      "accent": "#a7c080",
+      "ink": "#d3c6aa",
+      "semanticColors": {
+        "diffAdded": "#a7c080",
+        "diffRemoved": "#e67e80"
+      },
+      "surface": "#2d353b"
+    }
+  },
+  "github": {
+    "light": {
+      "accent": "#0969da",
+      "ink": "#1f2328",
+      "semanticColors": {
+        "diffAdded": "#1a7f37",
+        "diffRemoved": "#cf222e"
+      },
+      "surface": "#ffffff"
+    },
+    "dark": {
+      "accent": "#1f6feb",
+      "ink": "#e6edf3",
+      "semanticColors": {
+        "diffAdded": "#3fb950",
+        "diffRemoved": "#f85149"
+      },
+      "surface": "#0d1117"
+    }
+  },
+  "gruvbox": {
+    "light": {
+      "accent": "#458588",
+      "ink": "#3c3836",
+      "semanticColors": {
+        "diffAdded": "#3c3836",
+        "diffRemoved": "#cc241d"
+      },
+      "surface": "#fbf1c7"
+    },
+    "dark": {
+      "accent": "#458588",
+      "ink": "#ebdbb2",
+      "semanticColors": {
+        "diffAdded": "#ebdbb2",
+        "diffRemoved": "#cc241d"
+      },
+      "surface": "#282828"
+    }
+  },
+  "linear": {
+    "light": {
+      "accent": "#5e6ad2",
+      "ink": "#1b1b1b",
+      "semanticColors": {
+        "diffAdded": "#52a450",
+        "diffRemoved": "#c94446"
+      },
+      "surface": "#fcfcfd"
+    },
+    "dark": {
+      "accent": "#606acc",
+      "ink": "#e3e4e6",
+      "semanticColors": {
+        "diffAdded": "#69c967",
+        "diffRemoved": "#ff7e78"
+      },
+      "surface": "#0f0f11"
+    }
+  },
+  "lobster": {
+    "dark": {
+      "accent": "#ff5c5c",
+      "ink": "#e4e4e7",
+      "semanticColors": {
+        "diffAdded": "#22c55e",
+        "diffRemoved": "#ff5c5c"
+      },
+      "surface": "#111827"
+    }
+  },
+  "material": {
+    "dark": {
+      "accent": "#80cbc4",
+      "ink": "#eeffff",
+      "semanticColors": {
+        "diffAdded": "#c3e88d",
+        "diffRemoved": "#f07178"
+      },
+      "surface": "#212121"
+    }
+  },
+  "matrix": {
+    "dark": {
+      "accent": "#1eff5a",
+      "ink": "#b8ffca",
+      "semanticColors": {
+        "diffAdded": "#1eff5a"
+      },
+      "surface": "#040805"
+    }
+  },
+  "monokai": {
+    "dark": {
+      "accent": "#99947c",
+      "ink": "#f8f8f2",
+      "semanticColors": {
+        "diffAdded": "#86b42b",
+        "diffRemoved": "#c4265e"
+      },
+      "surface": "#272822"
+    }
+  },
+  "night-owl": {
+    "dark": {
+      "accent": "#44596b",
+      "ink": "#d6deeb",
+      "semanticColors": {
+        "diffAdded": "#c5e478",
+        "diffRemoved": "#ef5350"
+      },
+      "surface": "#011627"
+    }
+  },
+  "nord": {
+    "dark": {
+      "accent": "#88c0d0",
+      "ink": "#d8dee9",
+      "semanticColors": {
+        "diffAdded": "#a3be8c",
+        "diffRemoved": "#bf616a"
+      },
+      "surface": "#2e3440"
+    }
+  },
+  "notion": {
+    "light": {
+      "accent": "#3183d8",
+      "ink": "#37352f",
+      "semanticColors": {
+        "diffAdded": "#008000",
+        "diffRemoved": "#a31515"
+      },
+      "surface": "#ffffff"
+    },
+    "dark": {
+      "accent": "#3183d8",
+      "ink": "#d9d9d8",
+      "semanticColors": {
+        "diffAdded": "#4ec9b0"
+      },
+      "surface": "#191919"
+    }
+  },
+  "og": {
+    "dark": {
+      "accent": "#10a37f",
+      "ink": "#d1d5db",
+      "semanticColors": {
+        "diffAdded": "#65c99a",
+        "diffRemoved": "#f28b82"
+      },
+      "surface": "#343541"
+    }
+  },
+  "one": {
+    "light": {
+      "accent": "#526fff",
+      "ink": "#383a42",
+      "semanticColors": {
+        "diffAdded": "#3bba54",
+        "diffRemoved": "#e45649"
+      },
+      "surface": "#fafafa"
+    },
+    "dark": {
+      "accent": "#4d78cc",
+      "ink": "#abb2bf",
+      "semanticColors": {
+        "diffAdded": "#8cc265",
+        "diffRemoved": "#e05561"
+      },
+      "surface": "#282c34"
+    }
+  },
+  "oscurange": {
+    "dark": {
+      "accent": "#f9b98c",
+      "ink": "#e6e6e6",
+      "surface": "#0b0b0f"
+    }
+  },
+  "proof": {
+    "light": {
+      "accent": "#3d755d",
+      "ink": "#2f312d",
+      "semanticColors": {
+        "diffAdded": "#3d755d"
+      },
+      "surface": "#f5f3ed"
+    }
+  },
+  "raycast": {
+    "light": {
+      "accent": "#ff6363",
+      "ink": "#030303",
+      "semanticColors": {
+        "diffAdded": "#006b4f",
+        "diffRemoved": "#b12424"
+      },
+      "surface": "#ffffff"
+    },
+    "dark": {
+      "accent": "#ff6363",
+      "ink": "#fefefe",
+      "semanticColors": {
+        "diffAdded": "#59d499",
+        "diffRemoved": "#ff6363"
+      },
+      "surface": "#101010"
+    }
+  },
+  "rose-pine": {
+    "light": {
+      "accent": "#d7827e",
+      "ink": "#575279",
+      "semanticColors": {
+        "diffAdded": "#56949f",
+        "diffRemoved": "#797593"
+      },
+      "surface": "#faf4ed"
+    },
+    "dark": {
+      "accent": "#ea9a97",
+      "ink": "#e0def4",
+      "semanticColors": {
+        "diffAdded": "#9ccfd8",
+        "diffRemoved": "#908caa"
+      },
+      "surface": "#232136"
+    }
+  },
+  "sentry": {
+    "dark": {
+      "accent": "#7055f6",
+      "ink": "#e6dff9",
+      "semanticColors": {
+        "diffAdded": "#8ee6d7"
+      },
+      "surface": "#2d2935"
+    }
+  },
+  "solarized": {
+    "light": {
+      "accent": "#b58900",
+      "ink": "#657b83",
+      "semanticColors": {
+        "diffAdded": "#859900",
+        "diffRemoved": "#dc322f"
+      },
+      "surface": "#fdf6e3"
+    },
+    "dark": {
+      "accent": "#d30102",
+      "ink": "#839496",
+      "semanticColors": {
+        "diffAdded": "#859900",
+        "diffRemoved": "#dc322f"
+      },
+      "surface": "#002b36"
+    }
+  },
+  "temple": {
+    "dark": {
+      "accent": "#e4f222",
+      "ink": "#c7e6da",
+      "surface": "#02120c"
+    }
+  },
+  "tokyo-night": {
+    "dark": {
+      "accent": "#3d59a1",
+      "ink": "#a9b1d6",
+      "semanticColors": {
+        "diffAdded": "#449dab",
+        "diffRemoved": "#914c54"
+      },
+      "surface": "#1a1b26"
+    }
+  },
+  "vercel": {
+    "light": {
+      "accent": "#006aff",
+      "ink": "#171717",
+      "semanticColors": {
+        "diffAdded": "#28A948",
+        "diffRemoved": "#EB001D"
+      },
+      "surface": "#ffffff"
+    },
+    "dark": {
+      "accent": "#006efe",
+      "ink": "#ededed",
+      "semanticColors": {
+        "diffAdded": "#00AD3A",
+        "diffRemoved": "#F13342"
+      },
+      "surface": "#000000"
+    }
+  },
+  "vscode-plus": {
+    "light": {
+      "accent": "#007acc",
+      "ink": "#000000",
+      "semanticColors": {
+        "diffAdded": "#008000",
+        "diffRemoved": "#ee0000"
+      },
+      "surface": "#ffffff"
+    },
+    "dark": {
+      "accent": "#007acc",
+      "ink": "#d4d4d4",
+      "semanticColors": {
+        "diffAdded": "#369432",
+        "diffRemoved": "#f44747"
+      },
+      "surface": "#1e1e1e"
+    }
+  },
+  "xcode": {
+    "light": {
+      "accent": "#0e0eff",
+      "ink": "#000000",
+      "semanticColors": {
+        "diffRemoved": "#c41a16"
+      },
+      "surface": "#ffffff"
+    },
+    "dark": {
+      "accent": "#5482ff",
+      "ink": "#ffffff",
+      "semanticColors": {
+        "diffAdded": "#67b7a4",
+        "diffRemoved": "#fc6a5d"
+      },
+      "surface": "#1f1f24"
+    }
+  },
+  "chatgpt": {
+    "light": {
+      "accent": "#3a83f7",
+      "ink": "#0d0d0d",
+      "surface": "#fcfcfc"
+    },
+    "dark": {
+      "accent": "#3a83f7",
+      "ink": "#ededed",
+      "surface": "#000000"
+    }
+  }
+}

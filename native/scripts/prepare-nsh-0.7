@@ -1,0 +1,401 @@
+#!/usr/bin/env python3
+"""Prepare the reviewed NSH patch offline; never change a Cargo Git checkout."""
+import argparse
+import errno
+from contextlib import contextmanager
+import hashlib
+import json
+import os
+from pathlib import Path, PurePosixPath, PureWindowsPath
+import shutil
+import stat
+import subprocess
+import sys
+import tarfile
+import tempfile
+import time
+
+PROVENANCE = 'KITHSCOPE-PROVENANCE.json'
+MAX_FILE_BYTES = 64 * 1024 * 1024
+MAX_ARCHIVE_BYTES = 128 * 1024 * 1024
+
+
+class PreparationError(Exception):
+    pass
+
+
+def linked(path):
+    # Junctions are directories on Windows, but must never escape the verified tree.
+    if os.name != 'nt':
+        return os.path.islink(path)
+    try:
+        return bool(os.lstat(path).st_file_attributes & stat.FILE_ATTRIBUTE_REPARSE_POINT)
+    except FileNotFoundError:
+        return False
+
+
+def file_digest(path, expected_size=None):
+    """Never follow a link or read a special file, including during verification."""
+    # Win32 has no O_NOFOLLOW. Match the open handle to the regular file we
+    # inspected before reading any bytes, including when the name is replaced.
+    before = os.lstat(path) if os.name == 'nt' else None
+    if before is not None and (not stat.S_ISREG(before.st_mode)
+                               or before.st_file_attributes & stat.FILE_ATTRIBUTE_REPARSE_POINT):
+        raise PreparationError(f'Linked or special file: {path}')
+    flags = os.O_RDONLY | getattr(os, 'O_BINARY', 0) | getattr(os, 'O_NOFOLLOW', 0) | getattr(os, 'O_NONBLOCK', 0)
+    descriptor = os.open(path, flags)
+    with os.fdopen(descriptor, 'rb') as stream:
+        info = os.fstat(stream.fileno())
+        if before is not None and not os.path.samestat(before, info):
+            raise PreparationError(f'File replaced before verification: {path}')
+        if not stat.S_ISREG(info.st_mode) or info.st_size > MAX_FILE_BYTES:
+            raise PreparationError(f'Not a bounded regular file: {path}')
+        if expected_size is not None and info.st_size != expected_size:
+            raise PreparationError(f'File size changed: {path}')
+        digest = hashlib.sha256()
+        size = 0
+        while chunk := stream.read(65536):
+            size += len(chunk)
+            if size > MAX_FILE_BYTES or (expected_size is not None and size > expected_size):
+                raise PreparationError(f'File grew while reading: {path}')
+            digest.update(chunk)
+        if expected_size is not None and size != expected_size:
+            raise PreparationError(f'File changed while reading: {path}')
+        return digest.hexdigest()
+
+
+def encoded(value):
+    return (json.dumps(value, sort_keys=True, indent=2) + '\n').encode()
+
+
+def inventory_digest(inventory):
+    return hashlib.sha256(json.dumps(inventory, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
+
+
+def validate_name(name):
+    parts = PurePosixPath(name)
+    if (not name or parts.is_absolute() or '..' in parts.parts or str(parts) != name
+            or '\\' in name or ':' in name or PureWindowsPath(name).drive):
+        raise PreparationError(f'Unsafe inventory path: {name!r}')
+
+
+def load_inputs(dependency):
+    manifest_path = dependency / 'manifest.json'
+    manifest = json.loads(manifest_path.read_text())
+    inventory_path = dependency / 'base-inventory.json'
+    patch = dependency / 'nsh-compat.patch'
+    if file_digest(inventory_path) != manifest['base_inventory_sha256']:
+        raise PreparationError('Tracked base inventory differs from the manifest.')
+    if file_digest(patch) != manifest['patch_sha256']:
+        raise PreparationError('Tracked NSH patch differs from the manifest.')
+    inventory = json.loads(inventory_path.read_text())
+    for name, entry in inventory.items():
+        validate_name(name)
+        if entry['mode'] not in ('100644', '100755') or not 0 <= entry['size'] <= MAX_FILE_BYTES:
+            raise PreparationError(f'Unsupported inventory entry: {name}')
+    if len(inventory) != manifest['source_files'] or sum(e['size'] for e in inventory.values()) != manifest['source_bytes']:
+        raise PreparationError('Base inventory count/byte total differs from the manifest.')
+    if inventory_digest(inventory) != manifest['base_tree_sha256']:
+        raise PreparationError('Base inventory tree digest differs from the manifest.')
+    prepared = {name: dict(entry) for name, entry in inventory.items()}
+    for name, changed in manifest['files'].items():
+        if inventory[name]['sha256'] != changed['base_sha256']:
+            raise PreparationError(f'Patch base differs from full inventory: {name}')
+        prepared[name].update(size=changed['prepared_size'], sha256=changed['prepared_sha256'])
+    if inventory_digest(prepared) != manifest['prepared_tree_sha256']:
+        raise PreparationError('Prepared tree digest differs from the manifest.')
+    provenance = {
+        'schema': 1,
+        'repository': manifest['repository'],
+        'base_revision': manifest['revision'],
+        'base_git_tree': manifest['git_tree'],
+        'base_tree_sha256': manifest['base_tree_sha256'],
+        'patch_sha256': manifest['patch_sha256'],
+        'prepared_tree_sha256': manifest['prepared_tree_sha256'],
+        'manifest_sha256': file_digest(manifest_path),
+        'preparer_sha256': file_digest(Path(__file__)),
+        'modified_files': sorted(manifest['files']),
+        'modification_notice': manifest['modification_notice'],
+        'source_files': manifest['source_files'],
+        'source_bytes': manifest['source_bytes'],
+    }
+    provenance_bytes = encoded(provenance)
+    prepared[PROVENANCE] = {'mode': '100644', 'size': len(provenance_bytes),
+                            'sha256': hashlib.sha256(provenance_bytes).hexdigest()}
+    return manifest, inventory, prepared, provenance_bytes
+
+
+def verify_tree(tree, expected):
+    """Check every file, mode and directory; reject all links and special files."""
+    if not tree.is_dir() or linked(tree):
+        raise PreparationError(f'Prepared directory missing or linked: {tree}')
+    directories = {str(parent) for name in expected for parent in PurePosixPath(name).parents if str(parent) != '.'}
+    observed = set()
+    pending = [(tree, '')]
+    while pending:
+        directory, prefix = pending.pop()
+        with os.scandir(directory) as children:
+            for child in children:
+                name = f'{prefix}/{child.name}' if prefix else child.name
+                info = child.stat(follow_symlinks=False)
+                if stat.S_ISLNK(info.st_mode) or getattr(info, 'st_file_attributes', 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT:
+                    raise PreparationError(f'Symlink is not permitted in the pinned tree: {name}')
+                if stat.S_ISDIR(info.st_mode):
+                    if name not in directories:
+                        raise PreparationError(f'Unexpected directory: {name}')
+                    pending.append((Path(child.path), name))
+                    continue
+                entry = expected.get(name)
+                if entry is None or not stat.S_ISREG(info.st_mode):
+                    raise PreparationError(f'Unexpected file or special entry: {name}')
+                mode = '100755' if info.st_mode & 0o111 else '100644'
+                if (os.name != 'nt' and mode != entry['mode']) or file_digest(child.path, entry['size']) != entry['sha256']:
+                    raise PreparationError(f'Prepared file or executable mode changed: {name}')
+                observed.add(name)
+    missing = set(expected) - observed
+    if missing:
+        raise PreparationError(f'Missing prepared file: {min(missing)}')
+
+
+def outside_repository(stage):
+    """`git apply` in a stage that sits inside a Git work tree (the project's
+    `.tools/`) resolves the patch's paths against that tree's root and skips
+    them silently; stopping discovery at the stage applies them there."""
+    return dict(os.environ, GIT_CEILING_DIRECTORIES=str(Path(stage).resolve().parent))
+
+
+def git(source, *args):
+    return subprocess.check_output(['git', '-C', str(source), *args], stderr=subprocess.PIPE,
+                                   timeout=20).decode().strip()
+
+
+def find_source(root, manifest, explicit=None):
+    if explicit is not None:
+        candidates = [explicit]
+    else:
+        homes = [root / '.tools/cargo']
+        configured = os.environ.get('CARGO_HOME')
+        if configured:
+            homes.insert(0, Path(configured).expanduser())
+        homes.append(Path.home() / '.cargo')
+        candidates = [candidate for home in homes
+                      for candidate in sorted((home / 'git/checkouts').glob('nsh-*/*'))
+                      if candidate.is_dir() and not candidate.is_symlink()]
+    for source in candidates:
+        try:
+            if (git(source, 'rev-parse', 'HEAD') == manifest['revision']
+                    and git(source, 'rev-parse', 'HEAD^{tree}') == manifest['git_tree']):
+                return source
+        except (OSError, subprocess.SubprocessError):
+            continue
+    raise PreparationError(
+        'Pinned NSH Git checkout unavailable. This preparer is offline and never downloads. '
+        f'Provide an existing checkout at {manifest["revision"]} with --source PATH, or restore '
+        'that revision in CARGO_HOME/git/checkouts. A prepared verified tree needs no source cache. '
+        'Do not run cargo fetch to bootstrap missing patch paths.')
+
+
+@contextmanager
+def preparation_lock(parent):
+    parent.mkdir(parents=True, exist_ok=True)
+    if linked(parent) or linked(parent / '.prepare.lock'):
+        raise PreparationError('Preparation parent must not be a symlink.')
+    descriptor = os.open(parent / '.prepare.lock', os.O_CREAT | os.O_RDWR
+                         | getattr(os, 'O_NOFOLLOW', 0) | getattr(os, 'O_NONBLOCK', 0), 0o600)
+    with os.fdopen(descriptor, 'a+b') as lock:
+        if not stat.S_ISREG(os.fstat(lock.fileno()).st_mode):
+            raise PreparationError('Preparation lock must be a regular file.')
+        deadline = time.monotonic() + 10
+        while True:
+            try:
+                if os.name == 'nt':
+                    import msvcrt
+                    lock.seek(0)
+                    msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
+                else:
+                    import fcntl
+                    fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            except OSError as error:
+                if error.errno not in {errno.EAGAIN, errno.EACCES, errno.EDEADLK}:
+                    raise
+                if time.monotonic() >= deadline:
+                    raise PreparationError('Another NSH preparation still holds the lock; retry after it exits.')
+                time.sleep(.05)
+        yield
+
+
+def materialize(source, target, dependency, manifest, base, expected, provenance):
+    with tempfile.TemporaryDirectory(prefix='.prepare-', dir=target.parent) as temporary:
+        stage = Path(temporary) / 'nsh'
+        stage.mkdir()
+        archive = Path(temporary) / 'source.tar'
+        with archive.open('wb') as output:
+            subprocess.run(['git', '-C', str(source), 'archive', '--format=tar', manifest['revision']],
+                           stdout=output, stderr=subprocess.PIPE, check=True, timeout=30)
+        if archive.stat().st_size > MAX_ARCHIVE_BYTES:
+            raise PreparationError('Pinned source archive exceeds the preparation bound.')
+        with tarfile.open(archive) as entries:
+            for entry in entries:
+                name = entry.name.rstrip('/')
+                validate_name(name)
+                path = stage / name
+                if entry.isdir():
+                    path.mkdir(parents=True, exist_ok=True)
+                elif (entry.isfile() and name in base and entry.size == base[name]['size']
+                      and ('100755' if entry.mode & 0o111 else '100644') == base[name]['mode']):
+                    path.parent.mkdir(parents=True, exist_ok=True)
+                    with entries.extractfile(entry) as original, path.open('xb') as destination:
+                        shutil.copyfileobj(original, destination, 65536)
+                    path.chmod(0o755 if base[name]['mode'] == '100755' else 0o644)
+                else:
+                    raise PreparationError(f'Unexpected archive member, link or size: {name}')
+        verify_tree(stage, base)
+        patch = dependency / 'nsh-compat.patch'
+        for check in (True, False):
+            command = ['git', '-c', 'core.autocrlf=false', '-C', str(stage), 'apply']
+            if check:
+                command.append('--check')
+            subprocess.run([*command, str(patch)], stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                           check=True, timeout=20, env=outside_repository(stage))
+        for name, changed in manifest['files'].items():
+            path = stage / name
+            if file_digest(path) != changed['patched_sha256']:
+                raise PreparationError(f'Applied patch differs from reviewed candidate: {name}')
+            path.write_bytes(manifest['modification_notice'].encode() + path.read_bytes())
+        (stage / PROVENANCE).write_bytes(provenance)
+        verify_tree(stage, expected)
+        # The lock prevents a second preparer exposing a partial destination.
+        # An existing tree is never silently repaired or overwritten.
+        if target.exists() or target.is_symlink():
+            raise PreparationError('Prepared destination appeared concurrently; refusing to overwrite it.')
+        stage.rename(target)
+
+
+def record(source, dependency, candidate, notice):
+    """Rebind the dependency record to `source`'s HEAD and the tracked patch.
+
+    Writes base-inventory.json and manifest.json only; the prepared tree is
+    then made and checked by the ordinary preparation path.
+    """
+    manifest_path = dependency / 'manifest.json'
+    previous = json.loads(manifest_path.read_text())
+    revision = git(source, 'rev-parse', 'HEAD^{commit}')
+    tree = git(source, 'rev-parse', 'HEAD^{tree}')
+    patch = dependency / 'nsh-compat.patch'
+    with tempfile.TemporaryDirectory(prefix='kithscope-nsh-record-') as temporary:
+        stage = Path(temporary) / 'nsh'
+        stage.mkdir()
+        archive = Path(temporary) / 'source.tar'
+        with archive.open('wb') as output:
+            subprocess.run(['git', '-C', str(source), 'archive', '--format=tar', revision],
+                           stdout=output, stderr=subprocess.PIPE, check=True, timeout=30)
+        if archive.stat().st_size > MAX_ARCHIVE_BYTES:
+            raise PreparationError('Source archive exceeds the preparation bound.')
+        inventory = {}
+        with tarfile.open(archive) as entries:
+            for entry in entries:
+                name = entry.name.rstrip('/')
+                validate_name(name)
+                if entry.isdir():
+                    continue
+                if not entry.isfile() or entry.size > MAX_FILE_BYTES:
+                    raise PreparationError(f'Unsupported archive member: {name}')
+                path = stage / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                with entries.extractfile(entry) as original, path.open('xb') as destination:
+                    shutil.copyfileobj(original, destination, 65536)
+                mode = '100755' if entry.mode & 0o111 else '100644'
+                path.chmod(0o755 if mode == '100755' else 0o644)
+                inventory[name] = {'mode': mode, 'size': entry.size, 'sha256': file_digest(path, entry.size)}
+        subprocess.run(['git', '-C', str(stage), 'apply', str(patch)], stdout=subprocess.PIPE,
+                       stderr=subprocess.PIPE, check=True, timeout=20, env=outside_repository(stage))
+        files = {}
+        for name, entry in inventory.items():
+            path = stage / name
+            patched = file_digest(path)
+            if patched == entry['sha256']:
+                continue
+            prepared = notice.encode() + path.read_bytes()
+            files[name] = {'base_sha256': entry['sha256'], 'patched_sha256': patched,
+                           'prepared_sha256': hashlib.sha256(prepared).hexdigest(),
+                           'prepared_size': len(prepared)}
+        verify_tree(stage, {name: (dict(entry, size=(stage / name).stat().st_size, sha256=files[name]['patched_sha256'])
+                                   if name in files else entry) for name, entry in inventory.items()})
+    if not files:
+        raise PreparationError('The tracked patch changes no file.')
+    prepared_inventory = {name: dict(entry) for name, entry in inventory.items()}
+    for name, changed in files.items():
+        prepared_inventory[name].update(size=changed['prepared_size'], sha256=changed['prepared_sha256'])
+    inventory_path = dependency / 'base-inventory.json'
+    inventory_path.write_bytes(encoded(inventory))
+    manifest = {
+        'schema': 1,
+        'repository': previous['repository'],
+        'production_directory': previous['production_directory'],
+        'candidate': candidate,
+        'modification_notice': notice,
+        'revision': revision,
+        'git_tree': tree,
+        'previous_revision': previous['revision'],
+        'previous_manifest_sha256': file_digest(manifest_path),
+        'base_inventory_sha256': file_digest(inventory_path),
+        'base_tree_sha256': inventory_digest(inventory),
+        'patch_sha256': file_digest(patch),
+        'prepared_tree_sha256': inventory_digest(prepared_inventory),
+        'source_files': len(inventory),
+        'source_bytes': sum(entry['size'] for entry in inventory.values()),
+        'files': files,
+    }
+    manifest_path.write_bytes(encoded(manifest))
+    return manifest
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--verify', action='store_true', help='Read-only complete verification; never prepare or repair')
+    parser.add_argument('--source', type=Path, help='Existing local Git checkout at the pinned NSH revision; never downloaded')
+    parser.add_argument('--record', action='store_true',
+                        help="Rewrite the manifest and base inventory for --source's HEAD and the tracked patch")
+    parser.add_argument('--candidate', help='With --record: one-line description of the patched candidate')
+    parser.add_argument('--notice-file', type=Path, help='With --record: the modification notice prepended to patched files')
+    args = parser.parse_args()
+    root = Path(__file__).resolve().parents[2]
+    dependency = root / 'native/dependencies/nsh-0.7'
+    try:
+        if args.record:
+            if args.source is None or args.candidate is None or args.notice_file is None:
+                raise PreparationError('--record needs --source, --candidate and --notice-file.')
+            recorded = record(args.source, dependency, args.candidate, args.notice_file.read_text())
+            print(json.dumps({'status': 'recorded', 'revision': recorded['revision'],
+                              'patched_files': len(recorded['files']), 'source_files': recorded['source_files']}))
+            return
+        manifest, base, expected, provenance = load_inputs(dependency)
+        target = root / manifest['production_directory']
+        if linked(root / '.tools') or linked(target.parent):
+            raise PreparationError('Prepared source ancestors must not be symlinks.')
+        if args.verify:
+            verify_tree(target, expected)
+        else:
+            with preparation_lock(target.parent):
+                if target.exists() or target.is_symlink():
+                    verify_tree(target, expected)
+                else:
+                    source = find_source(root, manifest, args.source)
+                    materialize(source, target, dependency, manifest, base, expected, provenance)
+        print(json.dumps({'status': 'verified', 'directory': str(target),
+                          'base_revision': manifest['revision'], 'patch_sha256': manifest['patch_sha256'],
+                          'prepared_tree_sha256': manifest['prepared_tree_sha256'],
+                          'source_files': manifest['source_files'], 'offline': True}))
+    except (PreparationError, OSError, ValueError, KeyError, tarfile.TarError, subprocess.SubprocessError) as error:
+        # Git diagnostics are deliberately not echoed; errors identify the stage,
+        # not arbitrary local paths/configuration from a subprocess stderr dump.
+        if isinstance(error, subprocess.SubprocessError):
+            message = 'Local Git archive/patch preparation failed or timed out; no destination was published.'
+        else:
+            message = str(error)
+        parser.exit(1, f'prepare-nsh-0.7: {message}\n')
+
+
+if __name__ == '__main__':
+    main()

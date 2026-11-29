@@ -1,0 +1,107 @@
+#!/usr/bin/env python3
+"""Read one explicit macOS app PID's resource counters; no UI or cluster access."""
+import argparse
+from collections import Counter
+import ctypes as c
+from datetime import datetime, timezone
+import hashlib
+import json
+from pathlib import Path
+import subprocess
+import tempfile
+
+
+class TaskInfo(c.Structure):
+    # macOS SDK sys/proc_info.h: struct proc_taskinfo / PROC_PIDTASKINFO.
+    _fields_ = [(name, c.c_uint64) for name in (
+        'virtual_size', 'resident_size', 'total_user', 'total_system',
+        'threads_user', 'threads_system')] + [(name, c.c_int32) for name in (
+        'policy', 'faults', 'pageins', 'cow_faults', 'messages_sent',
+        'messages_received', 'syscalls_mach', 'syscalls_unix', 'csw',
+        'threadnum', 'numrunning', 'priority')]
+
+
+class FDInfo(c.Structure):
+    _fields_ = [('fd', c.c_int32), ('kind', c.c_uint32)]
+
+
+def inspect(pid):
+    lib = c.CDLL('/usr/lib/libproc.dylib', use_errno=True)
+    lib.proc_pidinfo.argtypes = [c.c_int, c.c_int, c.c_uint64, c.c_void_p, c.c_int]
+    lib.proc_pidinfo.restype = c.c_int
+    lib.proc_pidpath.argtypes = [c.c_int, c.c_void_p, c.c_uint32]
+    lib.proc_pidpath.restype = c.c_int
+    path = c.create_string_buffer(4096)
+    if lib.proc_pidpath(pid, path, len(path)) <= 0:
+        raise OSError(c.get_errno(), 'proc_pidpath failed')
+    task = TaskInfo()
+    count = lib.proc_pidinfo(pid, 4, 0, c.byref(task), c.sizeof(task))
+    if count != c.sizeof(task):
+        raise OSError(c.get_errno(), f'Incomplete task info: {count}/{c.sizeof(task)}')
+    required = lib.proc_pidinfo(pid, 1, 0, None, 0)
+    if required <= 0:
+        raise OSError(c.get_errno(), 'FD sizing failed')
+    for _ in range(3):
+        capacity = max(64, required // c.sizeof(FDInfo) * 2)
+        if capacity > 65536:
+            raise RuntimeError('FD diagnostic capacity exceeded')
+        entries = (FDInfo * capacity)()
+        count = lib.proc_pidinfo(pid, 1, 0, entries, c.sizeof(entries))
+        if count <= 0 or count % c.sizeof(FDInfo):
+            raise OSError(c.get_errno(), f'Invalid FD response size: {count}')
+        if count < c.sizeof(entries):
+            fds = [entries[i] for i in range(count // c.sizeof(FDInfo))]
+            return {'executable': path.value.decode(), 'os_thread_count': task.threadnum,
+                    'resident_size_bytes': task.resident_size,
+                    'open_fd_count': len(fds),
+                    'fd_types': dict(Counter(str(fd.kind) for fd in fds))}
+        required = count * 2
+    raise RuntimeError('FD table kept changing; no complete observation')
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--pid', type=int, required=True)
+    parser.add_argument('--source', type=Path, required=True)
+    parser.add_argument('--label', required=True)
+    parser.add_argument('--output', type=Path, required=True)
+    args = parser.parse_args()
+    if args.output.exists():
+        parser.error('Choose a new output path; evidence is never overwritten.')
+    before = inspect(args.pid)
+    source = args.source.resolve(strict=True)
+    if Path(before['executable']).resolve() != source:
+        parser.error('PID executable does not match explicit source.')
+    report = {'observed_utc': datetime.now(timezone.utc).isoformat(),
+              'pid': args.pid, 'label': args.label,
+              'binary_sha256': hashlib.sha256(source.read_bytes()).hexdigest(),
+              'before': before,
+              'limitations': ['OS threads are not Rust async tasks or subscriptions.',
+                              'FD kinds are SDK PROX_FDTYPE numeric values, not file paths.',
+                              'Counters are sequential observations, not an atomic snapshot.',
+                              'Memory counters do not identify leaked objects by themselves.']}
+    with tempfile.TemporaryDirectory(prefix='kithscope-footprint-') as directory:
+        output = Path(directory) / 'footprint.json'
+        run = subprocess.run(['/usr/bin/footprint', '-p', str(args.pid), '--noCategories',
+                              '-f', 'bytes', '-j', str(output)],
+                             capture_output=True, text=True, timeout=10)
+        report['footprint_exit_code'] = run.returncode
+        report['footprint_stderr'] = run.stderr
+        if output.exists():
+            payload = json.loads(output.read_text())
+            processes = [p for p in payload.get('processes', []) if p.get('pid') == args.pid]
+            if len(processes) == 1:
+                report['footprint'] = processes[0]
+            report['footprint_errors'] = payload.get('errors', [])
+    report['after'] = inspect(args.pid)
+    if report['after']['executable'] != before['executable']:
+        raise RuntimeError('Target identity changed during sampling')
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    args.output.write_text(json.dumps(report, indent=2) + '\n')
+    print(json.dumps(report, indent=2))
+    if run.returncode or 'footprint' not in report:
+        raise SystemExit(1)
+
+
+if __name__ == '__main__':
+    main()

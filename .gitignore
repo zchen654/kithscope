@@ -1,0 +1,30 @@
+.DS_Store
+node_modules/
+dist/
+target/
+.cache/
+.tools/
+.claude/
+.codex/
+.env
+.env.*
+!.env.example
+*.log
+*.pid
+*.dSYM/
+native/artifacts/
+/outputs/
+
+__pycache__/
+*.pyc
+
+# Isolated native build experiments
+native/target-*/
+
+# Generated NSH tooling declarations
+native/ui/.nsh/
+
+# Reports keep only Markdown; run output belongs in native/artifacts/.
+native/reports/**
+!native/reports/**/
+!native/reports/**/*.md

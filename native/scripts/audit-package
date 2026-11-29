@@ -1,0 +1,189 @@
+#!/usr/bin/env python3
+"""Read-only source/bundle/ZIP/notices audit for an explicit local package; never launches app."""
+import argparse
+import hashlib
+import importlib.util
+import json
+from pathlib import Path, PurePosixPath
+import plistlib
+import re
+import runpy
+import stat
+import subprocess
+import zipfile
+
+ROOT = Path(__file__).resolve().parents[2]
+APP_ICON = 'native/assets/app-icon/Kithscope.icns'
+
+
+def require(value, message):
+    if not value:
+        raise RuntimeError(message)
+
+
+def sha(path):
+    require(path.is_file() and not path.is_symlink(), 'regular audited file required')
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def command(args):
+    return subprocess.run(args, cwd=ROOT, check=True, capture_output=True, text=True, timeout=90)
+
+
+def expected_source_inputs():
+    """Independently enumerate the complete package source contract, including omissions."""
+    native = ROOT / 'native'
+    paths = set()
+    for directory in ('crates', 'ui', 'tools'):
+        for path in (native / directory).rglob('*'):
+            if any(part in {'target', '.nsh', '__pycache__', 'node_modules'}
+                   for part in path.relative_to(native).parts):
+                continue
+            if path.is_file() and (path.suffix in {'.rs', '.toml', '.lock', '.tsx', '.ts', '.json', '.svg', '.qbc'} or path.name == 'LICENSE'):
+                paths.add(path)
+    paths.update(native / name for name in ('Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml'))
+    paths.add(ROOT / 'docs/contributing/UI_DESIGN.md')
+    paths.update(native / 'scripts' / name for name in
+                 ('cargo-local', 'build-ui', 'prepare-nsh-0.7', 'package-tsx-macos', 'collect-release-notices.py'))
+    paths.update(path for path in (native / 'third-party/release-notices').rglob('*') if path.is_file())
+    paths.update(native / 'dependencies/nsh-0.7' / name for name in
+                 ('manifest.json', 'base-inventory.json', 'nsh-compat.patch'))
+    paths.add(ROOT / APP_ICON)
+    paths.add(native / 'ui/.nsh/native-description.json')
+    require(not any(path.is_symlink() for path in paths), 'source symlink refused')
+    return {str(path.relative_to(ROOT)) for path in paths}
+
+
+def verify_app_icon(app, build):
+    """The plist names a bundled icon, and its bytes are the approved asset's."""
+    plist = plistlib.loads((app / 'Contents/Info.plist').read_bytes())
+    name = plist.get('CFBundleIconFile')
+    require(isinstance(name, str) and PurePosixPath(name).name == name and name not in ('', '.', '..'),
+            'application icon not named in Info.plist')
+    # CFBundleIconFile may omit the extension; it resolves within Contents/Resources.
+    resolved = app / 'Contents/Resources' / (name if name.endswith('.icns') else name + '.icns')
+    require(resolved.is_file() and not resolved.is_symlink(), 'application icon missing from bundle')
+    approved = sha(ROOT / APP_ICON)
+    bundled = sha(resolved)
+    require(bundled == approved == build['source_inputs'].get(APP_ICON), 'application icon differs from the approved asset')
+    return dict(app_icon=str(resolved.relative_to(app)), app_icon_sha256=bundled)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--package', type=Path, required=True)
+    parser.add_argument('--commit', required=True)
+    parser.add_argument('--receipt', type=Path, required=True)
+    args = parser.parse_args()
+    require(not args.receipt.exists(), 'preserve existing audit receipt')
+    package = args.package.resolve()
+    require(package.is_relative_to(ROOT / 'native/artifacts'), 'select owned local artifact')
+    require(re.fullmatch('[0-9a-f]{40}', args.commit) is not None, 'exact source commit required')
+    commit = command(['git', 'rev-parse', '--verify', args.commit]).stdout.strip()
+    app = package / 'Kithscope.app'
+    manifest = json.loads((package / 'PACKAGE-MANIFEST.json').read_text())
+    build = json.loads((app / 'Contents/Resources/KITHSCOPE-BUILD-INPUTS.json').read_text())
+    report = {'passed': False, 'source_commit': commit, 'package_path': str(package), 'app_launched': False, 'native_ui_checked': False}
+    try:
+        require(build['git_head'] == commit, 'source commit differs')
+        require(build['build_profile'] == manifest['settings_profile'] and build['build_profile'] in ('backend-development', 'workspace'), 'profile differs')
+        require(set(build['source_inputs']) == expected_source_inputs(), 'source inventory incomplete or unexpected')
+        tracked = set(command(['git', 'ls-tree', '-r', '--name-only', commit]).stdout.splitlines())
+        generated = []
+        for relative, expected in build['source_inputs'].items():
+            path = PurePosixPath(relative)
+            require(not path.is_absolute() and '..' not in path.parts, 'unsafe source path')
+            require(sha(ROOT / relative) == expected, 'working source differs: ' + relative)
+            if relative in tracked:
+                blob = subprocess.check_output(['git', 'show', commit + ':' + relative], cwd=ROOT, timeout=30)
+                require(hashlib.sha256(blob).hexdigest() == expected, 'committed source differs: ' + relative)
+            else:
+                generated.append(relative)
+        require(generated == ['native/ui/.nsh/native-description.json'], 'unexpected uncommitted build inputs')
+        digest = hashlib.sha256(json.dumps(build['source_inputs'], sort_keys=True, separators=(',', ':')).encode()).hexdigest()
+        require(digest == build['source_inputs_sha256'] == manifest['source_inputs_sha256'], 'source map digest differs')
+        files = {}
+        for path in app.rglob('*'):
+            require(not path.is_symlink(), 'bundle symlink refused')
+            if path.is_file():
+                files[str(path.relative_to(app))] = sha(path)
+        require(files == manifest['bundle_files'] and len(files) <= 2048, 'bundle inventory differs')
+        require(sum(p.stat().st_size for p in app.rglob('*') if p.is_file()) == manifest['bundle_file_bytes'] <= 256 * 1024 * 1024, 'bundle size differs/exceeds bound')
+        binary = app / 'Contents/MacOS/kithscope-app'
+        archive_path = package / 'Kithscope.zip'
+        require(sha(binary) == manifest['packaged_executable_sha256'], 'binary differs')
+        require(sha(archive_path) == manifest['compressed_archive_sha256'], 'archive differs')
+        metadata = []
+        with zipfile.ZipFile(archive_path) as archive:
+            entries = archive.infolist()
+            require(len(entries) <= 4096 and sum(e.file_size for e in entries) <= 256 * 1024 * 1024, 'archive bounds exceeded')
+            require(len({e.filename for e in entries}) == len(entries), 'duplicate ZIP path')
+            payload = {}
+            for item in entries:
+                path = PurePosixPath(item.filename)
+                require(not path.is_absolute() and '..' not in path.parts and '\\' not in item.filename, 'unsafe ZIP path')
+                require(not stat.S_ISLNK(item.external_attr >> 16), 'ZIP symlink refused')
+                if item.is_dir():
+                    require(path.parts[0] in ('Kithscope.app', '__MACOSX'), 'unexpected ZIP directory')
+                    continue
+                if path.parts[0] == '__MACOSX':
+                    require(path.name.startswith('._') and item.file_size <= 1024 * 1024, 'unexpected archive metadata')
+                    require(archive.read(item)[:4] == bytes.fromhex('00051607'), 'unrecognized AppleDouble metadata')
+                    metadata.append(item.filename)
+                else:
+                    require(path.parts[0] == 'Kithscope.app' and len(path.parts) > 1, 'extra ZIP payload')
+                    payload[str(PurePosixPath(*path.parts[1:]))] = hashlib.sha256(archive.read(item)).hexdigest()
+            require(payload == files and archive.testzip() is None, 'ZIP payload/CRC differs')
+        plist = plistlib.loads((app / 'Contents/Info.plist').read_bytes())
+        backend = build['build_profile'] == 'backend-development'
+        require(plist['CFBundleIdentifier'] == manifest['bundle_identifier'] == ('local.kithscope.backend-development' if backend else 'local.kithscope.tsx-workspace'), 'bundle identity differs')
+        require(plist['LSMinimumSystemVersion'] == '14.0' and plist['CFBundleName'] == ('Kithscope Backend Development' if backend else 'Kithscope'), 'development bundle metadata differs')
+        icon = verify_app_icon(app, build)
+        command(['/usr/bin/codesign', '--verify', '--strict', str(app)])
+        signing = command(['/usr/bin/codesign', '-d', '--verbose=4', str(app)]).stderr
+        require('Signature=adhoc' in signing, 'unexpected signing identity')
+        architecture = command(['/usr/bin/lipo', '-archs', str(binary)]).stdout.strip()
+        require(architecture == manifest['architecture'] == 'arm64', 'architecture differs')
+        symbols = Path(manifest['symbol_archive'])
+        require(symbols.resolve().is_relative_to(package / 'symbols') and sha(symbols) == manifest['source_executable_sha256'], 'symbol archive differs')
+        spec = importlib.util.spec_from_file_location('audited_notices', ROOT / 'native/scripts/collect-release-notices.py')
+        collector = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(collector)
+        inventory, notice_files = collector.collect(ROOT)
+        notice_root = app / 'Contents/Resources/ThirdParty'
+        actual_notices = {str(p.relative_to(notice_root)): p.read_bytes() for p in notice_root.rglob('*') if p.is_file()}
+        require(actual_notices == notice_files and not inventory['unresolved_notice_texts'], 'independently recollected notices differ')
+        runtime_version, = {r['version'] for r in inventory['packages'] if r['name'] == 'nsh-core'}
+        require(build['runtime'] == f'NSH {runtime_version} native macOS with embedded QuickJS',
+                'runtime metadata differs from the resolved NSH version')
+        bindings = build['third_party_notices']
+        require(bindings == manifest['third_party_notices'], 'notice manifest bindings differ')
+        require(bindings['inventory_sha256'] == hashlib.sha256(notice_files['DEPENDENCY-INVENTORY.json']).hexdigest(), 'notice inventory hash differs')
+        require(bindings['input_bindings_sha256'] == hashlib.sha256(collector.canonical(inventory['input_bindings'])).hexdigest(), 'notice input map differs')
+        provenance = json.loads((app / 'Contents/Resources/NSH-KITHSCOPE-PROVENANCE.json').read_text())
+        # The source map above verified these inputs and the preparer against Git.
+        prepare = runpy.run_path(str(ROOT / 'native/scripts/prepare-nsh-0.7'))
+        expected = json.loads(prepare['load_inputs'](ROOT / 'native/dependencies/nsh-0.7')[3])
+        require(provenance == build['nsh'] == manifest['nsh_provenance'] == expected,
+                'NSH provenance differs from the committed dependency inputs')
+        report.update(passed=True, **icon, source_inputs_verified=len(build['source_inputs']), generated_inputs=generated,
+                      source_inputs_sha256=digest, bundle_files_verified=len(files), archive_crc_valid=True,
+                      archive_payload_inventory_exact=True, archive_metadata_entries=len(metadata), signature='ad-hoc',
+                      architecture=architecture, minimum_macos_declared=plist['LSMinimumSystemVersion'],
+                      binary_sha256=sha(binary), binary_bytes=binary.stat().st_size,
+                      archive_sha256=sha(archive_path), archive_bytes=archive_path.stat().st_size,
+                      symbol_archive_verified=True, third_party_packages=len(inventory['packages']),
+                      notice_documents=len(inventory['notice_documents']), notice_output_files=len(notice_files),
+                      reviewed_upstream_omissions=inventory['reviewed_upstream_notice_omissions'],
+                      first_party_without_license_declaration=inventory['first_party_without_license_declaration'],
+                      third_party_inventory_sha256=bindings['inventory_sha256'],
+                      dylibs=command(['/usr/bin/otool', '-L', str(binary)]).stdout)
+    finally:
+        args.receipt.parent.mkdir(parents=True, exist_ok=True)
+        with args.receipt.open('x') as output:
+            output.write(json.dumps(report, indent=2) + '\n')
+    print(json.dumps({k: report[k] for k in ('passed', 'source_commit', 'bundle_files_verified', 'third_party_packages')}))
+
+
+if __name__ == '__main__':
+    main()

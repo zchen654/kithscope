@@ -1,0 +1,8 @@
+[package]
+name = "kithscope-ui-build"
+version = "0.1.0"
+edition = "2024"
+publish = false
+[dependencies]
+kithscope-app = { path = "../../crates/kithscope-app" }
+nsh-core = { git = "https://github.com/longbridge/nsh", rev = "3f8ecd8b3c55ad6274c6babbf7ee55c4cd4ae359", features = ["declarations"] }

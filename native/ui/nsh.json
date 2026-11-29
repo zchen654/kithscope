@@ -1,0 +1,13 @@
+{
+  "name": "Kithscope",
+  "id": "local.kithscope.tsx-workspace",
+  "appearance": "system",
+  "theme": "themes/default.json",
+  "window": { "title": "Kithscope", "defaultSize": { "width": 1440, "height": 900 } },
+  "capabilities": {
+    "clipboard": true,
+    "picker": true,
+    "application": true,
+    "openUrl": { "schemes": ["https", "http"] }
+  }
+}

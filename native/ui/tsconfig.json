@@ -1,0 +1,5 @@
+{
+  "extends": "./.nsh/tsconfig.json",
+  "include": ["Workspace.tsx", "components/**/*.tsx", "pages/**/*.tsx"],
+  "exclude": ["native.d.ts"]
+}

@@ -1,0 +1,198 @@
+#!/usr/bin/env python3
+"""Build a local, ad-hoc signed development app. This is not a notarized release."""
+import argparse
+import hashlib
+import importlib.util
+import json
+import os
+from pathlib import Path
+import plistlib
+import shutil
+import subprocess
+import sys
+
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--output-dir', type=Path, required=True, help='New versioned local artifact directory; existing packages are preserved')
+parser.add_argument('--backend-development', action='store_true', help='Isolated backend development bundle and settings profile')
+args = parser.parse_args()
+build_env = os.environ.copy()
+bundle_identifier = 'local.kithscope.backend-development' if args.backend_development else 'local.kithscope.tsx-workspace'
+bundle_name = 'Kithscope Backend Development' if args.backend_development else 'Kithscope'
+if args.backend_development:
+    build_env['KITHSCOPE_BUILD_PROFILE'] = 'backend-development'
+else:
+    build_env.pop('KITHSCOPE_BUILD_PROFILE', None)
+root = Path(__file__).resolve().parents[2]
+native = root / 'native'
+# Glass Beacon, the approved app icon (native/assets/app-icon/README.md).
+app_icon = native / 'assets/app-icon/Kithscope.icns'
+if sys.platform != 'darwin':
+    parser.error('This packaging script requires macOS.')
+output = args.output_dir.resolve()
+if output.exists():
+    parser.error('Choose a new output directory; existing artifacts must be preserved.')
+subprocess.run([str(native / 'scripts/build-ui')], check=True, env=build_env)
+
+
+def source_inputs():
+    paths = set()
+    for directory in ['crates', 'ui', 'tools']:
+        for path in (native / directory).rglob('*'):
+            relative = path.relative_to(native)
+            if any(part in {'target', '.nsh', '__pycache__', 'node_modules'} for part in relative.parts):
+                continue
+            if path.is_file() and (path.suffix in {'.rs', '.toml', '.lock', '.tsx', '.ts', '.json', '.svg', '.qbc'} or path.name == 'LICENSE'):
+                paths.add(path)
+    paths.update(native / name for name in ['Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml'])
+    paths.add(root / 'docs/contributing/UI_DESIGN.md')
+    paths.update(native / 'scripts' / name for name in ['cargo-local', 'build-ui', 'prepare-nsh-0.7', 'package-tsx-macos', 'collect-release-notices.py'])
+    paths.update(path for path in (native / 'third-party/release-notices').rglob('*') if path.is_file())
+    paths.update(native / 'dependencies/nsh-0.7' / name for name in
+                 ('manifest.json', 'base-inventory.json', 'nsh-compat.patch'))
+    paths.add(app_icon)
+    if any(path.is_symlink() for path in paths):
+        parser.error('Symlink source/notice inputs are not supported.')
+    paths.add(native / 'ui/.nsh/native-description.json')
+    return {str(path.relative_to(root)): hashlib.sha256(path.read_bytes()).hexdigest() for path in sorted(paths)}
+
+
+notice_spec = importlib.util.spec_from_file_location('kithscope_release_notices', native / 'scripts/collect-release-notices.py')
+notice_collector = importlib.util.module_from_spec(notice_spec)
+notice_spec.loader.exec_module(notice_collector)
+notice_inventory, notice_files = notice_collector.collect(root)
+if notice_inventory['unresolved_notice_texts']:
+    parser.error('Third-party notice text gaps remain; inspect the factual inventory before packaging.')
+notice_bindings = {
+    'inventory_path': 'Contents/Resources/ThirdParty/DEPENDENCY-INVENTORY.json',
+    'inventory_sha256': hashlib.sha256(notice_files['DEPENDENCY-INVENTORY.json']).hexdigest(),
+    'packages': len(notice_inventory['packages']),
+    'notice_documents': len(notice_inventory['notice_documents']),
+    'input_bindings_sha256': hashlib.sha256(notice_collector.canonical(notice_inventory['input_bindings'])).hexdigest(),
+    'first_party_without_license_declaration': notice_inventory['first_party_without_license_declaration'],
+    'reviewed_upstream_notice_omissions': notice_inventory['reviewed_upstream_notice_omissions'],
+    'scope': 'Normal/build graph and conservative exact source notices; no legal certification',
+}
+# Tests enable NSH features through dev-dependencies, so only the release graph
+# shows a feature the app needs but lost (SVG off draws every icon blank).
+REQUIRED_NSH_FEATURES = {'nsh-core': {'svg'}}
+release_graph = subprocess.check_output(
+    [str(native / 'scripts/cargo-local'), 'tree', '--locked', '--offline', '-p', 'kithscope-app',
+     '-e', 'normal,build', '--target', 'aarch64-apple-darwin', '--prefix', 'none', '-f', '{p}|{f}'],
+    text=True, env=build_env)
+for crate, required in REQUIRED_NSH_FEATURES.items():
+    resolved = set()
+    for line in release_graph.splitlines():
+        package, _, features = line.partition('|')
+        if package.split(' ')[0] == crate:
+            resolved.update(f for f in features.removesuffix(' (*)').split(',') if f)
+    if not required <= resolved:
+        parser.error(f'Release build lacks {crate} features {sorted(required - resolved)}; no package was created.')
+inputs = source_inputs()
+input_digest =hashlib.sha256(json.dumps(inputs, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
+subprocess.run([str(native / 'scripts/cargo-local'), 'build', '--release', '--locked', *(['--offline'] if build_env.get('CARGO_NET_OFFLINE') == 'true' else []), '-p', 'kithscope-app'], check=True, env=build_env)
+if source_inputs() != inputs:
+    parser.error('Source inputs changed during compilation; no package was created.')
+subprocess.run([sys.executable, str(native / 'scripts/prepare-nsh-0.7'), '--verify'],
+               check=True, stdout=subprocess.PIPE)
+if notice_collector.collect(root) != (notice_inventory, notice_files):
+    parser.error('Production graph/notice inputs changed during compilation; no package was created.')
+nsh_source = root / '.tools/nsh-0.7/nsh'
+nsh_provenance = json.loads((nsh_source / 'KITHSCOPE-PROVENANCE.json').read_text())
+target = Path(os.environ.get('CARGO_TARGET_DIR', str(native / 'target'))).resolve()
+source = target / 'release/kithscope-app'
+if not source.is_file():
+    parser.error(f'Release executable not found: {source}')
+if subprocess.check_output(['/usr/bin/lipo', '-archs', str(source)], text=True).strip() != 'arm64':
+    parser.error('Release notices are pinned to macOS ARM64; the executable target differs.')
+output.mkdir(parents=True)
+app = output / 'Kithscope.app'
+if app.exists() or (output / 'Kithscope.zip').exists():
+    parser.error('Choose a new output directory; an existing package must be preserved.')
+contents = app / 'Contents'
+macos = contents / 'MacOS'
+macos.mkdir(parents=True, exist_ok=True)
+(contents / 'Resources').mkdir(exist_ok=True)
+for name, data in sorted(notice_files.items()):
+    notice_path = contents / 'Resources/ThirdParty' / name
+    notice_path.parent.mkdir(parents=True, exist_ok=True)
+    with notice_path.open('xb') as notice_file:
+        notice_file.write(data)
+shutil.copy2(native / 'crates/kithscope-app/assets/icons/LICENSE', contents / 'Resources/Lucide-LICENSE.txt')
+shutil.copy2(nsh_source / 'LICENSE-APACHE', contents / 'Resources/NSH-LICENSE-APACHE.txt')
+shutil.copy2(nsh_source / 'KITHSCOPE-PROVENANCE.json', contents / 'Resources/NSH-KITHSCOPE-PROVENANCE.json')
+shutil.copy2(app_icon, contents / 'Resources/Kithscope.icns')
+nsh_version, = {row['version'] for row in notice_inventory['packages'] if row['name'] == 'nsh-core'}
+build_inputs = {
+    'schema': 1,
+    'build_profile': build_env.get('KITHSCOPE_BUILD_PROFILE', 'workspace'),
+    'external_tools': {'helm': 'Helm 3 or 4, discovered locally and run after approval of the executable SHA-256. Supplied separately.'},
+    'git_head': subprocess.check_output(['git', '-C', str(root), 'rev-parse', 'HEAD'], text=True).strip(),
+    'source_inputs_sha256': input_digest,
+    'source_inputs': inputs,
+    'nsh': nsh_provenance,
+    'third_party_notices': notice_bindings,
+    'runtime': f"NSH {nsh_version} native macOS with embedded QuickJS",
+}
+(contents / 'Resources/KITHSCOPE-BUILD-INPUTS.json').write_text(json.dumps(build_inputs, sort_keys=True, indent=2) + '\n')
+binary = macos / 'kithscope-app'
+shutil.copy2(source, binary)
+binary.chmod(0o755)
+# Preserve the exact symbol-bearing linker output before reducing distributed symbols.
+# The release profile already removes debug info: this archive is not a dSYM.
+symbols = output / 'symbols'
+symbols.mkdir(parents=True, exist_ok=True)
+source_hash = hashlib.sha256(source.read_bytes()).hexdigest()
+symbol_archive = symbols / f'kithscope-app-{source_hash}'
+if not symbol_archive.exists():
+    shutil.copy2(source, symbol_archive)
+# Keep unresolved/dynamically referenced symbols. Runtime text bytes were compared
+# in an earlier size experiment; do not enable executable compression or panic=abort.
+subprocess.run(['/usr/bin/strip', '-u', '-r', str(binary)], check=True)
+with (contents / 'Info.plist').open('wb') as out:
+    plistlib.dump({
+        'CFBundleDevelopmentRegion': 'en',
+        'CFBundleDisplayName': bundle_name,
+        'CFBundleExecutable': 'kithscope-app',
+        'CFBundleIconFile': 'Kithscope.icns',
+        'CFBundleIdentifier': bundle_identifier,
+        'CFBundleInfoDictionaryVersion': '6.0',
+        'CFBundleName': bundle_name,
+        'CFBundlePackageType': 'APPL',
+        'CFBundleShortVersionString': '0.1.0',
+        'CFBundleVersion': '1',
+        'LSMinimumSystemVersion': '14.0',
+        'NSHighResolutionCapable': True,
+        'NSPrincipalClass': 'NSApplication',
+    }, out)
+# Ad-hoc signing makes a consistent local artifact; no developer identity is used.
+subprocess.run(['/usr/bin/codesign', '--force', '--sign', '-', str(app)], check=True)
+subprocess.run(['/usr/bin/codesign', '--verify', '--strict', str(app)], check=True)
+archive = output / 'Kithscope.zip'
+archive.unlink(missing_ok=True)
+subprocess.run(['/usr/bin/ditto', '-c', '-k', '--sequesterRsrc', '--keepParent', str(app), str(archive)], check=True)
+files = [path for path in app.rglob('*') if path.is_file()]
+receipt = {
+    'app_path': str(app),
+    'bundle_identifier': bundle_identifier,
+    'bundle_name': bundle_name,
+    'settings_profile': build_env.get('KITHSCOPE_BUILD_PROFILE', 'workspace'),
+    'external_tools': build_inputs['external_tools'],
+    'executable_bytes': binary.stat().st_size,
+    'compressed_archive_path': str(archive),
+    'compressed_archive_bytes': archive.stat().st_size,
+    'compressed_archive_sha256': hashlib.sha256(archive.read_bytes()).hexdigest(),
+    'bundle_file_bytes': sum(path.stat().st_size for path in files),
+    'source_executable_sha256': source_hash,
+    'packaged_executable_sha256': hashlib.sha256(binary.read_bytes()).hexdigest(),
+    'symbol_archive': str(symbol_archive),
+    'strip_arguments': ['-u', '-r'],
+    'architecture': subprocess.check_output(['/usr/bin/lipo', '-archs', str(binary)], text=True).strip(),
+    'nsh_provenance': nsh_provenance,
+    'third_party_notices': notice_bindings,
+    'signing': 'ad-hoc local signature; not notarized or approved for public release',
+    'source_inputs_sha256': input_digest,
+    'bytecode_sha256': inputs['native/ui/Workspace.qbc'],
+    'bundle_files': {str(path.relative_to(app)): hashlib.sha256(path.read_bytes()).hexdigest() for path in sorted(files)},
+}
+(output / 'PACKAGE-MANIFEST.json').write_text(json.dumps(receipt, sort_keys=True, indent=2) + '\n')
+print(json.dumps(receipt, indent=2))

@@ -1,0 +1,356 @@
+{
+  "apiVersion": "v1",
+  "kind": "Namespace",
+  "metadata": {
+    "name": "kithscope-nonui-source",
+    "labels": {
+      "kithscope.test/owner": "8221c5d1-9a58-48c5-98ad-1c7771b5cbae",
+      "kithscope.test/lab": "non-ui-20261107",
+      "kithscope.test/source": "git-and-chart"
+    }
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "Namespace",
+  "metadata": {
+    "name": "kithscope-gitops",
+    "labels": {
+      "kithscope.test/owner": "8221c5d1-9a58-48c5-98ad-1c7771b5cbae",
+      "kithscope.test/lab": "non-ui-20261107",
+      "kithscope.test/source": "git-and-chart"
+    }
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "ConfigMap",
+  "metadata": {
+    "name": "kithscope-owned-source-git",
+    "labels": {
+      "kithscope.test/owner": "8221c5d1-9a58-48c5-98ad-1c7771b5cbae",
+      "kithscope.test/lab": "non-ui-20261107",
+      "kithscope.test/source": "git-and-chart"
+    },
+    "namespace": "kithscope-nonui-source"
+  },
+  "immutable": true,
+  "data": {
+    "repo-config": "[core]\nrepositoryformatversion = 0\nbare = true\n[http]\nuploadpack = true\nreceivepack = false\n",
+    "repo-head": "ref: refs/heads/main\n",
+    "repo-description": "Owned Kithscope non-UI fixture only\n"
+  },
+  "binaryData": {
+    "object-07-f64b9eb2ff903c52364671343e09210c16a49a": "eAErKUpNVTAxYjA0MDAzMVFIzs9Ly0zPTSzQq0zMzWGwVLr26Vokh4nx830HPP4FndtjpfMDAKafE8E=",
+    "object-2a-0cb592e94d550040f51c03661c9ff06b7920fa": "eAFtkD1PxDAMhpn7K6rMGC7lSltWZlZ25+NKdD07StJjQPffSdIKgcRo+/HjvFELq/bpON19NW0r0Lt3G6JjEi+tuEpxX7oGE+a6ELm64rLaMmayIrdulTk7MqX5ynRy8xv6bfViE/5dX1DZJf7oytE4YzAPycb0mKfFQkywOugO3bOUh6G66vHfLH+SDYUeu07q3kiYsB/hOOoephENSD0Mg1S9Vmj/V0Reg65hZpcAyYD+wJBKrD1Yfh/hpSLbbcAwM/jAfNqdFYgeN9FOZR/7WP+nuTXftE9i9g==",
+    "object-39-22d6f2d659083433e7bec048fe52cebc3a2cf8": "eAFtkLtuwzAMRTP7KwzNZRK5cW137dy1O/WIK8QWBUlOhiL/Xkk2ghToSPLwUFdiIlG/nobdT1XXDJ350j4Ysuy9ZlfOXnJXYcRUZyJVV5wWncfxRiy17oW5GKty84Ps2Yyf6NbVWUf8uz6h0FN46PLRMKJX+6hDPKRptliysBhojs0b58euuMrxZ5ZuVvtM903DZas4DNj2cOplC0OPCrjsuo6LVgrU/ysCLV6WMKOJgFaB/EYfc6wtWHqfxbkg621APxI4T3TenAUIDlfRRiUfuVD+p7pXv9A6Yw4=",
+    "object-46-abf5485b11c856f895dc3eb05e1c8a9fda124a": "eAErKUpNVTAzYjAxAAKFxKL0fIZOle+iWbqnBfet0ZhY7hEloubKfB4inZZTWsEwkcuSYfpp2TaO/YYX6j69N2fK+hoLABO/GHc=",
+    "object-56-97a5c401dccad6f5aa94a24424558a4825f89b": "eAGdjk0KwjAQRl3nFLMXYWz+GhDRvZeYJDO20BpJU/T4lh7Bb/F4mwdfKvM8Nug6d2iVGZiDM5ZlQ99HFC2BOoredJlzyiLWJySy6k2VXw1EB2fRx6wxe5SQXNI9WowJjRC5cNZbqI2itQ2lwn15Us3woAgX2v00UbxNJdE0lKVd4eyDQQwOEY64TaX9YuO/YiXjt62VoX2K+gGNy0g+",
+    "object-89-24f7156a2dcb11beac289177485a14264503cf": "eAErKUpNVTAxYjA0MDAzMVFIzs9Ly0zPTSzQq0zMzWHQ4tk66aVvKIPDVxnmNJn5H7IrFX4BAI4HEYY=",
+    "object-91-0a390097cb1d8608bf31d07ef2ef37026af55d": "eAErKUpNVTAxYjA0MDAzMVFIzs9Ly0zPTSzQq0zMzWG4skU8+VBxgKDnlkvhb7uOKP5/IjEZAKjFE8M=",
+    "object-a1-9999eb1eff76dad03f0d097cfa51921e337bac": "eAErKUpNVTAxYjA0MDAzMVFIzs9Ly0zPTSzQq0zMzWG4OVFob++zmyw3DQuO65mVHFqYJ8sEAK1NEq0=",
+    "object-d4-b41763c273501149b4d257ed8ac421ffe41893": "eAFtkD1PxDAMhpn7K6rMGC7lSltW5lvZnY+WiFwcJekdErr/TpJWCCRG248f542wJNqn43T31bQtQ2/edIiGHHtp2YWz+9JVmDDXhcjVBe2qy5icZrl1q8yHcao0X8nNZjmh31bPOuHfdYtC2/ijK0fjgkE9JB3TY54WiyMHq4Hu0D1zfhiqqx7/zdLV6VDoseu47BWHCfsRjqPsYRpRAZfDMHDRS4H6f0WkNcgaZjEJ0CmQ7xhSibUHy+9zeK7Idhtmu36CD0Tz7qxA9LiJdir7yMf6P82t+Qa4lmMM",
+    "object-d9-9112bd8de6d904d93170c72e3674c2a16e1d02": "eAFtkD1PxDAMhpn7K6rMGC7lSltWZlZ256MlulwcJekdErr/TpJWCCRG248f542wJNqn43T31bQtQ2/edYiGHHtp2YWz+9JVmDDXhcjVBe2qyzhdieXWrTIn41RpvpKbzfKGfls964R/1y0KbeOPrhyNCwb1kHRMj3laLI4crAa6Q/fM+WGornr8N0tXp0Ohx67jslccJuxHOI6yh2lEBVwOw8BFLwXq/xWR1iBrmMUkQKdAfmBIJdYeLL/P4bki222Y7foJPhDNu7MC0eMm2qnsIx/r/zS35hvUgWMk",
+    "object-ee-9645ef64588b0f3f9a2ab742dedcdff57c0aa5": "eAErKUpNVTAzYjAxAAKFxKL0fAb2b97zNv2fYBNk5lZoYsepyCO2ZBZEOi2ntIJh4cyZr+X+l926YM/LWfMrcJKccfUaADRbGYg=",
+    "object-f3-96507bd30d70f9c6c38050bc04faa6913ded34": "eAGdjdEKAiEQRXv2K+Y9grHUFCLqvZ8YdWwX3AR3Fvr8ZD+h+3Q5cM9NbVlmAX31B+nMYBzFYo23UevkrSs+2JwuHNHyABRKJn02pGiTqXV4rm/qGV4U4UZ7P1WKj9oS1amtch/qYBCDQ4Qjjqi0Xwr/NVZl/srWGdqH1Q+dmDnx"
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "ConfigMap",
+  "metadata": {
+    "name": "kithscope-owned-source-ref",
+    "labels": {
+      "kithscope.test/owner": "8221c5d1-9a58-48c5-98ad-1c7771b5cbae",
+      "kithscope.test/lab": "non-ui-20261107",
+      "kithscope.test/source": "git-and-chart"
+    },
+    "namespace": "kithscope-nonui-source"
+  },
+  "data": {
+    "main": "f396507bd30d70f9c6c38050bc04faa6913ded34\n"
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "ConfigMap",
+  "metadata": {
+    "name": "kithscope-owned-source-assets-v2",
+    "labels": {
+      "kithscope.test/owner": "8221c5d1-9a58-48c5-98ad-1c7771b5cbae",
+      "kithscope.test/lab": "non-ui-20261107",
+      "kithscope.test/source": "git-and-chart"
+    },
+    "namespace": "kithscope-nonui-source"
+  },
+  "immutable": true,
+  "data": {
+    "server.py": "#!/usr/bin/env python3\n\"\"\"Small read-only Git Smart HTTP + deterministic Helm fixture server.\n\nNo accounts, arbitrary CGI, receive-pack, filesystem writes or public bind config.\nThe fixture runs only in the freshly owned lab; this is not a general Git host.\n\"\"\"\nimport argparse\nfrom http.server import BaseHTTPRequestHandler, ThreadingHTTPServer\nimport os\nfrom pathlib import Path\nimport re\nimport selectors\nimport signal\nimport socket\nimport subprocess\nimport threading\nimport time\nfrom urllib.parse import parse_qs, urlsplit\n\nMAX_BODY = 1024 * 1024\nMAX_OUTPUT = 4 * 1024 * 1024\nMAX_STDERR = 65536\nCGI_TIMEOUT = 10\nHTTP_TIMEOUT = 20\nMAX_CONNECTIONS = 4\nCHART = 'kithscope-provider-fixture-0.1.0.tgz'\n\n\ndef require(condition):\n    if not condition:\n        raise RuntimeError('fixture request refused')\n\n\ndef exited(child):\n    require(child.returncode is None)\n    try:\n        return os.waitid(os.P_PID, child.pid, os.WEXITED | os.WNOHANG | os.WNOWAIT) is not None\n    except ChildProcessError:\n        raise RuntimeError('fixture child was reaped externally; group signal refused') from None\n\n\ndef zombies_only(child):\n    # macOS local tests may get EPERM for a zombie-only group. Runtime is Linux.\n    probe = subprocess.Popen(['/bin/ps', '-o', 'pid=,pgid=,stat=', '-g', str(child.pid)], stdin=subprocess.DEVNULL,\n                             stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)\n    try:\n        try:\n            output, _ = probe.communicate(timeout=1)\n        except subprocess.TimeoutExpired:\n            probe.kill()\n            try:\n                probe.communicate(timeout=1)\n            except subprocess.TimeoutExpired:\n                pass\n            return False\n        if probe.returncode or len(output) > 65536:\n            return False\n        rows = [line.split() for line in output.decode('ascii').splitlines()]\n        if any(len(row) != 3 or not row[0].isdigit() or not row[1].isdigit() for row in rows):\n            return False\n        members = [(int(pid), state) for pid, pgid, state in rows if int(pgid) == child.pid]\n        return any(pid == child.pid for pid, _ in members) and all(state.startswith('Z') for _, state in members)\n    finally:\n        probe.stdout.close()\n\n\ndef stop(child, *, terminate):\n    exited(child)  # WNOWAIT reserves the leader PID until the final group signal.\n    if terminate:\n        try:\n            os.killpg(child.pid, signal.SIGTERM)\n        except ProcessLookupError:\n            pass\n        deadline = time.monotonic() + 0.25\n        while not exited(child) and time.monotonic() < deadline:\n            time.sleep(0.02)\n    failure = False\n    try:\n        os.killpg(child.pid, signal.SIGKILL)\n    except ProcessLookupError:\n        pass\n    except PermissionError:\n        failure = not exited(child) or not zombies_only(child)\n    try:\n        child.wait(timeout=2)\n    except subprocess.TimeoutExpired:\n        raise RuntimeError('fixture child could not be reaped within deadline') from None\n    require(not failure)\n\n\ndef bounded_cgi(backend, environment, body, *, cwd=None):\n    require(len(body) <= MAX_BODY)\n    child = subprocess.Popen([str(backend)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,\n                             env=environment, cwd=cwd or environment['TMPDIR'], start_new_session=True)\n    selector = selectors.DefaultSelector()\n    output, diagnostics, written, cleanup_started = bytearray(), bytearray(), 0, False\n    try:\n        selector.register(child.stdout, selectors.EVENT_READ, 'stdout')\n        selector.register(child.stderr, selectors.EVENT_READ, 'stderr')\n        if body:\n            os.set_blocking(child.stdin.fileno(), False)\n            selector.register(child.stdin, selectors.EVENT_WRITE, 'stdin')\n        else:\n            child.stdin.close()\n        deadline = time.monotonic() + CGI_TIMEOUT\n        while selector.get_map():\n            require(time.monotonic() < deadline)\n            if not cleanup_started and exited(child):\n                cleanup_started = True\n                stop(child, terminate=False)\n            for event, _ in selector.select(timeout=min(0.05, max(0, deadline - time.monotonic()))):\n                if event.data == 'stdin':\n                    try:\n                        count = os.write(child.stdin.fileno(), body[written:written + 65536])\n                    except BrokenPipeError:\n                        count = 0\n                    written += count\n                    if not count or written == len(body):\n                        selector.unregister(child.stdin)\n                        child.stdin.close()\n                    continue\n                chunk = os.read(event.fileobj.fileno(), 65536)\n                if not chunk:\n                    selector.unregister(event.fileobj)\n                    continue\n                target = output if event.data == 'stdout' else diagnostics\n                target.extend(chunk)\n                require(len(target) <= (MAX_OUTPUT if event.data == 'stdout' else MAX_STDERR))\n        if not cleanup_started:\n            while not exited(child):\n                require(time.monotonic() < deadline)\n                time.sleep(0.02)\n            cleanup_started = True\n            stop(child, terminate=False)\n        require(child.returncode == 0)\n        return bytes(output)\n    except BaseException:\n        if not cleanup_started and child.returncode is None:\n            cleanup_started = True\n            stop(child, terminate=True)\n        raise\n    finally:\n        selector.close()\n        child.stdin.close()\n        child.stdout.close()\n        child.stderr.close()\n\n\nclass FixtureServer(ThreadingHTTPServer):\n    daemon_threads = True\n    request_queue_size = 8\n    def __init__(self, address, project_root, assets, backend, temporary):\n        self.project_root = Path(project_root)\n        self.assets = Path(assets)\n        self.backend = Path(backend)\n        self.temporary = Path(temporary)\n        self.slots = threading.BoundedSemaphore(MAX_CONNECTIONS)\n        super().__init__(address, Handler)\n\n    def process_request(self, request, address):\n        if not self.slots.acquire(blocking=False):\n            self.shutdown_request(request)\n            return\n        try:\n            super().process_request(request, address)\n        except BaseException:\n            self.slots.release()\n            raise\n\n    def process_request_thread(self, request, address):\n        try:\n            super().process_request_thread(request, address)\n        finally:\n            self.slots.release()\n\n\nclass Handler(BaseHTTPRequestHandler):\n    protocol_version = 'HTTP/1.1'\n    def setup(self):\n        super().setup()\n        self.connection.settimeout(5)\n        self.timer = threading.Timer(HTTP_TIMEOUT, self.expire)\n        self.timer.daemon = True\n        self.timer.start()\n\n    def expire(self):\n        try:\n            self.connection.shutdown(socket.SHUT_RDWR)\n        except OSError:\n            pass\n\n    def finish(self):\n        self.timer.cancel()\n        try:\n            super().finish()\n        except OSError:\n            pass\n\n    def log_message(self, *args):\n        pass  # Never log protocol bodies, arbitrary headers or credentials.\n\n    def respond(self, status, body, content_type='text/plain'):\n        self.close_connection = True\n        self.send_response(status)\n        self.send_header('Content-Type', content_type)\n        self.send_header('Content-Length', str(len(body)))\n        self.send_header('Cache-Control', 'no-store')\n        self.send_header('Connection', 'close')\n        self.end_headers()\n        self.wfile.write(body)\n\n    def do_GET(self):\n        self.dispatch('GET')\n\n    def do_POST(self):\n        self.dispatch('POST')\n\n    def dispatch(self, method):\n        try:\n            parsed = urlsplit(self.path)\n            require(not parsed.scheme and not parsed.netloc and '%' not in parsed.path and '..' not in parsed.path)\n            require(sum(len(key) + len(value) for key, value in self.headers.items()) <= 16384)\n            require(not self.headers.get('Authorization') and not self.headers.get('Transfer-Encoding'))\n            require(not self.headers.get('Content-Encoding') or self.headers['Content-Encoding'] == 'identity')\n            if method == 'GET' and parsed.path == '/healthz' and not parsed.query:\n                self.respond(200, b'ok\\n')\n                return\n            static = {'/charts/index.yaml': ('charts/index.yaml', 'application/yaml'), '/charts/' + CHART: ('charts/' + CHART, 'application/gzip')}\n            if method == 'GET' and parsed.path in static and not parsed.query:\n                relative, content_type = static[parsed.path]\n                path = self.server.assets / relative\n                require(path.is_file() and path.stat().st_size <= MAX_OUTPUT)\n                self.respond(200, path.read_bytes(), content_type)\n                return\n            query = parse_qs(parsed.query, strict_parsing=True)\n            allowed = (method == 'GET' and parsed.path == '/repo.git/info/refs' and query == {'service': ['git-upload-pack']}) or (method == 'POST' and parsed.path == '/repo.git/git-upload-pack' and not parsed.query)\n            require(allowed)\n            body = b''\n            if method == 'POST':\n                require(self.headers.get('Content-Type', '').split(';')[0] == 'application/x-git-upload-pack-request')\n                lengths = self.headers.get_all('Content-Length') or []\n                require(len(lengths) == 1 and re.fullmatch(r'[0-9]{1,7}', lengths[0]) and int(lengths[0]) <= MAX_BODY)\n                body = self.rfile.read(int(lengths[0]))\n                require(len(body) == int(lengths[0]))\n            else:\n                require(self.headers.get('Content-Length', '0') == '0')\n            protocol = self.headers.get('Git-Protocol')\n            require(protocol in (None, 'version=1', 'version=2'))\n            # A projected ConfigMap repository resolves through kubelet's\n            # generation directory. Bind both trust and CGI routing to one\n            # resolved generation, never to a client-selected directory.\n            project = self.server.project_root.resolve(strict=True)\n            repository = (project / 'repo.git').resolve(strict=True)\n            require(repository.is_relative_to(project) and repository.name == 'repo.git' and repository.is_dir())\n            environment = dict(PATH='/usr/bin:/bin', HOME=str(self.server.temporary), TMPDIR=str(self.server.temporary), LANG='C',\n                               GIT_CONFIG_NOSYSTEM='1', GIT_CONFIG_SYSTEM='/dev/null', GIT_CONFIG_GLOBAL='/dev/null',\n                               GIT_CONFIG_COUNT='2', GIT_CONFIG_KEY_0='safe.directory', GIT_CONFIG_VALUE_0=str(repository),\n                               # Git2.39 upload-pack re-enters literal '.',\n                               # comparing that spelling without normalization.\n                               # This exception exists only in this CGI process,\n                               # whose cwd is the exact owned repository above.\n                               GIT_CONFIG_KEY_1='safe.directory', GIT_CONFIG_VALUE_1='.',\n                               GIT_PROJECT_ROOT=str(repository.parent), GIT_HTTP_EXPORT_ALL='1', GATEWAY_INTERFACE='CGI/1.1',\n                               REQUEST_METHOD=method, PATH_INFO=parsed.path, QUERY_STRING=parsed.query, SERVER_PROTOCOL='HTTP/1.1',\n                               SERVER_NAME='kithscope-owned-source', SERVER_PORT=str(self.server.server_address[1]), REMOTE_ADDR=self.client_address[0],\n                               CONTENT_TYPE=self.headers.get('Content-Type', ''), CONTENT_LENGTH=str(len(body)))\n            if protocol:\n                environment['HTTP_GIT_PROTOCOL'] = protocol\n            output = bounded_cgi(self.server.backend, environment, body, cwd=repository)\n            marker = b'\\r\\n\\r\\n' if b'\\r\\n\\r\\n' in output else b'\\n\\n'\n            headers, separator, payload = output.partition(marker)\n            require(separator and len(headers) <= 8192)\n            status, content_type = 200, None\n            for line in headers.decode('ascii').splitlines():\n                name, _, value = line.partition(':')\n                if name.lower() == 'status':\n                    status = int(value.strip().split()[0])\n                if name.lower() == 'content-type':\n                    content_type = value.strip()\n            require(status in (200, 400, 401, 403, 404, 405, 500) and content_type is not None)\n            self.respond(status, payload, content_type)\n        except (RuntimeError, OSError, ValueError, UnicodeError, subprocess.TimeoutExpired):\n            try:\n                self.respond(400, b'fixture request refused\\n')\n            except OSError:\n                pass\n\n\ndef main():\n    parser = argparse.ArgumentParser(description=__doc__)\n    parser.add_argument('--project-root', default='/fixtures', type=Path)\n    parser.add_argument('--assets', default='/assets', type=Path)\n    parser.add_argument('--temporary', default='/tmp', type=Path)\n    parser.add_argument('--port', default=8080, type=int)\n    args = parser.parse_args()\n    git_environment = dict(PATH='/usr/bin:/bin', HOME=str(args.temporary), GIT_CONFIG_NOSYSTEM='1', GIT_CONFIG_GLOBAL='/dev/null', GIT_CONFIG_SYSTEM='/dev/null')\n    backend_root = subprocess.run(['/usr/bin/git', '--exec-path'], env=git_environment, check=True, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=5).stdout.decode().strip()\n    backend = Path(backend_root) / 'git-http-backend'\n    require(backend.is_file() and backend.is_absolute() and args.temporary.is_dir())\n    with FixtureServer(('0.0.0.0', args.port), args.project_root, args.assets, backend, args.temporary) as server:\n        print('owned Git/chart fixture ready', flush=True)\n        server.serve_forever(poll_interval=0.2)\n\n\nif __name__ == '__main__':\n    main()\n",
+    "index.yaml": "apiVersion: v1\ngenerated: \"2026-11-07T00:00:00Z\"\nentries:\n  kithscope-provider-fixture:\n    - apiVersion: v2\n      name: kithscope-provider-fixture\n      version: 0.1.0\n      type: application\n      created: \"2026-11-07T00:00:00Z\"\n      digest: e82bbe3f0d9a11e9da6f2e05d55741e4c0bbc7fe4881a7ad3e861ea2a665ecc1\n      urls:\n        - kithscope-provider-fixture-0.1.0.tgz\n"
+  },
+  "binaryData": {
+    "chart.tgz": "H4sIAAAAAAAC/+3WQU+kMBQHcM58isZ7mRaZYeTqaQ/uJiZ6fwNvtLGU2hZWo353C84YHXdjosbV7PtdIOXRaaD/x4A/A9dw67pBNej4Wl2F3uHs8BxcyK6h1cm7iWhRFNMx2j0KWeaP59O4LIqiTJhIPkHvA7j488n/Caw6RedVZyo25KmBFisGf94U6bCtFJnMRBqu7VhsrVY1hHghbdDXTtkwFf0yyLrfBhtmOsNPfjANK3bYmbU6OwKbJuQrvP+/5D9gazUE9LN6emMt2Dd3g9fyX4jFTv7Lfcr/P8i/TC+UaaonIW0xQAMBqpSxZ71hrfsrfo66HbdOt95c9hbqWHNzw7Jj1Ages5/bYXZ3F6tiD0Dtx+nYZqosbrIwGxuFq9jeMs9lPW8kP4D5khfLes4PltBwWZdlKVfzegW49+LuOGs1dZle8VzkCylFmW7XPYDuN4s6HU99No2wW3bZd2FaF+V/N//Dw5P6kD8Ar+VfyP3d7/+ipPx/ik04OoP0QSaEEEIIIYQQQgghhBBCCCGEkO/sHrNXcaoAKAAA"
+  }
+}
+---
+{
+  "apiVersion": "apps/v1",
+  "kind": "Deployment",
+  "metadata": {
+    "name": "kithscope-owned-source",
+    "labels": {
+      "kithscope.test/owner": "8221c5d1-9a58-48c5-98ad-1c7771b5cbae",
+      "kithscope.test/lab": "non-ui-20261107",
+      "kithscope.test/source": "git-and-chart"
+    },
+    "namespace": "kithscope-nonui-source"
+  },
+  "spec": {
+    "replicas": 1,
+    "selector": {
+      "matchLabels": {
+        "app": "kithscope-owned-source"
+      }
+    },
+    "template": {
+      "metadata": {
+        "labels": {
+          "kithscope.test/owner": "8221c5d1-9a58-48c5-98ad-1c7771b5cbae",
+          "kithscope.test/lab": "non-ui-20261107",
+          "kithscope.test/source": "git-and-chart",
+          "app": "kithscope-owned-source"
+        }
+      },
+      "spec": {
+        "automountServiceAccountToken": false,
+        "securityContext": {
+          "runAsNonRoot": true,
+          "runAsUser": 65534,
+          "runAsGroup": 65534,
+          "fsGroup": 65534,
+          "seccompProfile": {
+            "type": "RuntimeDefault"
+          }
+        },
+        "containers": [
+          {
+            "name": "source",
+            "image": "docker.io/library/rust@sha256:e566673f94ee3013baae79d08125b5ca1e66e9be2db8d4e07f2e4f81b5b99807",
+            "imagePullPolicy": "IfNotPresent",
+            "command": [
+              "/usr/bin/python3",
+              "/assets/server.py"
+            ],
+            "args": [
+              "--project-root=/fixtures",
+              "--assets=/assets",
+              "--temporary=/tmp",
+              "--port=8080"
+            ],
+            "ports": [
+              {
+                "name": "http",
+                "containerPort": 8080
+              }
+            ],
+            "resources": {
+              "requests": {
+                "cpu": "100m",
+                "memory": "128Mi",
+                "ephemeral-storage": "16Mi"
+              },
+              "limits": {
+                "cpu": "500m",
+                "memory": "256Mi",
+                "ephemeral-storage": "128Mi"
+              }
+            },
+            "securityContext": {
+              "allowPrivilegeEscalation": false,
+              "readOnlyRootFilesystem": true,
+              "capabilities": {
+                "drop": [
+                  "ALL"
+                ]
+              }
+            },
+            "volumeMounts": [
+              {
+                "name": "repository",
+                "mountPath": "/fixtures",
+                "readOnly": true
+              },
+              {
+                "name": "assets",
+                "mountPath": "/assets",
+                "readOnly": true
+              },
+              {
+                "name": "tmp",
+                "mountPath": "/tmp"
+              }
+            ],
+            "readinessProbe": {
+              "httpGet": {
+                "path": "/healthz",
+                "port": "http"
+              }
+            },
+            "livenessProbe": {
+              "httpGet": {
+                "path": "/healthz",
+                "port": "http"
+              }
+            }
+          }
+        ],
+        "volumes": [
+          {
+            "name": "repository",
+            "projected": {
+              "defaultMode": 292,
+              "sources": [
+                {
+                  "configMap": {
+                    "name": "kithscope-owned-source-git",
+                    "items": [
+                      {
+                        "key": "repo-config",
+                        "path": "repo.git/config"
+                      },
+                      {
+                        "key": "repo-head",
+                        "path": "repo.git/HEAD"
+                      },
+                      {
+                        "key": "repo-description",
+                        "path": "repo.git/description"
+                      },
+                      {
+                        "key": "object-07-f64b9eb2ff903c52364671343e09210c16a49a",
+                        "path": "repo.git/objects/07/f64b9eb2ff903c52364671343e09210c16a49a"
+                      },
+                      {
+                        "key": "object-2a-0cb592e94d550040f51c03661c9ff06b7920fa",
+                        "path": "repo.git/objects/2a/0cb592e94d550040f51c03661c9ff06b7920fa"
+                      },
+                      {
+                        "key": "object-39-22d6f2d659083433e7bec048fe52cebc3a2cf8",
+                        "path": "repo.git/objects/39/22d6f2d659083433e7bec048fe52cebc3a2cf8"
+                      },
+                      {
+                        "key": "object-46-abf5485b11c856f895dc3eb05e1c8a9fda124a",
+                        "path": "repo.git/objects/46/abf5485b11c856f895dc3eb05e1c8a9fda124a"
+                      },
+                      {
+                        "key": "object-56-97a5c401dccad6f5aa94a24424558a4825f89b",
+                        "path": "repo.git/objects/56/97a5c401dccad6f5aa94a24424558a4825f89b"
+                      },
+                      {
+                        "key": "object-89-24f7156a2dcb11beac289177485a14264503cf",
+                        "path": "repo.git/objects/89/24f7156a2dcb11beac289177485a14264503cf"
+                      },
+                      {
+                        "key": "object-91-0a390097cb1d8608bf31d07ef2ef37026af55d",
+                        "path": "repo.git/objects/91/0a390097cb1d8608bf31d07ef2ef37026af55d"
+                      },
+                      {
+                        "key": "object-a1-9999eb1eff76dad03f0d097cfa51921e337bac",
+                        "path": "repo.git/objects/a1/9999eb1eff76dad03f0d097cfa51921e337bac"
+                      },
+                      {
+                        "key": "object-d4-b41763c273501149b4d257ed8ac421ffe41893",
+                        "path": "repo.git/objects/d4/b41763c273501149b4d257ed8ac421ffe41893"
+                      },
+                      {
+                        "key": "object-d9-9112bd8de6d904d93170c72e3674c2a16e1d02",
+                        "path": "repo.git/objects/d9/9112bd8de6d904d93170c72e3674c2a16e1d02"
+                      },
+                      {
+                        "key": "object-ee-9645ef64588b0f3f9a2ab742dedcdff57c0aa5",
+                        "path": "repo.git/objects/ee/9645ef64588b0f3f9a2ab742dedcdff57c0aa5"
+                      },
+                      {
+                        "key": "object-f3-96507bd30d70f9c6c38050bc04faa6913ded34",
+                        "path": "repo.git/objects/f3/96507bd30d70f9c6c38050bc04faa6913ded34"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "configMap": {
+                    "name": "kithscope-owned-source-ref",
+                    "items": [
+                      {
+                        "key": "main",
+                        "path": "repo.git/refs/heads/main"
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "name": "assets",
+            "configMap": {
+              "name": "kithscope-owned-source-assets-v2",
+              "defaultMode": 292,
+              "items": [
+                {
+                  "key": "server.py",
+                  "path": "server.py"
+                },
+                {
+                  "key": "index.yaml",
+                  "path": "charts/index.yaml"
+                },
+                {
+                  "key": "chart.tgz",
+                  "path": "charts/kithscope-provider-fixture-0.1.0.tgz"
+                }
+              ]
+            }
+          },
+          {
+            "name": "tmp",
+            "emptyDir": {
+              "sizeLimit": "64Mi"
+            }
+          }
+        ]
+      }
+    }
+  }
+}
+---
+{
+  "apiVersion": "v1",
+  "kind": "Service",
+  "metadata": {
+    "name": "kithscope-owned-source",
+    "labels": {
+      "kithscope.test/owner": "8221c5d1-9a58-48c5-98ad-1c7771b5cbae",
+      "kithscope.test/lab": "non-ui-20261107",
+      "kithscope.test/source": "git-and-chart"
+    },
+    "namespace": "kithscope-nonui-source"
+  },
+  "spec": {
+    "type": "ClusterIP",
+    "selector": {
+      "app": "kithscope-owned-source"
+    },
+    "ports": [
+      {
+        "name": "http",
+        "port": 8080,
+        "targetPort": "http"
+      }
+    ]
+  }
+}

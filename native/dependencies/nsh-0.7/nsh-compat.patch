@@ -1,0 +1,1782 @@
+diff --git a/crates/nsh-base/src/data_table/view.rs b/crates/nsh-base/src/data_table/view.rs
+index 803c412b8..c661b6266 100644
+--- a/crates/nsh-base/src/data_table/view.rs
++++ b/crates/nsh-base/src/data_table/view.rs
+@@ -357,6 +357,14 @@ fn hit_layer(dt: Dt, lead: Lead) -> impl IntoElement {
+                                 .w(move || Length::from(px(content_width(&width_dt))))
+                                 .min_h(relative(1.0))
+                                 .h(move || Length::from(px(strip_dt.geo().y.extent() as f32)))
++                                // The table's one Tab stop: named from the table
++                                // (its rows), never the table's own name again.
++                                .optional_label(move || {
++                                    props
++                                        .accessibility_label
++                                        .get()
++                                        .map(|l| SharedString::from(format!("{l} rows")))
++                                })
+                                 .on(EventKind::Press, move |p: &EventPayload| {
+                                     if let EventPayload::Press(e) = p {
+                                         press.press_with(e);
+@@ -1187,8 +1195,7 @@ fn cell(
+     );
+     if custom {
+         let render_dt = dt.clone();
+-        el.child(dynamic(move || {
+-            let render = props.render_cell.get()?;
++        let read_value = move || {
+             let (row, def) = (row.get()?, def.get()?);
+             let value = {
+                 render_dt.data_rev.get();
+@@ -1202,10 +1209,22 @@ fn cell(
+                         || st.selection == Selection::Cell(row, def),
+                 }
+             };
+-            let value = DataTableCell {
++            Some(DataTableCell {
+                 text: render_dt.cell_text(row, def),
+                 ..value
+-            };
++            })
++        };
++        let cell_value = computed(read_value.clone());
++        el.child(dynamic(move || {
++            let render = props.render_cell.get()?;
++            if let Some(rendered) = render.render_reactive(cell_value) {
++                return Some(rendered.flex_1().min_w(px(0.0)));
++            }
++            // Preserve every original dependency for legacy callbacks,
++            // including the full data prop read inside cell_text. Such
++            // callbacks can read other app metadata untracked.
++            let value = read_value()?;
++            let (row, def) = (value.row, value.column);
+             Some(
+                 render
+                     .render(format!("cell:{row}:{def}"), value)
+@@ -1721,6 +1740,7 @@ fn sort_button(
+ ) -> impl IntoElement {
+     let props = dt.props;
+     let id = format!("sort:{}", dt.st.borrow().defs[def].key);
++    let title_dt = dt.clone();
+     part(
+         view()
+             .relative()
+@@ -1730,6 +1750,9 @@ fn sort_button(
+             .items_center()
+             .justify_center()
+             .role(AccessibilityRole::Button)
++            // Named by its column's title (the app's), so a screen reader
++            // can tell the columns' sort buttons apart.
++            .label(move || title_dt.title(def))
+             .test_id(&id)
+             .focusable(false)
+             .on_press(move || dt.sort_next(def))
+diff --git a/crates/nsh-base/src/editor/buffer.rs b/crates/nsh-base/src/editor/buffer.rs
+index d451f3309..68ca0f216 100644
+--- a/crates/nsh-base/src/editor/buffer.rs
++++ b/crates/nsh-base/src/editor/buffer.rs
+@@ -432,6 +432,12 @@ impl Buffer {
+         )
+     }
+
++    pub(super) fn discard_history(&mut self) {
++        self.undo.clear();
++        self.redo.clear();
++        self.open = false;
++    }
++
+     /// A new document: the text, no history.
+     #[cfg(test)]
+     pub(crate) fn reset(&mut self, text: &str) {
+diff --git a/crates/nsh-base/src/editor/controller.rs b/crates/nsh-base/src/editor/controller.rs
+index b9772ea3f..cff120791 100644
+--- a/crates/nsh-base/src/editor/controller.rs
++++ b/crates/nsh-base/src/editor/controller.rs
+@@ -103,6 +103,8 @@ pub(crate) struct Ed {
+     pub(crate) viewport: Signal<Size<Points>>,
+     /// The width the text area shows (wrapping and horizontal scrolling).
+     pub(crate) text_width: Signal<Points>,
++    /// Wrap branch that supplied the last measured hit-layer width.
++    pub(crate) measured_wrap: Signal<Option<bool>>,
+     /// Where the rows' box is in the vertical scroll view's content.
+     pub(crate) rows_top: Signal<Points>,
+     /// The editor has the keyboard focus.
+@@ -184,6 +186,7 @@ impl Ed {
+             scroll_x: signal(px(0.0)),
+             viewport: signal(Size::default()),
+             text_width: signal(px(0.0)),
++            measured_wrap: signal(None),
+             rows_top: signal(px(0.0)),
+             focused: signal(false),
+             blink: signal(true),
+@@ -224,6 +227,10 @@ impl Ed {
+     fn follow_props(&self) {
+         let ed = self.clone();
+         effect(move || {
++            if ed.props.transient_value.get() && ed.props.read_only.get() {
++                ed.sel_rev.get();
++                if ed.selection_in_progress() { return; }
++            }
+             let value = ed.props.value.get();
+             if let Some(value) = value {
+                 ed.take_value(&value);
+@@ -393,6 +400,7 @@ impl Ed {
+             }
+             let before = st.selections.clone();
+             let changes = st.buffer.set_text(value, &before, &before);
++            if self.props.transient_value.get_untracked() && self.props.read_only.get_untracked() { st.buffer.discard_history(); }
+             st.changed(&changes);
+             st.reported = Some((st.buffer.version(), value.to_owned().into()));
+             changes
+@@ -1153,6 +1161,7 @@ impl Ed {
+             // What the drag selected is a step `undoSelection` goes back from.
+             let st = self.st.borrow();
+             self.sel_history.borrow_mut().record(&st.selections);
++            if self.props.transient_value.get_untracked() { self.bump_selection(); }
+         }
+     }
+
+@@ -1276,6 +1285,10 @@ impl Ed {
+         self.after(Outcome::Moved);
+     }
+
++    pub(crate) fn selection_in_progress(&self) -> bool {
++        self.drag.get().is_some() || self.st.borrow().selections.all().iter().any(|s| s.anchor != s.head)
++    }
++
+     pub(crate) fn can_undo(&self) -> bool {
+         self.st.borrow().buffer.can_undo()
+     }
+diff --git a/crates/nsh-base/src/editor/display.rs b/crates/nsh-base/src/editor/display.rs
+index 73dd4ed6b..d8cfa2154 100644
+--- a/crates/nsh-base/src/editor/display.rs
++++ b/crates/nsh-base/src/editor/display.rs
+@@ -49,6 +49,8 @@ const EAGER_ROWS: usize = 20_000;
+
+ /// The text laid out in display rows.
+ pub(crate) struct DisplayMap {
++    pub(super) paragraphs: super::EditorParagraphLayout,
++    pub(super) note_rows: std::collections::BTreeMap<usize, usize>,
+     metrics: Metrics,
+     wrap_width: Option<Points>,
+     folds: Vec<FoldRange>,
+@@ -81,6 +83,8 @@ impl DisplayMap {
+     /// tab advances to the next stop, every `tab_size` spaces.
+     pub(crate) fn new(measure: Rc<dyn Fn(&str) -> Points>, tab_size: u32) -> DisplayMap {
+         DisplayMap {
++            paragraphs: Default::default(),
++            note_rows: Default::default(),
+             metrics: Metrics::new(measure, tab_size),
+             wrap_width: None,
+             folds: Vec::new(),
+@@ -163,6 +167,7 @@ impl DisplayMap {
+         layout_lines(
+             &self.metrics,
+             self.wrap_width,
++            &self.paragraphs.prefixes,
+             rope,
+             0..line_count,
+             0,
+@@ -171,6 +176,26 @@ impl DisplayMap {
+             &mut laid,
+             &mut self.scratch,
+         );
++        self.note_rows.clear();
++        if !self.paragraphs.notes.is_empty() {
++            // Insert in reverse order so line coordinates stay valid and
++            // multiple notes at one location retain their order.
++            let mut notes: Vec<_> = self.paragraphs.notes.iter().enumerate()
++                .filter(|(_, n)| n.before_line <= line_count).collect();
++            notes.sort_by_key(|(_, n)| n.before_line);
++            let mut places = Vec::with_capacity(notes.len());
++            for (order, (index, note)) in notes.iter().enumerate() {
++                let row = laid.line_rows.get(note.before_line).copied().unwrap_or(laid.rows.len());
++                self.note_rows.insert(row + order, *index);
++                places.push((row, note.before_line));
++            }
++            for (row, line) in places.into_iter().rev() {
++                let offset = laid.rows.get(row).map_or(buffer.len(), |r| r.range.start);
++                laid.rows.insert(row, Row { line: line.min(line_count - 1), range: offset..offset, first:false, indent:Points::ZERO });
++                laid.widths.insert(row, 0.);
++                for start in laid.line_rows.iter_mut().skip(line) { *start += 1; }
++            }
++        }
+         self.rows = laid.rows;
+         *self.widths.get_mut() = laid.widths;
+         self.line_rows = laid.line_rows;
+@@ -192,7 +217,7 @@ impl DisplayMap {
+         } = span;
+         // A span that does not fit the rows laid out (a change the map
+         // missed, or a setting changed) lays everything out again.
+-        if self.dirty
++        if self.dirty || !self.paragraphs.notes.is_empty() || !self.paragraphs.prefixes.is_empty()
+             || first + old_count > old_lines
+             || old_lines + new_count != buffer.line_count() + old_count
+         {
+@@ -239,6 +264,7 @@ impl DisplayMap {
+         layout_lines(
+             &self.metrics,
+             self.wrap_width,
++            &self.paragraphs.prefixes,
+             rope,
+             a..new_b,
+             buffer.line_start(a),
+@@ -269,6 +295,11 @@ impl DisplayMap {
+         self.rope = rope.clone();
+     }
+
++    pub(super) fn wrapped(&self) -> bool { self.wrap_width.is_some() }
++
++    pub(super) fn note(&self, row: usize) -> Option<&super::EditorLineNote> {
++        self.note_rows.get(&row).and_then(|&i| self.paragraphs.notes.get(i))
++    }
+     /// How many display rows there are (at least 1).
+     pub(crate) fn row_count(&self) -> usize {
+         self.rows.len()
+@@ -364,7 +395,8 @@ impl DisplayMap {
+             .partition_point(|row| row.line == line)
+             .max(1);
+         let at = self.rows[first..first + count].partition_point(|row| row.range.start <= offset);
+-        let row = first + at.saturating_sub(1);
++        let mut row = first + at.saturating_sub(1);
++        while row > first && self.note_rows.contains_key(&row) { row -= 1; }
+         (row, self.x_in_row(rope, row, offset))
+     }
+
+@@ -629,6 +661,7 @@ struct Laid {
+ fn layout_lines(
+     metrics: &Metrics,
+     wrap: Option<Points>,
++    prefixes: &std::collections::BTreeMap<usize, usize>,
+     rope: &Rope,
+     lines: Range<usize>,
+     start: usize,
+@@ -685,7 +718,7 @@ fn layout_lines(
+                 for chunk in rope.byte_slice(range.clone()).chunks() {
+                     scratch.push_str(chunk);
+                 }
+-                wrap_line(metrics, width, line, range.start, scratch, out);
++                wrap_line(metrics, width, line, range.start, scratch, prefixes.get(&line).copied(), out);
+             }
+         }
+         line += 1;
+@@ -761,12 +794,15 @@ fn wrap_line(
+     line: usize,
+     start: usize,
+     text: &str,
++    prefix: Option<usize>,
+     out: &mut Laid,
+ ) {
+     let width = width.0.max(1.0);
+     let lead = text.len() - text.trim_start_matches([' ', '\t']).len();
+     let lead_width = metrics.run_width(&text[..lead]);
+-    let indent = if lead_width > width / 2.0 {
++    let indent = if let Some(prefix) = prefix.and_then(|end|text.get(..end)) {
++        metrics.run_width(prefix).min(width / 2.0)
++    } else if lead_width > width / 2.0 {
+         0.0
+     } else {
+         lead_width
+diff --git a/crates/nsh-base/src/editor/mod.rs b/crates/nsh-base/src/editor/mod.rs
+index dbc832054..6bd6fbd29 100644
+--- a/crates/nsh-base/src/editor/mod.rs
++++ b/crates/nsh-base/src/editor/mod.rs
+@@ -87,6 +87,9 @@ pub struct EditorProps {
+     /// The text can be selected and copied but not changed.
+     #[prop(default)]
+     pub read_only: Prop<bool>,
++    /// Discard undo history on read-only controlled document replacements.
++    #[prop(default)]
++    pub transient_value: Prop<bool>,
+     /// The editor takes the focus when it appears.
+     #[prop(default)]
+     pub auto_focus: Prop<bool>,
+@@ -506,7 +509,90 @@ pub struct EditorApi {
+     ed: Ed,
+ }
+
++/// A display-only annotation before a logical line (line count means after the text).
++/// Neither its label nor its row break enters the document or clipboard.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub struct EditorLineNote {
++    /// Logical line before which the note is drawn.
++    pub before_line: usize,
++    /// Leading label, independently styled.
++    pub label: String,
++    /// Muted annotation after the label.
++    pub detail: String,
++    /// Text styling for the leading label.
++    pub label_class: String,
++}
++
++/// Paragraph prefixes are UTF-8 byte lengths, indexed by logical line.
++#[derive(Clone, Debug, Default, PartialEq, Eq)]
++pub struct EditorParagraphLayout {
++    /// Prefix byte lengths by line.
++    pub prefixes: std::collections::BTreeMap<usize, usize>,
++    /// Ordered annotations to display outside the document.
++    pub notes: Vec<EditorLineNote>,
++}
++
+ impl EditorApi {
++    /// Updates a read-only document's hanging indents and out-of-text rows.
++    pub fn set_paragraph_layout(&self, layout: EditorParagraphLayout) {
++        if !self.ed.props.read_only.get_untracked() { return; }
++        let mut st = self.ed.st.borrow_mut();
++        if st.display.paragraphs == layout { return; }
++        st.display.paragraphs = layout;
++        let state = &mut *st;
++        state.display.rebuild(&state.buffer);
++        drop(st);
++        self.ed.bump_text();
++    }
++
++    /// The vertical scroll view, for commit-coherent scroll observation.
++    pub fn vertical_scroll_node(&self) -> Option<nsh_core::NodeId> { self.ed.vscroll.node() }
++
++    /// True after the platform has measured the rows for this wrap mode.
++    /// Tracks layout so a pending scroll can wait for the scrollable content to grow.
++    pub fn layout_ready(&self, wrap: bool) -> bool {
++        self.ed.text_rev.get();
++        let content = self.ed.content_height.get();
++        let viewport = self.ed.viewport.get();
++        let st = self.ed.st.borrow();
++        let wanted = st.line_height() * st.display.row_count() as f32;
++        viewport.height.0 > 0. && viewport.width.0 > 0. && self.ed.measured_wrap.get() == Some(wrap) && st.display.wrapped() == wrap
++            && content.0 + 1. >= wanted.0
++    }
++
++    /// Note indices and their top edges in the viewport. Tracks layout and scrolling.
++    pub fn visible_note_positions(&self) -> Vec<(usize, Points)> {
++        self.ed.text_rev.get();
++        let y = self.ed.rows_top.get() - self.ed.scroll_y.get();
++        let st = self.ed.st.borrow();
++        st.display.note_rows.iter().map(|(&row,&index)| (index, y + st.line_height() * row as f32)).collect()
++    }
++
++    /// A caret's Y in the complete document, including leading annotation rows.
++    pub fn document_y(&self, pos: EditorPosition) -> Points {
++        let st = self.ed.st.borrow();
++        st.caret_point(st.offset_of(pos)).y
++    }
++
++    /// Whether a transient read-only page is pinned by a drag or selection.
++    pub fn selection_in_progress(&self) -> bool { self.ed.selection_in_progress() }
++
++    /// Release a prior document on an explicit source or page reset.
++    pub fn reset_reading_selection(&self) {
++        self.ed.release();
++        self.ed.set_selections(&[EditorSelection::caret(EditorPosition::new(0, 0))]);
++    }
++
++    /// Reveal the tail using the platform scroll view's current content height.
++    pub fn follow_end(&self) { self.ed.vscroll.scroll_to_end(false); }
++
++    /// Last valid offset of the vertical viewport, including trailing notes.
++    pub fn bottom_offset(&self) -> Points {
++        let st = self.ed.st.borrow();
++        (st.line_height() * st.display.row_count() as f32 + self.ed.rows_top.get_untracked()
++            - self.ed.viewport.get_untracked().height).max(px(0.))
++    }
++
+     /// Whether the text has line `line`: a ref's command runs at the
+     /// commit and cannot throw, so one given a line past the text does
+     /// nothing and is logged.
+diff --git a/crates/nsh-base/src/editor/view.rs b/crates/nsh-base/src/editor/view.rs
+index 87270b2d9..471a91a84 100644
+--- a/crates/nsh-base/src/editor/view.rs
++++ b/crates/nsh-base/src/editor/view.rs
+@@ -865,6 +865,7 @@ fn rows_box(ed: Ed, lh: impl Fn() -> Points + Clone + 'static, layer: Layer) ->
+     let end = ed.clone();
+     let menu = ed.clone();
+     let layout = ed.clone();
++    let wrapped_branch = props.soft_wrap.get_untracked();
+     let (hover, hover_end) = (ed.clone(), ed.clone());
+     let el = view().relative().h(move || Length::from(height()));
+     let el = match layer {
+@@ -881,6 +882,8 @@ fn rows_box(ed: Ed, lh: impl Fn() -> Points + Clone + 'static, layer: Layer) ->
+                 |s| s.cursor(Cursor::Pointer),
+             )
+             .on_layout(move |b: &Bounds<Points>| {
++                if wrapped_branch != props.soft_wrap.get_untracked() { return; }
++                layout.measured_wrap.set(Some(wrapped_branch));
+                 layout.rows_top.set(b.origin.y);
+                 layout.rows_left.set(b.origin.x);
+                 if props.soft_wrap.get_untracked() {
+@@ -1205,6 +1208,17 @@ fn row_view(
+                 Style::from_decls(styles.iter().flat_map(|s| s.decls().iter().cloned()))
+             }
+         });
++    let note_ed = ed.clone();
++    let line = line.child(dynamic(move || {
++        note_ed.text_rev.get();
++        let note = note_ed.st.borrow().display.note(row()).cloned()?;
++        let name = format!("{} {}",note.label,note.detail);
++        Some(view().flex_row().items_center().gap_1().w_full().h_full()
++            .role(AccessibilityRole::Header).label(name)
++            .child(text(note.label).app_class(note.label_class))
++            .child(text(note.detail).text_color(move || theme().muted_foreground))
++            .child(view().flex_1().h(px(1.)).bg(move || theme().muted_foreground.opacity(0.35))))
++    }));
+     let span_ed = ed.clone();
+     line.child(
+         text("")
+diff --git a/crates/nsh-base/src/resizable/resize_handle.rs b/crates/nsh-base/src/resizable/resize_handle.rs
+index cae74b115..95f55fae8 100644
+--- a/crates/nsh-base/src/resizable/resize_handle.rs
++++ b/crates/nsh-base/src/resizable/resize_handle.rs
+@@ -147,6 +147,9 @@ pub(crate) fn band(
+     let band = view()
+         .group()
+         .role(AccessibilityRole::Adjustable)
++        // A handle kept to the pointer is no control for assistive
++        // technologies either: it has no keys and no name to give.
++        .accessibility_elements_hidden(use_context::<PointerOnly>().is_some())
+         .map(|v| match axis {
+             Axis::Horizontal => v.flex_row().w(extent).cursor(Cursor::ColResize),
+             Axis::Vertical => v.flex_col().h(extent).cursor(Cursor::RowResize),
+diff --git a/crates/nsh-base/src/term/mod.rs b/crates/nsh-base/src/term/mod.rs
+index 3bf70c3b4..e9185b000 100644
+--- a/crates/nsh-base/src/term/mod.rs
++++ b/crates/nsh-base/src/term/mod.rs
+@@ -45,6 +45,16 @@ use crate::{input, theme};
+ /// The props of [`Terminal`].
+ #[derive(Clone, Copy, PartialEq, Props)]
+ pub struct TerminalProps {
++    /// Takes input while this terminal is the active, running surface. Turning
++    /// this off releases focus and keys; output stays selectable and readable.
++    #[prop(default = true)]
++    pub active: Prop<bool>,
++    /// Maximum measured columns (default the terminal protocol's u16 maximum).
++    #[prop(default = 65535)]
++    pub max_cols: Prop<u32>,
++    /// Maximum measured rows (default the terminal protocol's u16 maximum).
++    #[prop(default = 65535)]
++    pub max_rows: Prop<u32>,
+     /// How many lines scrolled off the top are kept (default 1000).
+     #[prop(default = 1000)]
+     pub scrollback: Prop<u32>,
+@@ -83,6 +93,9 @@ pub enum TerminalEvent {
+     TitleChange(SharedString),
+     /// The program rang the bell.
+     Bell,
++    /// Native input ownership changed, independently of visibility.
++    #[args(focused)]
++    FocusChange(bool),
+ }
+ 
+ /// The methods of a [`Terminal`]'s ref.
+@@ -122,7 +135,15 @@ impl TerminalApi {
+ 
+     /// Takes the keyboard focus (showing the software keyboard).
+     pub fn focus(&self) {
+-        self.term.sink.focus();
++        if self.term.active.get_untracked() {
++            self.term.sink.focus();
++        }
++    }
++
++    /// Releases the keyboard without clearing the terminal's output.
++    pub fn blur(&self) {
++        self.term.focused.set(false);
++        self.term.sink.blur();
+     }
+ }
+ 
+@@ -137,6 +158,7 @@ struct Term {
+     rev: Signal<u64>,
+     cx: Scope<TerminalEvent>,
+     sink: ElementRef,
++    active: Prop<bool>,
+     focused: Signal<bool>,
+     /// What an input method is composing in the hidden input (empty
+     /// before it shows any text), `None` when nothing is: drawn at the
+@@ -147,8 +169,15 @@ struct Term {
+     rows_frame: Signal<Bounds<Points>>,
+     /// What of the hidden input's text was sent.
+     sink_text: Rc<RefCell<SinkText>>,
++    /// The hidden input's value as last reported; set empty to bound it
++    /// ([`SINK_BOUND`]).
++    sink_value: Signal<String>,
+ }
+ 
++/// The hidden input's text is emptied past this many bytes, between
++/// compositions, so a long session does not grow it without bound.
++const SINK_BOUND: usize = 1024;
++
+ /// What the hidden input's text held and what of it the program has, so
+ /// each change sends only what is new, and an input method's composition
+ /// only what it commits, once.
+@@ -216,6 +245,23 @@ impl SinkText {
+         text.clone_into(&mut self.sent);
+         typed
+     }
++
++    /// The input reported `text` while its terminal is inactive: the
++    /// baseline, never sent; a composition then ending sends nothing.
++    fn observe(&mut self, text: &str) {
++        text.clone_into(&mut self.sent);
++        self.composing = false;
++        self.pending = None;
++    }
++
++    /// The terminal became inactive: an unfinished composition is kept as
++    /// the baseline and never replayed.
++    fn suspend(&mut self) {
++        if let Some(pending) = self.pending.take() {
++            self.sent = pending;
++        }
++        self.composing = false;
++    }
+ }
+ 
+ impl Term {
+@@ -238,7 +284,7 @@ impl Term {
+     }
+ 
+     fn send(&self, data: &str) {
+-        if !data.is_empty() {
++        if self.active.get_untracked() && !data.is_empty() {
+             self.cx.emit(TerminalEvent::Data(data.to_owned().into()));
+         }
+     }
+@@ -297,20 +343,46 @@ impl Term {
+     /// The hidden input's text changed: sends what was typed, nothing while
+     /// an input method composes ([`SinkText`]).
+     fn sink_changed(&self, text: &str) {
++        if !self.active.get_untracked() {
++            self.sink_text.borrow_mut().observe(text);
++            self.sink_value.set(text.to_owned());
++            return;
++        }
+         let typed = self.sink_text.borrow_mut().changed(text);
+         self.send(&typed);
++        self.bound_sink(text);
++    }
++
++    /// Follows the input's value, emptying it once it passes [`SINK_BOUND`]
++    /// while no composition is open (emptying would end one).
++    fn bound_sink(&self, text: &str) {
++        if text.len() > SINK_BOUND && self.composition.with_untracked(Option::is_none) {
++            self.sink_value.set(String::new());
++        } else {
++            self.sink_value.set(text.to_owned());
++        }
+     }
+ 
+     /// An input method's composition in the hidden input started, changed
+     /// or ended: drawn at the cursor, hidden while it lasts; its end sends
+     /// what it committed.
+     fn sink_composed(&self, c: &Composition) {
++        if !self.active.get_untracked() {
++            return;
++        }
+         self.composition.set(c.composing.then(|| c.text.clone()));
+         let typed = self.sink_text.borrow_mut().composed(c.composing);
+         self.send(&typed);
++        if !c.composing {
++            let sent = self.sink_text.borrow().sent.clone();
++            self.bound_sink(&sent);
++        }
+     }
+ 
+     fn paste(&self, text: &str) {
++        if !self.active.get_untracked() || self.composition.with_untracked(Option::is_some) {
++            return;
++        }
+         let text = text.replace("\r\n", "\r").replace('\n', "\r");
+         match self.emu.borrow().modes().bracketed_paste {
+             true => self.send(&format!("\x1b[200~{text}\x1b[201~")),
+@@ -321,7 +393,7 @@ impl Term {
+     fn bind_keys(&self) {
+         let term = self.clone();
+         effect(move || {
+-            if !term.focused.get() {
++            if !term.active.get() || !term.focused.get() || term.composition.with(Option::is_some) {
+                 return;
+             }
+             for (keys, bytes) in keys::bindings(apple_keys()) {
+@@ -335,6 +407,12 @@ impl Term {
+                         ..Default::default()
+                     },
+                     move |_| {
++                        if !term.active.get_untracked()
++                            || !term.focused.get_untracked()
++                            || term.composition.with_untracked(Option::is_some)
++                        {
++                            return;
++                        }
+                         let modes = term.emu.borrow().modes();
+                         term.send(&bytes.encode(modes));
+                     },
+@@ -394,13 +472,24 @@ pub fn Terminal(props: TerminalProps, cx: Scope<TerminalEvent>) -> impl IntoElem
+         rev: signal(0),
+         cx,
+         sink: element_ref(),
++        active: props.active,
+         focused: signal(false),
+         composition: signal(None),
+         rows_frame: signal(Bounds::default()),
+         sink_text: Rc::default(),
++        sink_value: signal(String::new()),
+     };
+     cx.methods(TerminalApi { term: term.clone() });
+     term.bind_keys();
++    let active_term = term.clone();
++    effect(move || {
++        if !props.active.get() {
++            active_term.focused.set(false);
++            active_term.composition.set(None);
++            active_term.sink_text.borrow_mut().suspend();
++            active_term.sink.blur();
++        }
++    });
+ 
+     let family = move || font_family(props.font_family.get());
+     let font = computed(move || font_css(&family(), props.font_size.get()));
+@@ -409,6 +498,25 @@ pub fn Terminal(props: TerminalProps, cx: Scope<TerminalEvent>) -> impl IntoElem
+         measure_text(&css, "0000000000") / 10.0
+     });
+     let lh = move || props.line_height.get();
++    // A hidden work tab has a zero-size layout. Keep the last real frame and
++    // apply its dimensions only while active; never shrink the remote grid to
++    // a synthetic one-column frame while it is hidden or still connecting.
++    let resize_term = term.clone();
++    effect(move || {
++        if !props.active.get() {
++            return;
++        }
++        let size = resize_term.rows_frame.get().size;
++        let (cw, lh) = (cell_width.get(), props.line_height.get());
++        if size.width.0 <= 0.0 || size.height.0 <= 0.0 || cw.0 <= 0.0 || lh.0 <= 0.0 {
++            return;
++        }
++        let max_cols = props.max_cols.get().clamp(1, u16::MAX as u32) as f32;
++        let max_rows = props.max_rows.get().clamp(1, u16::MAX as u32) as f32;
++        let cols = (size.width.0 / cw.0).floor().clamp(1.0, max_cols) as u16;
++        let rows = (size.height.0 / lh.0).floor().clamp(1.0, max_rows) as u16;
++        resize_term.resize(TerminalSize::new(cols, rows));
++    });
+ 
+     let count = {
+         let term = term.clone();
+@@ -430,9 +538,12 @@ pub fn Terminal(props: TerminalProps, cx: Scope<TerminalEvent>) -> impl IntoElem
+         .font_family(family)
+         .text_size(move || Length::from(props.font_size.get()))
+         .text_color(move || theme().foreground)
+-        .on_press(move |_: &PressEvent| press_term.sink.focus())
+-        // A press focuses the sink: Tab goes to the sink, not to the box.
+         .focusable(false)
++        .on_press(move |_: &PressEvent| {
++            if press_term.active.get_untracked() {
++                press_term.sink.focus();
++            }
++        })
+         // The cells fill the box inside the app's padding.
+         .child(
+             // One selectable area: a drag selects across the lines.
+@@ -440,19 +551,13 @@ pub fn Terminal(props: TerminalProps, cx: Scope<TerminalEvent>) -> impl IntoElem
+                 .flex_1()
+                 .min_h(px(0.0))
+                 .on_layout(move |b: &Bounds<Points>| {
++                    // A zero-size layout (a hidden tab) keeps the last frame.
++                    if b.size.width.0 <= 0.0 || b.size.height.0 <= 0.0 {
++                        return;
++                    }
+                     if layout_term.rows_frame.get_untracked() != *b {
+                         layout_term.rows_frame.set(*b);
+                     }
+-                    let (cw, lh) = (
+-                        cell_width.get_untracked(),
+-                        props.line_height.get_untracked(),
+-                    );
+-                    if cw.0 <= 0.0 || lh.0 <= 0.0 {
+-                        return;
+-                    }
+-                    let cols = (b.size.width.0 / cw.0).floor().clamp(1.0, u16::MAX as f32) as u16;
+-                    let rows = (b.size.height.0 / lh.0).floor().clamp(1.0, u16::MAX as f32) as u16;
+-                    layout_term.resize(TerminalSize::new(cols, rows));
+                 }),
+         )
+         .child(sink(term, props, cell_width, lh))
+@@ -834,6 +939,7 @@ fn sink(
+             )
+         })
+     };
++    let term_value = term.sink_value;
+     input()
+         .element_ref(&term.sink)
+         .absolute()
+@@ -842,6 +948,9 @@ fn sink(
+         .w(px(1.0))
+         .h(move || Length::from(lh()))
+         .pointer_events(PointerEvents::None)
++        .focusable(move || props.active.get())
++        .disabled(move || !props.active.get())
++        .accessibility_elements_hidden(move || !props.active.get())
+         .p_0()
+         .border(px(0.0))
+         .bg(AdaptiveColor::TRANSPARENT)
+@@ -857,21 +966,57 @@ fn sink(
+         })
+         .caret(false)
+         .auto_correct(false)
++        .multiline(true)
++        .raw_key_repeat(true)
++        .clear_on_commit(true)
+         .auto_capitalize(AutoCapitalize::None)
+         .paste_behavior(PasteBehavior::Report)
+-        .value(String::new())
++        .value(move || term_value.get())
+         .label(move || props.accessibility_label.get().unwrap_or_default())
+         .on_change(move |text: &str| change.sink_changed(text))
+         .on_composition_change(move |c: &Composition| compose.sink_composed(c))
+         .on_paste(move |p: &PasteEvent| paste.paste(&p.text))
+-        .on_focus(move || focus.focused.set(true))
+-        .on_blur(move || blur.focused.set(false))
++        .on_focus(move || {
++            if focus.active.get_untracked() {
++                focus.focused.set(true);
++                focus.cx.emit(TerminalEvent::FocusChange(true));
++            } else {
++                focus.sink.blur();
++            }
++        })
++        .on_blur(move || {
++            blur.focused.set(false);
++            blur.cx.emit(TerminalEvent::FocusChange(false));
++        })
+ }
+ 
+ #[cfg(test)]
+ mod tests {
+     use super::*;
+ 
++    #[test]
++    fn inactive_input_is_observed_never_sent_and_a_late_composition_is_not_replayed() {
++        let mut sink = SinkText::default();
++        assert_eq!(sink.changed("before"), "before");
++        sink.composed(true);
++        assert_eq!(sink.changed("beforeni"), "");
++        sink.suspend();
++        sink.observe("before你");
++        assert_eq!(sink.composed(false), "");
++        assert_eq!(sink.changed("before你fresh"), "fresh");
++    }
++
++    #[test]
++    fn an_emptied_input_sends_only_what_is_typed_after() {
++        let mut sink = SinkText::default();
++        assert_eq!(sink.changed("hello"), "hello");
++        // The app empties the input; the platform reports it, possibly with
++        // a key typed before the empty value reached it.
++        assert_eq!(sink.changed("hellox"), "x");
++        assert_eq!(sink.changed(""), "");
++        assert_eq!(sink.changed("y"), "y");
++    }
++
+     fn red() -> TerminalStyle {
+         TerminalStyle {
+             fg: Some(TerminalColor::Indexed(1)),
+diff --git a/crates/nsh-base/src/term/vt.rs b/crates/nsh-base/src/term/vt.rs
+index 2470d2ce5..35f513fa0 100644
+--- a/crates/nsh-base/src/term/vt.rs
++++ b/crates/nsh-base/src/term/vt.rs
+@@ -19,6 +19,10 @@ use super::emulator::{
+ #[derive(Debug, Clone, Copy, PartialEq)]
+ struct Cell {
+     ch: char,
++    /// Fixed-capacity combining suffix: remote output cannot grow a cell
++    /// without bound. Eight Unicode scalars need at most 32 UTF-8 bytes.
++    combining: [char; 8],
++    combining_len: u8,
+     style: TerminalStyle,
+ }
+ 
+@@ -26,6 +30,8 @@ impl Default for Cell {
+     fn default() -> Self {
+         Self {
+             ch: ' ',
++            combining: ['\0'; 8],
++            combining_len: 0,
+             style: TerminalStyle::default(),
+         }
+     }
+@@ -33,13 +39,48 @@ impl Default for Cell {
+ 
+ type Row = Vec<Cell>;
+ 
+-fn blank(cols: usize, style: TerminalStyle) -> Row {
++fn blank_cell(style: TerminalStyle) -> Cell {
+     // Erased cells keep only the background, as xterm's do.
+     let style = TerminalStyle {
+         bg: style.bg,
+         ..TerminalStyle::default()
+     };
+-    vec![Cell { ch: ' ', style }; cols]
++    Cell {
++        style,
++        ..Cell::default()
++    }
++}
++
++fn blank(cols: usize, style: TerminalStyle) -> Row {
++    vec![blank_cell(style); cols]
++}
++
++/// Writing or erasing either half of a wide glyph removes its other half too.
++/// Otherwise the renderer could receive a two-cell base followed by an ordinary
++/// character in the same addressed cell, or a detached continuation cell.
++fn clear_wide(row: &mut [Cell], at: usize, erased: Cell) {
++    if row[at].ch == '\0' {
++        row[at] = erased;
++        if at > 0 && row[at - 1].ch.width() == Some(2) {
++            row[at - 1] = erased;
++        }
++    } else if row[at].ch.width() == Some(2) {
++        row[at] = erased;
++        if at + 1 < row.len() && row[at + 1].ch == '\0' {
++            row[at + 1] = erased;
++        }
++    }
++}
++
++fn resize_row(row: &mut Row, cols: usize) {
++    row.resize(cols, Cell::default());
++    if let Some(last) = row.last_mut()
++        && last.ch.width() == Some(2)
++    {
++        // Shrinking through a wide glyph's continuation cannot leave a base
++        // that still takes two cells beyond the new screen's right edge.
++        *last = blank_cell(last.style);
++    }
+ }
+ 
+ #[derive(Debug, Clone, Copy, Default)]
+@@ -78,6 +119,13 @@ pub struct VtEmulator {
+ }
+ 
+ impl VtEmulator {
++    /// Bytes per retained cell, including its bounded combining suffix.
++    /// Applications can multiply this by their screen/history cell budget;
++    /// row containers and published text snapshots have separate overhead.
++    pub fn cell_size_bytes() -> usize {
++        std::mem::size_of::<Cell>()
++    }
++
+     /// An emulator with a screen of `size` keeping `scrollback` lines.
+     pub fn new(size: TerminalSize, scrollback: usize) -> Self {
+         let (cols, rows) = (size.cols.max(1) as usize, size.rows.max(1) as usize);
+@@ -166,8 +214,16 @@ fn runs(row: &Row) -> TerminalLine {
+             continue;
+         }
+         match out.last_mut() {
+-            Some(run) if run.style == cell.style => run.text.push(cell.ch),
+-            _ => out.push(TerminalRun::new(cell.ch.to_string(), cell.style)),
++            Some(run) if run.style == cell.style => {
++                run.text.push(cell.ch);
++                run.text
++                    .extend(&cell.combining[..cell.combining_len as usize]);
++            }
++            _ => {
++                let mut text = cell.ch.to_string();
++                text.extend(&cell.combining[..cell.combining_len as usize]);
++                out.push(TerminalRun::new(text, cell.style));
++            }
+         }
+     }
+     TerminalLine::new(out)
+@@ -179,7 +235,7 @@ impl State {
+             return;
+         }
+         for row in self.screen.iter_mut() {
+-            row.resize(cols, Cell::default());
++            resize_row(row, cols);
+         }
+         // Shrinking keeps the rows up to the cursor: those above go to the
+         // scrollback, as terminals do.
+@@ -197,7 +253,7 @@ impl State {
+         }
+         if let Some((primary, _)) = &mut self.primary {
+             for row in primary.iter_mut() {
+-                row.resize(cols, Cell::default());
++                resize_row(row, cols);
+             }
+             primary.resize(rows, blank(cols, TerminalStyle::default()));
+         }
+@@ -257,9 +313,15 @@ impl State {
+     }
+ 
+     fn erase(&mut self, y: usize, from: usize, to: usize) {
+-        let cell = blank(1, self.style)[0];
++        let cell = blank_cell(self.style);
+         let row = &mut self.screen[y];
+-        for c in row.iter_mut().take(to.min(self.cols)).skip(from) {
++        let end = to.min(self.cols);
++        if from >= end {
++            return;
++        }
++        clear_wide(row, from, cell);
++        clear_wide(row, end - 1, cell);
++        for c in row.iter_mut().take(end).skip(from) {
+             *c = cell;
+         }
+     }
+@@ -387,8 +449,33 @@ impl Perform for State {
+     fn print(&mut self, ch: char) {
+         let width = ch.width().unwrap_or(0);
+         if width == 0 {
++            let Some(mut x) = (if self.wrap_pending {
++                Some(self.x)
++            } else {
++                self.x.checked_sub(1)
++            }) else {
++                return;
++            };
++            let row = &mut self.screen[self.y];
++            if row[x].ch == '\0' && x > 0 {
++                x -= 1;
++            }
++            let cell = &mut row[x];
++            let at = cell.combining_len as usize;
++            if at < cell.combining.len() {
++                cell.combining[at] = ch;
++                cell.combining_len += 1;
++            }
+             return;
+         }
++        // A two-cell glyph cannot fit even after wrapping a one-column
++        // screen. Keep one visible replacement cell rather than indexing
++        // beyond the row (or allowing the cursor to leave the grid).
++        let (ch, width) = if width == 2 && self.cols == 1 {
++            ('\u{fffd}', 1)
++        } else {
++            (ch, width)
++        };
+         if self.wrap_pending && self.auto_wrap {
+             self.x = 0;
+             self.linefeed();
+@@ -405,9 +492,22 @@ impl Perform for State {
+         }
+         let style = self.style;
+         let row = &mut self.screen[self.y];
+-        row[self.x] = Cell { ch, style };
+-        if width == 2 && self.x + 1 < self.cols {
+-            row[self.x + 1] = Cell { ch: '\0', style };
++        let erased = blank_cell(style);
++        clear_wide(row, self.x, erased);
++        if width == 2 {
++            clear_wide(row, self.x + 1, erased);
++        }
++        row[self.x] = Cell {
++            ch,
++            style,
++            ..Cell::default()
++        };
++        if width == 2 {
++            row[self.x + 1] = Cell {
++                ch: '\0',
++                style,
++                ..Cell::default()
++            };
+         }
+         if self.x + width >= self.cols {
+             self.x = self.cols - 1;
+@@ -670,11 +770,88 @@ mod tests {
+     }
+ 
+     #[test]
+-    fn a_wide_character_in_a_one_column_screen_takes_its_one_cell() {
++    fn utf8_parser_keeps_split_characters_and_combining_suffixes() {
++        let mut t = term(12, 2);
++        for byte in "中e\u{301}".as_bytes() {
++            t.feed(&[*byte]);
++        }
++        assert_eq!(t.line(0).text(), "中e\u{301}");
++        assert_eq!(t.cursor(), Some(TerminalCursor { col: 3, row: 0 }));
++    }
++
++    #[test]
++    fn combining_suffix_is_bounded_and_stays_with_a_wide_cell() {
++        let mut t = term(4, 1);
++        t.feed("中".as_bytes());
++        for _ in 0..32 {
++            t.feed("\u{301}".as_bytes());
++        }
++        assert_eq!(t.line(0).text(), format!("中{}", "\u{301}".repeat(8)));
++        assert_eq!(t.cursor(), Some(TerminalCursor { col: 2, row: 0 }));
++        assert_eq!(t.state.screen[0][0].combining_len, 8);
++        assert!(VtEmulator::cell_size_bytes() >= 9 * std::mem::size_of::<char>());
++        t.feed(b"\r\x1b[K");
++        assert_eq!(t.line(0).text(), "");
++    }
++
++    #[test]
++    fn a_wide_character_on_one_column_is_a_bounded_replacement() {
+         let mut t = term(1, 2);
+-        t.feed("中a⏳".as_bytes());
+-        assert_eq!(screen(&t), ["a", "⏳"]);
+-        assert_eq!(t.line(0).text(), "中");
++        t.feed("中文".as_bytes());
++        assert_eq!(screen(&t), ["\u{fffd}", "\u{fffd}"]);
++        assert_eq!(t.cursor(), Some(TerminalCursor { col: 0, row: 1 }));
++        t.resize(TerminalSize::new(2, 2));
++        t.feed(b"\x1b[2J\x1b[H");
++        t.feed("中".as_bytes());
++        assert_eq!(screen(&t)[0], "中");
++    }
++
++    #[test]
++    fn overwriting_either_wide_half_keeps_one_cell_per_column() {
++        let mut t = term(5, 1);
++        t.feed("中\x1b[1;2HX".as_bytes());
++        assert_eq!(screen(&t), [" X"]);
++        assert_eq!(t.cursor(), Some(TerminalCursor { col: 2, row: 0 }));
++        t.feed("\r\x1b[K中中\x1b[1;2H中".as_bytes());
++        assert_eq!(screen(&t), [" 中"]);
++        t.feed(b"\rX");
++        assert_eq!(screen(&t), ["X中"]);
++        t.feed(b"\x1b[1;3H\x1b[K");
++        assert_eq!(screen(&t), ["X"]);
++    }
++
++    #[test]
++    fn shrinking_a_wide_edge_clears_both_screen_buffers() {
++        let mut t = term(4, 2);
++        t.feed("a中\x1b[?1049h\x1b[Hb中".as_bytes());
++        t.resize(TerminalSize::new(2, 2));
++        assert_eq!(screen(&t), ["b", ""]);
++        t.feed(b"\x1b[?1049l");
++        assert_eq!(screen(&t), ["a", ""]);
++        t.resize(TerminalSize::new(1, 2));
++        t.feed("\r中".as_bytes());
++        assert_eq!(screen(&t)[0], "\u{fffd}");
++    }
++
++    #[test]
++    fn mode_1049_preserves_entry_position_and_restores_saved_cursor() {
++        let mut t = term(5, 2);
++        t.feed(b"ab\x1b[?1049h");
++        // Xterm 1049 saves and clears; it does not implicitly move home.
++        assert_eq!(t.cursor(), Some(TerminalCursor { col: 2, row: 0 }));
++        t.feed(b"\x1b[Halt\x1b[?1049l");
++        assert_eq!(screen(&t), ["ab", ""]);
++        assert_eq!(t.cursor(), Some(TerminalCursor { col: 2, row: 0 }));
++    }
++
++    #[test]
++    fn alternate_screen_and_resize_preserve_primary_combining_text() {
++        let mut t = term(5, 2);
++        t.feed("e\u{301}\x1b[?1049halt".as_bytes());
++        t.resize(TerminalSize::new(6, 3));
++        t.feed(b"\x1b[?1049l");
++        assert_eq!(screen(&t), ["e\u{301}", "", ""]);
++        assert_eq!(t.cursor(), Some(TerminalCursor { col: 1, row: 0 }));
+     }
+ 
+     #[test]
+diff --git a/crates/nsh-core/src/core/mod.rs b/crates/nsh-core/src/core/mod.rs
+index 94453e67f..ea2284482 100644
+--- a/crates/nsh-core/src/core/mod.rs
++++ b/crates/nsh-core/src/core/mod.rs
+@@ -7026,6 +7026,14 @@ impl<M: TextEngine> Core<M> {
+                         c.auto_correct = on;
+                         false
+                     }
++                    Prop::ClearOnCommit(on) => {
++                        c.clear_on_commit = on;
++                        false
++                    }
++                    Prop::RawKeyRepeat(on) => {
++                        c.raw_key_repeat = on;
++                        false
++                    }
+                     Prop::MaxLength(len) => {
+                         c.max_length = len;
+                         false
+diff --git a/crates/nsh-core/src/core/tests.rs b/crates/nsh-core/src/core/tests.rs
+index 55c15e3b3..d7de5f155 100644
+--- a/crates/nsh-core/src/core/tests.rs
++++ b/crates/nsh-core/src/core/tests.rs
+@@ -51200,6 +51200,115 @@ fn list_cells_out_of_sight_make_their_views_over_turns() {
+     assert!(first_of.windows(2).all(|w| w[0] <= w[1]), "{first_of:?}");
+ }
+ 
++/// A list of 8 cells of 40 views each, committed once: the views of the
++/// cells out of sight wait. Returns the cells by row.
++fn list_with_waiting_views() -> (Core<FakeEngine>, Vec<(u32, NodeId)>) {
++    let mut c = core();
++    apply(
++        &mut c,
++        vec![
++            Op::Create {
++                id: 2,
++                tag: Tag::List,
++            },
++            style_op(2, &[("height", StyleValue::Number(400.0))]),
++            Op::SetProp {
++                id: 2,
++                prop: Prop::EstimatedItemSize(px(100.0)),
++            },
++            Op::SetProp {
++                id: 2,
++                prop: Prop::Count(8),
++            },
++            Op::Insert {
++                parent: ROOT_ID,
++                child: 2,
++                before: None,
++            },
++        ],
++    );
++    c.commit();
++    let mut binds = Vec::new();
++    c.take_list_binds(&mut binds);
++    c.take_paced_list_binds(usize::MAX, &mut binds);
++    let mut cells = Vec::new();
++    let mut ops = Vec::new();
++    for (slot, index) in binds.iter().flat_map(|b| b.binds.iter().copied()) {
++        let cell = 100 + slot * 100;
++        ops.extend([
++            Op::Create {
++                id: cell,
++                tag: Tag::Cell,
++            },
++            Op::SetProp {
++                id: cell,
++                prop: Prop::Slot(CellSlot::Item(slot)),
++            },
++            Op::Insert {
++                parent: 2,
++                child: cell,
++                before: None,
++            },
++        ]);
++        ops.push(style_op(cell, &[("height", StyleValue::Number(100.0))]));
++        for v in 1..=40 {
++            ops.extend(child_view(cell + v, cell, 2.5, &[]));
++        }
++        ops.push(Op::SetProp {
++            id: cell,
++            prop: Prop::CellIndex(index),
++        });
++        cells.push((index, cell));
++    }
++    apply(&mut c, ops);
++    c.commit().unwrap();
++    assert!(c.has_paced_mounts());
++    cells.sort();
++    (c, cells)
++}
++
++/// Kithscope regression: a view still waiting whose parent was released (the
++/// release orphans it) or that was detached itself has no parent; the next
++/// commit drops it instead of looking up a stale key (an NSH `Command`
++/// palette whose items changed just after it opened panicked here).
++#[test]
++fn a_waiting_view_whose_parent_went_is_dropped() {
++    for release_parent in [true, false] {
++        let (mut c, cells) = list_with_waiting_views();
++        let cell = cells[7].1;
++        let waiting = (1..=40)
++            .map(|v| cell + v)
++            .find(|&id| !c.nodes[c.key(id).unwrap() as usize].created)
++            .expect("a view of the last row waits");
++        let ops = if release_parent {
++            vec![
++                Op::Remove {
++                    parent: 2,
++                    child: cell,
++                },
++                Op::Release { id: cell },
++            ]
++        } else {
++            vec![Op::Remove {
++                parent: cell,
++                child: waiting,
++            }]
++        };
++        apply(&mut c, ops);
++        let key = c.key(waiting).unwrap();
++        assert_eq!(c.nodes[key as usize].parent, NO_KEY);
++        let mut turns = 0;
++        while c.has_paced_mounts() {
++            let Some(batch) = c.commit() else { break };
++            assert!(!created_in(&batch).contains(&waiting), "{release_parent}");
++            turns += 1;
++            assert!(turns < 20);
++        }
++        assert!(!c.has_paced_mounts(), "{release_parent}");
++        assert!(!c.nodes[key as usize].created, "{release_parent}");
++    }
++}
++
+ /// The batch of #1500: a list whose rows are long replies, ~420 views
+ /// each. Prints the views and core time of every commit until the list
+ /// settles: `cargo test -p nsh-core --release --lib -- --ignored
+diff --git a/crates/nsh-core/src/element/host.rs b/crates/nsh-core/src/element/host.rs
+index 2466b57c9..a107d2a57 100644
+--- a/crates/nsh-core/src/element/host.rs
++++ b/crates/nsh-core/src/element/host.rs
+@@ -761,6 +761,16 @@ impl Input {
+         self.bind_prop(on, |on: bool| Prop::AutoCorrect(on))
+     }
+ 
++    /// Discard committed terminal input on macOS after delivering the change.
++    pub fn clear_on_commit(self, on: impl IntoReactive<bool>) -> Self {
++        self.bind_prop(on, |on: bool| Prop::ClearOnCommit(on))
++    }
++
++    /// Per-input macOS printable repeat handling, for terminal sinks.
++    pub fn raw_key_repeat(self, on: impl IntoReactive<bool>) -> Self {
++        self.bind_prop(on, |on: bool| Prop::RawKeyRepeat(on))
++    }
++
+     /// What it holds, for autofill and suggestions.
+     pub fn auto_fill(self, kind: impl IntoReactive<AutoFill>) -> Self {
+         self.bind_prop(kind, |kind: AutoFill| Prop::AutoFill(kind))
+diff --git a/crates/nsh-core/src/element/renderer.rs b/crates/nsh-core/src/element/renderer.rs
+index d78808757..bfe443cb6 100644
+--- a/crates/nsh-core/src/element/renderer.rs
++++ b/crates/nsh-core/src/element/renderer.rs
+@@ -17,7 +17,7 @@ use std::{any::Any, cell::Cell, fmt, rc::Rc};
+ 
+ use super::{
+     AnyElement, CallbackHandle, ElNode, Element, Interactive, IntoElement, JsHost, JsOwned,
+-    JsValue, PropError, SharedString,
++    JsValue, Memo, PropError, SharedString, computed,
+ };
+ use crate::{NodeId, Tag};
+ 
+@@ -45,6 +45,8 @@ enum Kind<T> {
+     },
+     /// A Rust view's closure.
+     Rust(Rc<dyn Fn(&T) -> AnyElement>),
++    /// An opt-in Rust renderer whose subtree follows a pooled slot's value.
++    RustReactive(Rc<dyn Fn(Memo<Option<T>>) -> AnyElement>),
+ }
+ 
+ impl<T> Clone for Renderer<T> {
+@@ -58,6 +60,7 @@ impl<T> Clone for Renderer<T> {
+                     func: func.clone(),
+                 },
+                 Kind::Rust(f) => Kind::Rust(f.clone()),
++                Kind::RustReactive(f) => Kind::RustReactive(f.clone()),
+             },
+         }
+     }
+@@ -80,6 +83,7 @@ impl<T> PartialEq for Renderer<T> {
+                 },
+             ) => a == b && h == k && Rc::ptr_eq(f, g),
+             (Kind::Rust(a), Kind::Rust(b)) => Rc::ptr_eq(a, b),
++            (Kind::RustReactive(a), Kind::RustReactive(b)) => Rc::ptr_eq(a, b),
+             _ => false,
+         }
+     }
+@@ -92,6 +96,7 @@ impl<T> fmt::Debug for Renderer<T> {
+                 write!(f, "Renderer({prop} of {host})")
+             }
+             Kind::Rust(_) => write!(f, "Renderer(<closure>)"),
++            Kind::RustReactive(_) => write!(f, "Renderer(<reactive closure>)"),
+         }
+     }
+ }
+@@ -123,6 +128,28 @@ impl<T: JsValue + Clone + PartialEq + 'static> Renderer<T> {
+         }
+     }
+ 
++    /// Makes one subtree for a pooled rendering slot. Bind changing text,
++    /// labels and actions to `value`; `None` means the slot is inactive.
++    /// Retention requires a host that calls [`Self::render_reactive`] under
++    /// the slot owner, without reading the value in that construction scope.
++    pub fn new_reactive<E: IntoElement>(f: impl Fn(Memo<Option<T>>) -> E + 'static) -> Self {
++        Self {
++            kind: Kind::RustReactive(Rc::new(move |value| f(value).into_element())),
++        }
++    }
++
++    /// Constructs a reactive renderer's subtree once, returning `None` for
++    /// legacy renderers so the host can preserve its existing render path.
++    /// The memo and subtree must share the host slot's bounded lifetime.
++    pub fn render_reactive(&self, value: Memo<Option<T>>) -> Option<Rendered> {
++        let Kind::RustReactive(f) = &self.kind else {
++            return None;
++        };
++        let mut node = ElNode::new(Tag::View);
++        node.children.push(f(value).0);
++        Some(Rendered(node))
++    }
++
+     /// The app's function in prop `prop` of the component whose props are
+     /// being decoded ([`__decoding_props_of`]).
+     #[doc(hidden)]
+@@ -162,6 +189,9 @@ impl<T: JsValue + Clone + PartialEq + 'static> Renderer<T> {
+         let mut node = ElNode::new(Tag::View);
+         match &self.kind {
+             Kind::Rust(f) => node.children.push(f(&value).0),
++            Kind::RustReactive(f) => node
++                .children
++                .push(f(computed(move || Some(value.clone()))).0),
+             Kind::Js { prop, host } => {
+                 node.attrs.rare_mut().render = Some(RenderAt(Rc::new(RenderPlace {
+                     host: *host,
+diff --git a/crates/nsh-core/src/mount.rs b/crates/nsh-core/src/mount.rs
+index 317bc14cc..6792a43dc 100644
+--- a/crates/nsh-core/src/mount.rs
++++ b/crates/nsh-core/src/mount.rs
+@@ -635,6 +635,10 @@ pub struct InputConfig {
+     /// The system's corrections: spelling, smart quotes and dashes, text
+     /// replacement.
+     pub auto_correct: bool,
++    /// Per-input macOS raw printable key repeats (default off).
++    pub raw_key_repeat: bool,
++    /// Discard the macOS editor value after delivering a committed change.
++    pub clear_on_commit: bool,
+     /// Several lines (return inserts a line break).
+     pub multiline: bool,
+     /// The most characters the user's edits leave (`maxLength`), counted
+@@ -725,6 +729,8 @@ impl Default for InputConfig {
+             return_key: ReturnKeyType::Default,
+             auto_capitalize: AutoCapitalize::Sentences,
+             auto_correct: true,
++            raw_key_repeat: false,
++            clear_on_commit: false,
+             multiline: false,
+             max_length: None,
+             editable: true,
+diff --git a/crates/nsh-core/src/ops.rs b/crates/nsh-core/src/ops.rs
+index 267a20987..69aa29bc0 100644
+--- a/crates/nsh-core/src/ops.rs
++++ b/crates/nsh-core/src/ops.rs
+@@ -3701,6 +3701,13 @@ pub enum Prop {
+     /// `autoCorrect`: the system's corrections (default true).
+     #[prop(js = "autoCorrect", default = true, on = INPUT)]
+     AutoCorrect(bool),
++    /// `rawKeyRepeat`: macOS repeat events insert characters directly instead of
++    /// entering the press-and-hold picker. Opt-in for terminal input sinks only.
++    #[prop(js = "rawKeyRepeat", on = INPUT)]
++    RawKeyRepeat(bool),
++    /// Clear the native terminal input and its undo buffer after a committed edit.
++    #[prop(js = "clearOnCommit", on = INPUT)]
++    ClearOnCommit(bool),
+     /// `multiline`: several lines; return inserts a line break.
+     #[prop(js = "multiline", on = INPUT)]
+     Multiline(bool),
+diff --git a/crates/nsh-macros/src/lib.rs b/crates/nsh-macros/src/lib.rs
+index dd845f8e9..5b34fcea2 100644
+--- a/crates/nsh-macros/src/lib.rs
++++ b/crates/nsh-macros/src/lib.rs
+@@ -610,6 +610,15 @@ fn props(input: DeriveInput) -> syn::Result<TokenStream2> {
+                     } else {
+                         value
+                     };
++                    let reactive_ident = format_ident!("{}_reactive", ident);
++                    let reactive_value = quote! {
++                        ::core::option::Option::Some(#ui::Renderer::new_reactive(render))
++                    };
++                    let reactive_assign = if is_held {
++                        quote!(#ui::Prop::from(#reactive_value))
++                    } else {
++                        reactive_value
++                    };
+                     Some(quote! {
+                         $($vis)* fn #ident<E: #ui::IntoElement>(
+                             mut self,
+@@ -620,6 +629,17 @@ fn props(input: DeriveInput) -> syn::Result<TokenStream2> {
+                             self.0.__props_mut().#ident = #assign;
+                             self
+                         }
++                        /// Opt-in reactive Rust renderer; retained only by hosts
++                        /// that support reactive render slots.
++                        $($vis)* fn #reactive_ident<E: #ui::IntoElement>(
++                            mut self,
++                            render: impl ::core::ops::Fn(
++                                #ui::Memo<::core::option::Option<<<$props as #ui::__private::PropField<#index>>::Value as #ui::__private::RendererOf>::Item>>,
++                            ) -> E + 'static,
++                        ) -> Self {
++                            self.0.__props_mut().#ident = #reactive_assign;
++                            self
++                        }
+                     })
+                 }
+                 (Kind::Slot, _) => Some(quote! {
+diff --git a/crates/nsh-platform-macos/src/access.rs b/crates/nsh-platform-macos/src/access.rs
+index 129b6bf8c..26a27f441 100644
+--- a/crates/nsh-platform-macos/src/access.rs
++++ b/crates/nsh-platform-macos/src/access.rs
+@@ -935,6 +935,9 @@ fn update(view: &NshView) -> bool {
+     };
+     let written = apply(view.ns(), &spec, &view.state().access.ax);
+     view.state_mut().access.ax = written;
++    if view.kind() == ViewKind::Input {
++        crate::text_input::label_field(view, spec.label.as_deref());
++    }
+     let appeared = appears(old.as_deref(), &spec);
+     if spec.role == Ax::Alert {
+         ANY_ALERT.set(true);
+diff --git a/crates/nsh-platform-macos/src/text_input.rs b/crates/nsh-platform-macos/src/text_input.rs
+index d89176b83..249fec8ec 100644
+--- a/crates/nsh-platform-macos/src/text_input.rs
++++ b/crates/nsh-platform-macos/src/text_input.rs
+@@ -466,6 +466,7 @@ impl Ctx {
+         );
+         if !composing {
+             self.composition_changed();
++            self.clear_committed_input(&input);
+         }
+         self.selection_changed();
+     }
+@@ -527,6 +528,28 @@ impl Ctx {
+                 ("text", PayloadValue::Str(text)),
+             ])
+         });
++        if !composing {
++            self.clear_committed_input(input);
++        }
++    }
++
++    /// A terminal can receive passwords without remote echo. Reset its native
++    /// editor (including undo) before another keystroke, then report the empty
++    /// baseline to the engine and terminal in the same event order.
++    fn clear_committed_input(&self, input: &InputState) {
++        if !input.config.borrow().clear_on_commit
++            || input.composition.borrow().is_some()
++            || input.editor.borrow().is_empty()
++        {
++            return;
++        }
++        let count = input.count.get() + 1;
++        input.count.set(count);
++        input.replace_text("");
++        self.send(EventKind::ChangeText, || EventPayload::Text {
++            text: String::new(),
++            count,
++        });
+     }
+ 
+     /// The caret or selection may have moved.
+@@ -1378,8 +1401,30 @@ define_text_view!(
+             if let Some(input) = &input {
+                 input.key_mods.set(event.modifierFlags());
+             }
+-            // SAFETY: NSTextView's own method.
+-            let _: () = unsafe { msg_send![super(self), keyDown: event] };
++            // Terminal sinks opt out of AppKit's press-and-hold picker per
++            // input. The native keymap already handles repeating special keys.
++            // First presses, dead keys and marked-text composition remain with
++            // AppKit; layout-derived repeat characters use its normal insertion
++            // path, preserving edit counts, maxLength and delegate callbacks.
++            let raw_repeat = input.as_ref().is_some_and(|input| {
++                input.config.borrow().raw_key_repeat
++                    && event.isARepeat()
++                    && !self.hasMarkedText()
++                    && !event.modifierFlags().intersects(
++                        NSEventModifierFlags::Command | NSEventModifierFlags::Control | NSEventModifierFlags::Option)
++            });
++            if raw_repeat
++                && let Some(chars) = event.characters().filter(|s| {
++                    let text = s.to_string();
++                    !text.is_empty() && text.chars().all(|c| !c.is_control() && !(0xf700..=0xf8ff).contains(&(c as u32)))
++                })
++            {
++                // SAFETY: NSString text replaces the current selected range.
++                unsafe { self.insertText_replacementRange(&chars, self.selectedRange()) };
++            } else {
++                // SAFETY: NSTextView's own method.
++                let _: () = unsafe { msg_send![super(self), keyDown: event] };
++            }
+             if let Some(input) = &input {
+                 input.key_mods.set(NSEventModifierFlags::empty());
+             }
+@@ -2395,6 +2440,33 @@ pub(crate) fn create(surface: &Rc<Surface>, view: &NshView) {
+         }
+     });
+     view.state_mut().input = Some(input);
++    let label = view.state().props.accessibility.label.clone();
++    label_field(view, label.as_deref());
++}
++
++/// The native field or text view takes its input view's accessibility label,
++/// so VoiceOver names the control that has the focus rather than only the
++/// view around it (Kithscope).
++pub(crate) fn label_field(view: &NshView, label: Option<&str>) {
++    let input = view.state().input.clone();
++    if let Some(input) = input {
++        let responder = input.editor.borrow().responder();
++        let text = label.map(NSString::from_str);
++        objc2_app_kit::NSAccessibility::setAccessibilityLabel(&*responder, text.as_deref());
++        // A field's accessibility element is its cell, so the cell takes the
++        // label as well.
++        // SAFETY: NSControl answers `cell`; NSCell implements NSAccessibility.
++        let responds: bool =
++            unsafe { objc2::msg_send![&*responder, respondsToSelector: objc2::sel!(cell)] };
++        if responds {
++            let cell: Option<Retained<objc2::runtime::AnyObject>> =
++                unsafe { objc2::msg_send![&*responder, cell] };
++            if let Some(cell) = cell {
++                let _: () =
++                    unsafe { objc2::msg_send![&*cell, setAccessibilityLabel: text.as_deref()] };
++            }
++        }
++    }
+ }
+ 
+ thread_local! {
+@@ -2753,6 +2825,9 @@ pub(crate) fn config(surface: &Rc<Surface>, view: &NshView, config: &InputConfig
+         }
+     }
+ 
++    // A swapped editor already holds the new config. Refresh only a changed
++    // placeholder on the existing editor, never unrelated style/value updates.
++    let placeholder_changed = input.config.borrow().placeholder != config.placeholder;
+     let editor = input.editor.borrow().clone();
+     let font = crate::text::ns_font(&config.style);
+     let color = ns_color(input.anim_color.get().unwrap_or(config.style.color));
+@@ -2789,6 +2864,13 @@ pub(crate) fn config(surface: &Rc<Surface>, view: &NshView, config: &InputConfig
+                 editor.setFont(Some(&font));
+                 editor.setTextColor(Some(&color));
+                 editor.setAlignment(align);
++                if placeholder_changed {
++                    if let Some(cell) = field.cell() {
++                        let _ = cell.setUpFieldEditorAttributes(&editor);
++                    }
++                    NSView::setNeedsDisplay(field, true);
++                    editor.setNeedsDisplay(true);
++                }
+             }
+         }
+         Editor::Area {
+diff --git a/crates/nsh-platform-macos/src/view.rs b/crates/nsh-platform-macos/src/view.rs
+index 3a61c78e7..2ac8d4922 100644
+--- a/crates/nsh-platform-macos/src/view.rs
++++ b/crates/nsh-platform-macos/src/view.rs
+@@ -136,7 +136,10 @@ pub(crate) struct Native {
+     pub(crate) rect: Bounds<Points>,
+     /// The child it is hosted directly above in the node's container (a
+     /// lifted input's pad), or `None` for a subview of the node's view.
+-    pub(crate) above: Option<Retained<NSView>>,
++    /// Weak: the container holds the child. A strong anchor would keep a
++    /// deleted subtree alive through the input inside it, whose drop is
++    /// what lets go of this entry.
++    pub(crate) above: Option<objc2::rc::Weak<NSView>>,
+ }
+ 
+ /// Everything the mounter set on one view.
+@@ -2974,12 +2977,12 @@ impl NshView {
+             match s.natives.iter_mut().find(|n| &*n.view == view) {
+                 Some(n) => {
+                     n.rect = rect;
+-                    n.above = Some(Retained::from(anchor));
++                    n.above = Some(objc2::rc::Weak::new(anchor));
+                 }
+                 None => s.natives.push(Native {
+                     view: Retained::from(view),
+                     rect,
+-                    above: Some(Retained::from(anchor)),
++                    above: Some(objc2::rc::Weak::new(anchor)),
+                 }),
+             }
+         }
+@@ -2999,28 +3002,25 @@ impl NshView {
+ 
+     /// Puts each raised native back directly above its anchor: moving a
+     /// child in the container (a reparent, an insert) can leave a pad below
+-    /// it. A pad whose anchor left the container is taken out; placing its
+-    /// input again hosts it anew.
++    /// it. A pad whose anchor left the container (or was freed) is taken
++    /// out; placing its input again hosts it anew.
+     pub(crate) fn raise_natives(&self) {
+-        let raised: Vec<(Retained<NSView>, Retained<NSView>, Bounds<Points>)> = self
++        let raised: Vec<_> = self
+             .state()
+             .natives
+             .iter()
+-            .filter_map(|n| {
+-                n.above
+-                    .as_ref()
+-                    .map(|a| (n.view.clone(), a.clone(), n.rect))
+-            })
++            .filter_map(|n| n.above.as_ref().map(|a| (n.view.clone(), a.load(), n.rect)))
+             .collect();
+         if raised.is_empty() {
+             return;
+         }
+         let container = self.container();
+         for (view, anchor, rect) in raised {
+-            if superview(&anchor).as_deref() != Some(&*container) {
++            let Some(anchor) = anchor.filter(|a| superview(a).as_deref() == Some(&*container))
++            else {
+                 view.removeFromSuperview();
+                 continue;
+-            }
++            };
+             let subviews = container.subviews();
+             let mut previous: Option<Retained<NSView>> = None;
+             let mut directly = false;
+diff --git a/crates/nsh-platform-macos/tests/native/main.rs b/crates/nsh-platform-macos/tests/native/main.rs
+index a9bd97210..6a0865aaf 100644
+--- a/crates/nsh-platform-macos/tests/native/main.rs
++++ b/crates/nsh-platform-macos/tests/native/main.rs
+@@ -182,6 +182,8 @@ fn main() {
+                 keyboard::run();
+             } else if std::env::var_os("NSH_DELETED_SCROLL_CHECK_ONLY").is_some() {
+                 deleted_scroll::run();
++            } else if std::env::var_os("NSH_DELETED_SCALED_INPUT_CHECK_ONLY").is_some() {
++                scaled_input::run_deleted();
+             } else if std::env::var_os("NSH_DOWNLOAD_REDIRECT_CHECK_ONLY").is_some() {
+                 download_redirect::run();
+             } else if std::env::var_os("NSH_INPUT_WHEEL_CHAIN_CHECK_ONLY").is_some() {
+@@ -237,6 +239,7 @@ fn main() {
+                 scaled_input::run();
+                 zoom::run();
+                 deleted_scroll::run();
++                scaled_input::run_deleted();
+                 download_redirect::run();
+                 mount::run();
+                 // Last: it makes the process an accessory app.
+diff --git a/crates/nsh-platform-macos/tests/native/scaled_input.rs b/crates/nsh-platform-macos/tests/native/scaled_input.rs
+index 6472da18a..5a966a6c9 100644
+--- a/crates/nsh-platform-macos/tests/native/scaled_input.rs
++++ b/crates/nsh-platform-macos/tests/native/scaled_input.rs
+@@ -6,11 +6,12 @@
+ //! natural bounds, so its geometry carries the scale: the editor draws in
+ //! the box, a click lands where it shows, the caret goes to the character
+ //! under it, and a sibling stacked over the transformed view stays over the
+-//! pad and takes its presses.
++//! pad and takes its presses. Deleting the scaled view frees it, the input
++//! and the pad ([`run_deleted`]).
+ 
+ use std::{
+     cell::RefCell,
+-    sync::atomic::{AtomicUsize, Ordering},
++    sync::atomic::{AtomicBool, AtomicUsize, Ordering},
+     time::{Duration, Instant},
+ };
+ 
+@@ -18,7 +19,10 @@ use nsh_base::input;
+ use nsh_core::{geometry::px, prelude::*};
+ use nsh_platform_macos::{
+     self as platform,
+-    objc2::{MainThreadMarker, MainThreadOnly, Message, rc::Retained},
++    objc2::{
++        MainThreadMarker, MainThreadOnly, Message,
++        rc::{Retained, Weak, autoreleasepool},
++    },
+     objc2_app_kit::{
+         NSAccessibility, NSApplication, NSBackingStoreType, NSEvent, NSEventModifierFlags,
+         NSEventType, NSTextField, NSTextView, NSView, NSWindow, NSWindowStyleMask,
+@@ -554,3 +558,115 @@ pub(super) fn run() {
+         "scaled_input: nested and rounded clips, scrolling, focus and accessibility checked at 0.6, 1.0 and 1.4"
+     );
+ }
++
++/// Cleared for [`DeletedPage`] to delete its scaled view.
++static SHOW_SCALED: AtomicBool = AtomicBool::new(true);
++
++/// A field under a scaled view the test deletes; the view's parent, which
++/// hosts the lifted pad, stays.
++#[component]
++fn DeletedPage() -> impl IntoElement {
++    let show = signal(true);
++    set_interval(Duration::from_millis(5), move || {
++        show.set(SHOW_SCALED.load(Ordering::SeqCst))
++    });
++    view().size_full().child(when(
++        move || show.get(),
++        || {
++            view()
++                .absolute()
++                .left(px(20.0))
++                .top(px(20.0))
++                .w(px(180.0))
++                .h(px(60.0))
++                .origin_top_left()
++                .scale(SCALE as f32)
++                .test_id("scaled")
++                .child(
++                    input()
++                        .w(px(FIELD.2))
++                        .h(px(FIELD.3))
++                        .test_id("field")
++                        .default_value("Hello world"),
++                )
++        },
++    ))
++}
++
++/// The pad of the root's only input, wherever it is hosted.
++fn any_pad(root: &NSView) -> Option<Retained<NSView>> {
++    let field = find(root, &|v| v.downcast_ref::<NSTextField>().is_some())?;
++    // SAFETY: AppKit's getter on the main thread.
++    unsafe { field.superview() }
++}
++
++/// Deleting the view a pad is lifted above frees it, the input and the pad:
++/// the host's entry for the pad does not hold the view it rides above, which
++/// would keep the deleted subtree alive through the input whose drop lets go
++/// of that entry. The window is ordered in without activating the app.
++pub(super) fn run_deleted() {
++    let mtm = MainThreadMarker::new().expect("the checks run on the main thread");
++    NSApplication::sharedApplication(mtm).finishLaunching();
++    SHOW_SCALED.store(true, Ordering::SeqCst);
++    // SAFETY: The window is created on the process main thread.
++    let window = unsafe {
++        NSWindow::initWithContentRect_styleMask_backing_defer(
++            NSWindow::alloc(mtm),
++            NSRect::new(
++                NSPoint::new(200.0, 200.0),
++                NSSize::new(VIEWPORT.0, VIEWPORT.1),
++            ),
++            NSWindowStyleMask::Titled,
++            NSBackingStoreType::Buffered,
++            false,
++        )
++    };
++    // SAFETY: This scope retains the window until after it closes.
++    unsafe { window.setReleasedWhenClosed(false) };
++    window.setTitle(&NSString::from_str("NSH deleted scaled input"));
++    let options = platform::AppOptions {
++        size: (VIEWPORT.0 as i32, VIEWPORT.1 as i32),
++        ..Default::default()
++    };
++    let surface = platform::AppView::new(mtm, options);
++    window.setContentView(Some(&surface.view()));
++    surface.load(platform::App::Rust(platform::Root::of::<DeletedPage>()));
++    // In front, but neither key nor active: the user's app keeps the focus.
++    window.orderFrontRegardless();
++    let root = surface.view();
++    until("the pad lifted out of the input view", || {
++        autoreleasepool(|_| {
++            let (Some(input), Some(pad)) = (view_with_id(&root, "field"), any_pad(&root)) else {
++                return false;
++            };
++            !pad.isDescendantOf(&input)
++        })
++    });
++    // Only weak references from here: the check keeps none of them alive.
++    let views: Vec<(&str, Weak<NSView>)> = autoreleasepool(|_| {
++        [("scaled view", "scaled"), ("input view", "field")]
++            .into_iter()
++            .map(|(what, id)| (what, Weak::from_retained(&view_with_id(&root, id).unwrap())))
++            .chain([("pad", Weak::from_retained(&any_pad(&root).unwrap()))])
++            .collect()
++    });
++    SHOW_SCALED.store(false, Ordering::SeqCst);
++    until("the scaled view's deletion", || {
++        autoreleasepool(|_| view_with_id(&root, "scaled").is_none())
++    });
++    for (what, view) in &views {
++        until(
++            &format!("the deleted {what} is freed (the pad's host held its anchor)"),
++            || view.load().is_none(),
++        );
++    }
++    assert!(
++        autoreleasepool(|_| any_pad(&root).is_none()),
++        "the lifted pad stays in the window after its input was deleted"
++    );
++    println!(
++        "scaled_input: deleting the view a pad is lifted above frees it, the input and the pad"
++    );
++    surface.stop();
++    window.close();
++}

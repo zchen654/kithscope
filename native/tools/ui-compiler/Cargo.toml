@@ -1,0 +1,11 @@
+[package]
+name = "kithscope-ui-compiler"
+version = "0.1.0"
+edition = "2024"
+publish = false
+[workspace]
+[dependencies]
+nsh-core = { path = "../../../.tools/nsh-0.7/nsh/crates/nsh-core", features = ["declarations"] }
+nsh-base = { path = "../../../.tools/nsh-0.7/nsh/crates/nsh-base", default-features = false }
+nsh-bundler = { path = "../../../.tools/nsh-0.7/nsh/crates/nsh-bundler", default-features = false, features = ["bundle"] }
+nsh-js = { path = "../../../.tools/nsh-0.7/nsh/crates/nsh-js", default-features = false }

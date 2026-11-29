@@ -1,0 +1,141 @@
+#!/usr/bin/env python3
+"""Verify the committed native candidate offline; no app launch or real cluster.
+
+Synthetic TLS children bind IPv4 loopback and are reaped by their owning tests.
+Cached pinned Rust/NSH/TypeScript dependencies must already be installed.
+"""
+import argparse
+from datetime import datetime, timezone
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+
+ROOT = Path(__file__).resolve().parents[2]
+SOURCE = ['native/crates', 'native/ui', 'native/tools', 'native/scripts',
+          'native/Cargo.toml', 'native/Cargo.lock', 'native/rust-toolchain.toml',
+          'native/third-party', 'native/test-api', 'native/frontend-coverage.json',
+          'docs/contributing/UI_DESIGN.md']
+GENERATED = ['native/ui/Workspace.qbc', 'native/ui/native.d.ts']
+
+
+def require(value, message):
+    if not value:
+        raise RuntimeError(message)
+
+
+def git(*arguments):
+    return subprocess.check_output(['git', '-C', str(ROOT), *arguments], text=True).strip()
+
+
+def source_map():
+    require(not git('diff', '--name-only', 'HEAD', '--', *SOURCE),
+            'Commit native source/generated changes before verification')
+    require(not git('ls-files', '--others', '--exclude-standard', '--', *SOURCE),
+            'Untracked native source must be reviewed and committed first')
+    files = git('ls-files', '--', *SOURCE).splitlines()
+    require(files, 'No tracked native source')
+    require(all(not (ROOT / name).is_symlink() for name in files), 'Source symlink refused')
+    return {name: hashlib.sha256((ROOT / name).read_bytes()).hexdigest() for name in files}
+
+
+def coverage():
+    value = json.loads((ROOT / 'native/frontend-coverage.json').read_text())
+    text = (ROOT / 'native/crates/kithscope-app/src/backend.rs').read_text()
+    body = text.split('pub enum BackendAction {', 1)[1].split('}', 1)[0]
+    expected = re.findall(r'^    ([A-Z][A-Za-z0-9_]*),$', body, re.M)
+    actual = [action for group in value['groups'] for action in group['actions']]
+    require(len(actual) == len(set(actual)) and set(actual) == set(expected),
+            'Coverage actions differ from BackendAction or are duplicated')
+    require(value['actions'] == len(expected), 'Coverage count differs')
+    for group in value['groups']:
+        require(group['status'] in ('partial-workspace', 'backend-only', 'equivalent-workspace'),
+                'Unknown coverage status')
+        for name in group['source'] + group['representative_tests']:
+            path = Path(name)
+            require(not path.is_absolute() and '..' not in path.parts and
+                    (ROOT / 'native' / path).is_file(), 'Coverage evidence path missing/unsafe')
+    return {'actions': len(actual), 'groups': len(value['groups'])}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--output-dir', required=True, type=Path,
+                        help='Fresh evidence directory under native/artifacts')
+    parser.add_argument('--package', type=Path, help='Optional explicit local package directory to audit')
+    args = parser.parse_args()
+    output = args.output_dir.resolve()
+    require(output.is_relative_to(ROOT / 'native/artifacts') and not output.exists(),
+            'Choose a new directory under native/artifacts; preserve prior evidence')
+    if args.package:
+        require(args.package.resolve().is_relative_to(ROOT / 'native/artifacts') and
+                (args.package / 'PACKAGE-MANIFEST.json').is_file(), 'Choose an explicit owned local package')
+    before = source_map()
+    mapping = coverage()
+    output.mkdir(parents=True, mode=0o700)
+    environment = os.environ.copy()
+    environment.update(CARGO_NET_OFFLINE='true', RUSTUP_AUTO_INSTALL='0')
+    for name in list(environment):
+        if name.startswith('KITHSCOPE_TEST_'):
+            environment.pop(name)
+    receipt = {'passed': False, 'source_commit': git('rev-parse', 'HEAD'),
+               'started_utc': datetime.now(timezone.utc).isoformat(), 'coverage': mapping,
+               'app_launched': False, 'native_ui_checked': False, 'real_cluster_used': False,
+               'source_inputs': before, 'steps': []}
+    cargo = str(ROOT / 'native/scripts/cargo-local')
+
+    def run(name, command):
+        print(f'Checking {name}', flush=True)
+        step = {'name': name, 'command': command, 'log': name + '.log'}
+        receipt['steps'].append(step)
+        with (output / step['log']).open('x') as log:
+            result = subprocess.run(command, cwd=ROOT, env=environment, stdout=log,
+                                    stderr=subprocess.STDOUT, timeout=1200)
+        step['exit_code'] = result.returncode
+        require(result.returncode == 0, f'{name} failed; inspect {output / step["log"]}')
+
+    try:
+        run('bindings', [str(ROOT / 'native/scripts/build-ui')])
+        require(not git('diff', '--name-only', 'HEAD', '--', *GENERATED),
+                'Generated bindings/bytecode differ; review, commit and rerun')
+        run('format', [cargo, 'fmt', '--all', '--check'])
+        run('workspace', [cargo, 'test', '--workspace', '--locked', '--offline'])
+        # Explicit allowlist: never a broad --ignored invocation or live test filter.
+        for case in ('explicit_loopback_rate_limit_recovery_and_cancellation',
+                     'explicit_loopback_tls_and_authentication_errors',
+                     'explicit_loopback_paginated_progress_and_obsolete_page_isolation',
+                     'explicit_loopback_frontend_metrics_and_ephemeral_resource'):
+            run(case, [cargo, 'test', '--locked', '--offline', '-p', 'kithscope-app', case,
+                       '--', '--ignored', '--nocapture', '--test-threads=1'])
+            require('test result: ok. 1 passed;' in (output / (case + '.log')).read_text(),
+                    'Explicit fixture case did not execute exactly once')
+        run('clippy', [cargo, 'clippy', '--workspace', '--all-targets', '--locked', '--offline', '--', '-D', 'warnings'])
+        run('production-features', [cargo, 'tree', '--locked', '--offline', '-p', 'kithscope-app',
+                                   '--target', 'aarch64-apple-darwin', '--edges', 'normal,build,features'])
+        features = (output / 'production-features.log').read_text()
+        require(not re.search(r'nsh-core feature "declarations"|\b(nsh-testing|kithscope-ui-build|kithscope-ui-compiler|boa_engine|gpui) v', features),
+                'Dev/compiler/unsupported feature entered production')
+        run('production-notices', [sys.executable, str(ROOT / 'native/scripts/collect-release-notices.py'),
+                                   '--output-dir', str(output / 'notices')])
+        if args.package:
+            build = json.loads((args.package / 'Kithscope.app/Contents/Resources/KITHSCOPE-BUILD-INPUTS.json').read_text())
+            package_commit = build['git_head']
+            require(re.fullmatch('[0-9a-f]{40}', package_commit) is not None, 'Invalid package source commit')
+            run('package-source', ['git', 'merge-base', '--is-ancestor', package_commit, receipt['source_commit']])
+            run('package', [sys.executable, str(ROOT / 'native/scripts/audit-package'),
+                            '--package', str(args.package.resolve()), '--commit', package_commit,
+                            '--receipt', str(output / 'PACKAGE-AUDIT.json')])
+        require(before == source_map() and receipt['source_commit'] == git('rev-parse', 'HEAD'),
+                'Source changed during verification')
+        receipt['passed'] = True
+    finally:
+        receipt['finished_utc'] = datetime.now(timezone.utc).isoformat()
+        (output / 'CHECKS.json').write_text(json.dumps(receipt, indent=2) + '\n')
+    print(json.dumps({'passed': True, 'receipt': str(output / 'CHECKS.json')}))
+
+
+if __name__ == '__main__':
+    main()

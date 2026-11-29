@@ -1,0 +1,76 @@
+{
+  "owner_uuid": "8221c5d1-9a58-48c5-98ad-1c7771b5cbae",
+  "image": "docker.io/library/rust@sha256:e566673f94ee3013baae79d08125b5ca1e66e9be2db8d4e07f2e4f81b5b99807",
+  "applied": false,
+  "git_url": "http://kithscope-owned-source.kithscope-nonui-source.svc.cluster.local:8080/repo.git",
+  "chart_url": "http://kithscope-owned-source.kithscope-nonui-source.svc.cluster.local:8080/charts",
+  "commits": {
+    "one": "f396507bd30d70f9c6c38050bc04faa6913ded34",
+    "two": "5697a5c401dccad6f5aa94a24424558a4825f89b"
+  },
+  "chart": {
+    "name": "kithscope-provider-fixture",
+    "version": "0.1.0",
+    "file": "assets/charts/kithscope-provider-fixture-0.1.0.tgz",
+    "sha256": "e82bbe3f0d9a11e9da6f2e05d55741e4c0bbc7fe4881a7ad3e861ea2a665ecc1",
+    "index_sha256": "016659c8f5b966680a8e79bab4ad25684dd4a023fca3cc433bcffa379e537a70"
+  },
+  "manifest": {
+    "file": "source.yaml",
+    "bytes": 28235,
+    "sha256": "38fc5f687923015e733f39d220e39d34b6db846829bacda5b71f915f78e3b171",
+    "objects": [
+      {
+        "kind": "Namespace",
+        "name": "kithscope-nonui-source",
+        "namespace": null
+      },
+      {
+        "kind": "Namespace",
+        "name": "kithscope-gitops",
+        "namespace": null
+      },
+      {
+        "kind": "ConfigMap",
+        "name": "kithscope-owned-source-git",
+        "namespace": "kithscope-nonui-source"
+      },
+      {
+        "kind": "ConfigMap",
+        "name": "kithscope-owned-source-ref",
+        "namespace": "kithscope-nonui-source"
+      },
+      {
+        "kind": "ConfigMap",
+        "name": "kithscope-owned-source-assets-v2",
+        "namespace": "kithscope-nonui-source"
+      },
+      {
+        "kind": "Deployment",
+        "name": "kithscope-owned-source",
+        "namespace": "kithscope-nonui-source"
+      },
+      {
+        "kind": "Service",
+        "name": "kithscope-owned-source",
+        "namespace": "kithscope-nonui-source"
+      }
+    ]
+  },
+  "source_server_sha256": "2f86757a291001f87d4725cdbef5cea442c7e518fa00fefaa56b52ade13d07df",
+  "object_files": {
+    "objects/07/f64b9eb2ff903c52364671343e09210c16a49a": "7b0f52bb7c9cc5c629237642f018bf8cea1f4deb1d2e24b3f766904712099d4a",
+    "objects/2a/0cb592e94d550040f51c03661c9ff06b7920fa": "0fcedc315892993ca7606d51bc7e5203c257b8867f28624054176375d28c9f6c",
+    "objects/39/22d6f2d659083433e7bec048fe52cebc3a2cf8": "dac74419523245df1fc452ff04aae18a63a6d410608dbeaada9e4919476cb151",
+    "objects/46/abf5485b11c856f895dc3eb05e1c8a9fda124a": "96381be34d3a9e35dcb8379e3228645188bb7d96c73a9d80371767f42fb3ea1f",
+    "objects/56/97a5c401dccad6f5aa94a24424558a4825f89b": "023fe39c9715cdda5a03c7f352c378f1a31289f4bee40bf0f73c851f180afc61",
+    "objects/89/24f7156a2dcb11beac289177485a14264503cf": "6ad7d49dc6463fc8323aab572aec736344914fcf4b9fe27205295040f9edf521",
+    "objects/91/0a390097cb1d8608bf31d07ef2ef37026af55d": "351732982c3f8af384b0d6ec878ad98273a837419eef92b1ac335df426e1f951",
+    "objects/a1/9999eb1eff76dad03f0d097cfa51921e337bac": "70510b4323e4fb5acbad235a165b5d6eb44010d2b6014d67dd17915a66b5bd89",
+    "objects/d4/b41763c273501149b4d257ed8ac421ffe41893": "0b85da31ac003372927e67e782943b9d47d8f194494811027dabd093ab7443e5",
+    "objects/d9/9112bd8de6d904d93170c72e3674c2a16e1d02": "6dbee3850d049e5e84bbdf63dd34107460988104881e409c62eb41abc202e959",
+    "objects/ee/9645ef64588b0f3f9a2ab742dedcdff57c0aa5": "b66ac996a45764fbd0369e6d7b3d5d8b69dcec4f4fdf4a0a8604f981c731dbcd",
+    "objects/f3/96507bd30d70f9c6c38050bc04faa6913ded34": "69f8465ece2cd1e44422def8e10eb5439edb3f50a86771861ee4369cec081df6"
+  },
+  "git_version": "git version 2.54.0 (Apple Git-157)"
+}

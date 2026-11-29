@@ -1,0 +1,127 @@
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: kithscope-prometheus
+  labels:
+    kithscope.test/owner: 8221c5d1-9a58-48c5-98ad-1c7771b5cbae
+    kithscope.test/lab: non-ui-20261107
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: prometheus
+  namespace: kithscope-prometheus
+  labels:
+    kithscope.test/owner: 8221c5d1-9a58-48c5-98ad-1c7771b5cbae
+    kithscope.test/lab: non-ui-20261107
+    app: kithscope-prometheus
+data:
+  prometheus.yml: |
+    global:
+      scrape_interval: 15s
+      evaluation_interval: 15s
+    scrape_configs:
+      - job_name: prometheus
+        static_configs:
+          - targets: ["127.0.0.1:9090"]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: prometheus
+  namespace: kithscope-prometheus
+  labels:
+    kithscope.test/owner: 8221c5d1-9a58-48c5-98ad-1c7771b5cbae
+    kithscope.test/lab: non-ui-20261107
+    app: kithscope-prometheus
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: kithscope-prometheus
+  template:
+    metadata:
+      labels:
+        kithscope.test/owner: 8221c5d1-9a58-48c5-98ad-1c7771b5cbae
+        kithscope.test/lab: non-ui-20261107
+        app: kithscope-prometheus
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        fsGroup: 65534
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+      - name: prometheus
+        image: quay.io/prometheus/prometheus@sha256:9332054523223e2ddc18d8101799d54a4a8d823b030c53216f063a6c117773cd
+        imagePullPolicy: IfNotPresent
+        args:
+        - "--config.file=/etc/prometheus/prometheus.yml"
+        - "--storage.tsdb.path=/prometheus"
+        - "--storage.tsdb.retention.time=1h"
+        - "--storage.tsdb.retention.size=128MB"
+        - "--storage.tsdb.wal-segment-size=16MB"
+        - "--query.max-concurrency=2"
+        - "--query.timeout=15s"
+        - "--query.max-samples=100000"
+        - "--web.listen-address=:9090"
+        ports:
+        - name: http
+          containerPort: 9090
+        resources:
+          requests:
+            cpu: 100m
+            memory: 192Mi
+            ephemeral-storage: 32Mi
+          limits:
+            cpu: 500m
+            memory: 512Mi
+            ephemeral-storage: 640Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+            - ALL
+        readinessProbe:
+          httpGet:
+            path: "/-/ready"
+            port: http
+        livenessProbe:
+          httpGet:
+            path: "/-/healthy"
+            port: http
+        volumeMounts:
+        - name: config
+          mountPath: "/etc/prometheus"
+          readOnly: true
+        - name: data
+          mountPath: "/prometheus"
+      volumes:
+      - name: config
+        configMap:
+          name: prometheus
+      - name: data
+        emptyDir:
+          sizeLimit: 512Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: prometheus
+  namespace: kithscope-prometheus
+  labels:
+    kithscope.test/owner: 8221c5d1-9a58-48c5-98ad-1c7771b5cbae
+    kithscope.test/lab: non-ui-20261107
+    app: kithscope-prometheus
+spec:
+  type: ClusterIP
+  selector:
+    app: kithscope-prometheus
+  ports:
+  - name: http
+    port: 9090
+    targetPort: http
