@@ -1,0 +1,58 @@
+#!/usr/bin/env python3
+"""Create a drag-to-Applications DMG from an audited Kithscope package."""
+import argparse
+import os
+from pathlib import Path
+import plistlib
+import subprocess
+import tempfile
+
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--package', type=Path, required=True)
+parser.add_argument('--output', type=Path, required=True)
+args = parser.parse_args()
+root = Path(__file__).resolve().parents[2]
+package = args.package.resolve(strict=True)
+dest = args.output.resolve()
+if dest.exists() or dest.suffix != '.dmg':
+    parser.error('Choose a new .dmg file.')
+dest.parent.mkdir(parents=True, exist_ok=True)
+
+
+def run(*argv):
+    subprocess.run(argv, check=True)
+
+
+with tempfile.TemporaryDirectory(dir=dest.parent, prefix='.kithscope-dmg-') as tmp:
+    work = Path(tmp)
+    head = subprocess.check_output(['git', '-C', root, 'rev-parse', 'HEAD'], text=True).strip()
+    run(root / 'native/scripts/audit-package', '--package', package, '--commit', head,
+        '--receipt', work / 'audit.json')
+    stage = work / 'stage'
+    stage.mkdir()
+    run('/usr/bin/ditto', package / 'Kithscope.app', stage / 'Kithscope.app')
+    (stage / 'Applications').symlink_to('/Applications')
+    dmg = work / 'Kithscope.dmg'
+    run('/usr/bin/hdiutil', 'create', '-format', 'UDZO', '-fs', 'HFS+',
+        '-volname', 'Kithscope', '-srcfolder', stage, dmg)
+    run('/usr/bin/hdiutil', 'verify', dmg)
+    mount = work / 'mounted'
+    mount.mkdir()
+    run('/usr/bin/hdiutil', 'attach', '-readonly', '-nobrowse', '-mountpoint', mount, dmg)
+    try:
+        app = mount / 'Kithscope.app'
+        if (mount / 'Applications').readlink() != Path('/Applications'):
+            raise ValueError('Applications link is missing or incorrect')
+        run('/usr/bin/codesign', '--verify', '--deep', '--strict', app)
+        with (app / 'Contents/Info.plist').open('rb') as stream:
+            exe = plistlib.load(stream)['CFBundleExecutable']
+        binary = app / 'Contents/MacOS' / exe
+        run('/usr/bin/lipo', binary, '-verify_arch', 'arm64')
+        env = dict(os.environ, KITHSCOPE_DEVELOPER_FIXTURES='1',
+                   KITHSCOPE_SETTINGS_PATH=str(work / 'settings.json'),
+                   KUBECONFIG=str(work / 'unused-kubeconfig'))
+        subprocess.run([binary, '--smoke'], env=env, timeout=60, check=True)
+    finally:
+        run('/usr/bin/hdiutil', 'detach', mount)
+    # Publish only the verified image. A competing output must not be overwritten.
+    dest.hardlink_to(dmg)

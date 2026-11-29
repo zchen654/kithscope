@@ -1,0 +1,64 @@
+name: macOS release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  package:
+    runs-on: macos-15
+    timeout-minutes: 120
+    env:
+      CARGO_INCREMENTAL: '0'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Match the tag to the application version
+        run: |
+          version=$(python3 -c 'import tomllib; print(tomllib.load(open("native/Cargo.toml","rb"))["workspace"]["package"]["version"])')
+          test "$GITHUB_REF_NAME" = "v$version"
+      - uses: ./.github/actions/prepare
+        with:
+          ui-tools: 'true'
+      - name: Build, audit and mount the installer
+        env:
+          CARGO_NET_OFFLINE: 'true'
+        run: |
+          export RUSTFLAGS="--remap-path-prefix=$GITHUB_WORKSPACE=/src/kithscope --remap-path-prefix=$HOME=/build"
+          pkg=native/artifacts/package
+          python3 native/scripts/package-tsx-macos --output-dir "$pkg"
+          git diff --exit-code -- native/ui
+          native/scripts/package-dmg-macos --package "$pkg" --output "dist/Kithscope-${GITHUB_REF_NAME#v}-macos-arm64.dmg"
+          cd dist && shasum -a 256 *.dmg > SHA256SUMS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: macos-installer
+          path: dist/
+          if-no-files-found: error
+          retention-days: 2
+          compression-level: 0
+  publish:
+    runs-on: ubuntu-24.04
+    needs: package
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: macos-installer
+          path: dist
+      - name: Publish audited installer and checksum
+        working-directory: dist
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum --check SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "Kithscope $GITHUB_REF_NAME" \
+            --notes 'Native Kubernetes desktop client for Apple silicon, macOS 14 or later. Open the DMG and drag Kithscope into Applications. This build is ad-hoc signed and has not been notarized by Apple. Linux and Windows are available as experimental source targets.' \
+            ./*.dmg SHA256SUMS

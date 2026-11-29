@@ -9,6 +9,10 @@ repository root:
 native/scripts/cargo-local test --workspace --locked --offline
 ```
 
+Pull requests build the desktop application on standard GitHub-hosted macOS,
+Windows and Linux runners with synthetic fixtures. The macOS job also checks
+the committed UI bundle and runs the workspace tests.
+
 ## Where to make a change
 
 | Area | Where to start |

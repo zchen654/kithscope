@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  macOS 14+ · Apple silicon · <a href="#install">Build from source</a> · <a href="LICENSE">Apache-2.0</a>
+  macOS 14+ · Apple silicon · <a href="#install">Install</a> · <a href="LICENSE">Apache-2.0</a>
 </p>
 
 <p align="center">
@@ -19,8 +19,12 @@
 
 ## Install
 
-Kithscope currently runs on Apple silicon Macs with macOS 14 or later.
-Windows and Linux support is planned.
+Download the Apple silicon disk image from [GitHub Releases](https://github.com/zchen654/kithscope/releases/latest), open it and drag Kithscope into Applications. Requires macOS 14 or later. The first release uses an ad-hoc signature and has not been notarized by Apple.
+
+### Build from source
+
+Linux and Windows have [experimental source builds](native/README.md#experimental-desktop-source-builds).
+For macOS, use the steps below.
 
 Follow the [first-build setup](native/README.md#first-build-on-apple-silicon)
 once to install the pinned dependencies. Then run from the repository root:

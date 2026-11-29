@@ -10,6 +10,7 @@ import plistlib
 import shutil
 import subprocess
 import sys
+import tomllib
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--output-dir', type=Path, required=True, help='New versioned local artifact directory; existing packages are preserved')
@@ -24,6 +25,8 @@ else:
     build_env.pop('KITHSCOPE_BUILD_PROFILE', None)
 root = Path(__file__).resolve().parents[2]
 native = root / 'native'
+with (native / 'Cargo.toml').open('rb') as manifest:
+    app_version = tomllib.load(manifest)['workspace']['package']['version']
 # Glass Beacon, the approved app icon (native/assets/app-icon/README.md).
 app_icon = native / 'assets/app-icon/Kithscope.icns'
 if sys.platform != 'darwin':
@@ -158,7 +161,7 @@ with (contents / 'Info.plist').open('wb') as out:
         'CFBundleInfoDictionaryVersion': '6.0',
         'CFBundleName': bundle_name,
         'CFBundlePackageType': 'APPL',
-        'CFBundleShortVersionString': '0.1.0',
+        'CFBundleShortVersionString': app_version,
         'CFBundleVersion': '1',
         'LSMinimumSystemVersion': '14.0',
         'NSHighResolutionCapable': True,
@@ -189,7 +192,7 @@ receipt = {
     'architecture': subprocess.check_output(['/usr/bin/lipo', '-archs', str(binary)], text=True).strip(),
     'nsh_provenance': nsh_provenance,
     'third_party_notices': notice_bindings,
-    'signing': 'ad-hoc local signature; not notarized or approved for public release',
+    'signing': 'ad-hoc signature; not notarized',
     'source_inputs_sha256': input_digest,
     'bytecode_sha256': inputs['native/ui/Workspace.qbc'],
     'bundle_files': {str(path.relative_to(app)): hashlib.sha256(path.read_bytes()).hexdigest() for path in sorted(files)},
