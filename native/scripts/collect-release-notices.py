@@ -157,7 +157,7 @@ def verify_registry(base, checksum, paths):
 def collect(root, target=TARGET):
     root = Path(root).resolve()
     metadata_args = ['metadata', '--format-version', '1', '--locked', '--offline', '--filter-platform', target]
-    tree_args = ['tree', '--color', 'never', '--locked', '--offline', '-p', 'kithscope-app', '--target', target, '-e', 'normal,build', '--prefix', 'none', '--format', '{p}']
+    tree_args = ['tree', '--color', 'never', '--locked', '--offline', '-p', 'kithscope-app', '--target', target, '-e', 'normal,build', '--prefix', 'none']
     metadata_raw, tree_raw = cargo(root, metadata_args), cargo(root, tree_args)
     metadata = json.loads(metadata_raw)
     packages = select_packages(metadata, tree_raw)
