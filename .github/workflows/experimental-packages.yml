@@ -51,6 +51,11 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends libgtk-4-dev libclang-dev clang pkg-config dpkg-dev
       - uses: ./.github/actions/prepare
+      - name: Collect notices for the tagged target
+        run: |
+          py=python3
+          if [[ "$RUNNER_OS" == Windows ]]; then py=python; fi
+          "$py" .packaging/native/scripts/collect-release-notices.py --source-root . --target "$TARGET" --output-dir notices
       - name: Build the tagged source offline
         run: |
           native/scripts/cargo-local build --release --locked --offline --target "$TARGET" -p kithscope-app --bin kithscope-app
@@ -58,7 +63,7 @@ jobs:
         run: |
           py=python3
           if [[ "$RUNNER_OS" == Windows ]]; then py=python; fi
-          "$py" .packaging/native/scripts/package-experimental-desktop --tag "$TAG" --output dist
+          "$py" .packaging/native/scripts/package-experimental-desktop --tag "$TAG" --notices notices --output dist
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: experimental-${{ matrix.os }}

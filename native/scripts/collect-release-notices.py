@@ -39,8 +39,11 @@ def read(path, limit=2 * 1024 * 1024):
 def cargo(root, arguments):
     command = [str(root / 'native/scripts/cargo-local'), *arguments]
     if os.name == 'nt':
-        command = ['bash', 'native/scripts/cargo-local', *arguments]
-    result = subprocess.run(command, cwd=root, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=90, check=True)
+        # Windows also exposes a WSL bash launcher. Use the shell shipped with Git.
+        git_exec = subprocess.check_output(['git', '--exec-path'], text=True).strip()
+        git_bash = Path(git_exec).parents[2] / 'bin/bash.exe'
+        command = [str(git_bash), 'native/scripts/cargo-local', *arguments]
+    result = subprocess.run(command, cwd=root, stdout=subprocess.PIPE, timeout=90, check=True)
     require(len(result.stdout) <= 16 * 1024 * 1024, 'Cargo inventory exceeds bound')
     return result.stdout
 
@@ -291,10 +294,13 @@ def collect(root, target=TARGET):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output-dir', required=True, type=Path)
+    parser.add_argument('--target', default=TARGET)
+    parser.add_argument('--source-root', type=Path, default=Path(__file__).resolve().parents[2])
     args = parser.parse_args()
-    root = Path(__file__).resolve().parents[2]
+    root = args.source_root.resolve()
     require(not args.output_dir.exists(), 'Choose a fresh notices directory; preserve prior evidence')
-    inventory, files = collect(root)
+    inventory, files = collect(root, args.target)
+    require(not inventory['unresolved_notice_texts'], f"Missing notices: {inventory['unresolved_notice_texts']}")
     args.output_dir.mkdir(parents=True, mode=0o700)
     for name, data in sorted(files.items()):
         path = args.output_dir / name

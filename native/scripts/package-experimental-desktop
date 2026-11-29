@@ -6,7 +6,6 @@ import json
 import os
 from pathlib import Path
 import re
-import runpy
 import shutil
 import subprocess
 import tempfile
@@ -15,6 +14,7 @@ import zipfile
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--tag', required=True)
+parser.add_argument('--notices', type=Path, required=True)
 parser.add_argument('--output', type=Path, required=True)
 args = parser.parse_args()
 root = Path.cwd()
@@ -31,19 +31,17 @@ if commit != git('rev-parse', args.tag + '^{commit}') or git('status', '--porcel
 windows = os.name == 'nt'
 target = 'x86_64-pc-windows-msvc' if windows else 'x86_64-unknown-linux-gnu'
 binary = root / 'native/target' / target / 'release' / ('kithscope-app.exe' if windows else 'kithscope-app')
-collector = runpy.run_path(str(Path(__file__).with_name('collect-release-notices.py')))
-inventory, documents = collector['collect'](root, target)
-if inventory['unresolved_notice_texts']:
-    raise ValueError(inventory['unresolved_notice_texts'])
+inventory = json.loads((args.notices / 'DEPENDENCY-INVENTORY.json').read_bytes())
+lock_digest = hashlib.sha256((root / 'native/Cargo.lock').read_bytes()).hexdigest()
+if (inventory['target'] != target or inventory['unresolved_notice_texts']
+        or inventory['input_bindings']['native/Cargo.lock'] != lock_digest):
+    parser.error('The generated notices must match this target and lockfile.')
 with tempfile.TemporaryDirectory() as td:
     tmp = Path(td)
     stage = tmp / 'stage'
     docs = stage if windows else stage / 'usr/share/doc/kithscope'
     docs.mkdir(parents=True)
-    for name, data in documents.items():
-        path = docs / 'ThirdParty' / name
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(data)
+    shutil.copytree(args.notices, docs / 'ThirdParty')
     shutil.copyfile(root / 'LICENSE', docs / ('LICENSE.txt' if windows else 'copyright'))
     (docs / 'BUILD.json').write_text(json.dumps(dict(tag=args.tag, commit=commit, target=target,
         binary_sha256=hashlib.sha256(binary.read_bytes()).hexdigest()), indent=2) + '\n')
