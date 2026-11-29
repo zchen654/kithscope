@@ -55,11 +55,12 @@ def select_packages(metadata, tree):
     for package in packages:
         by_key.setdefault((package['name'], package['version']), []).append(package)
     selected = {}
-    for line in tree.decode().splitlines():
+    for raw_line in tree.decode().splitlines():
+        line = raw_line.strip()
         if not line or line.startswith('['):
             continue
         parts = line.split()
-        require(len(parts) >= 2 and parts[1].startswith('v'), 'Unexpected production cargo tree row')
+        require(len(parts) >= 2 and parts[1].startswith('v'), f'Unexpected production cargo tree row: {line[:240]!r}')
         matches = by_key.get((parts[0], parts[1][1:]), [])
         require(len(matches) == 1, 'Ambiguous/missing tree package metadata')
         package = matches[0]
@@ -156,7 +157,7 @@ def verify_registry(base, checksum, paths):
 def collect(root, target=TARGET):
     root = Path(root).resolve()
     metadata_args = ['metadata', '--format-version', '1', '--locked', '--offline', '--filter-platform', target]
-    tree_args = ['tree', '--locked', '--offline', '-p', 'kithscope-app', '--target', target, '-e', 'normal,build', '--prefix', 'none', '--format', '{p}']
+    tree_args = ['tree', '--color', 'never', '--locked', '--offline', '-p', 'kithscope-app', '--target', target, '-e', 'normal,build', '--prefix', 'none', '--format', '{p}']
     metadata_raw, tree_raw = cargo(root, metadata_args), cargo(root, tree_args)
     metadata = json.loads(metadata_raw)
     packages = select_packages(metadata, tree_raw)
