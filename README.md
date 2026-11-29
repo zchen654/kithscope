@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  macOS 14+ · Apple silicon · <a href="#install">Install</a> · <a href="LICENSE">Apache-2.0</a>
+  macOS · Windows and Ubuntu (experimental) · <a href="#install">Install</a> · <a href="LICENSE">Apache-2.0</a>
 </p>
 
 <p align="center">
@@ -19,7 +19,13 @@
 
 ## Install
 
-Download the Apple silicon disk image from [GitHub Releases](https://github.com/zchen654/kithscope/releases/latest), open it and drag Kithscope into Applications. Requires macOS 14 or later. The first release uses an ad-hoc signature and has not been notarized by Apple.
+Choose a package from [GitHub Releases](https://github.com/zchen654/kithscope/releases).
+
+| Platform | Install |
+| --- | --- |
+| macOS 14+, Apple silicon | Open the DMG and drag Kithscope into Applications. The app is ad-hoc signed and has not been notarized by Apple. |
+| Windows x64 · experimental | Extract the ZIP, then open `Kithscope.exe`. The executable is unsigned. |
+| Ubuntu 24.04 amd64 · experimental | Install the downloaded package with `sudo apt install ./Kithscope-*-ubuntu24.04-amd64.deb`, then launch Kithscope from the applications menu. |
 
 ### Build from source
 
