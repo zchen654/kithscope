@@ -1,0 +1,33 @@
+name: Prepare build inputs
+description: Install the pinned toolchain and populate the caches before the offline build.
+inputs:
+  ui-tools:
+    description: Install the macOS TypeScript compiler and fetch the separate UI bundler.
+    default: 'false'
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        UI_TOOLS: ${{ inputs.ui-tools }}
+      run: |
+        set -euo pipefail
+        toolchain=$(sed -n 's/^channel = "\(.*\)"/\1/p' native/rust-toolchain.toml)
+        rustup toolchain install "$toolchain" --profile minimal --component clippy --component rustfmt
+        py=python3
+        if [[ "$RUNNER_OS" == Windows ]]; then py=python; fi
+        revision=$("$py" -c 'import json; print(json.load(open("native/dependencies/nsh-0.7/manifest.json"))["revision"])')
+        git init -q .tools/nsh-upstream
+        git -C .tools/nsh-upstream fetch --no-tags --depth=1 https://github.com/longbridge/nsh.git "$revision"
+        git -C .tools/nsh-upstream checkout -q --detach FETCH_HEAD
+        "$py" native/scripts/prepare-nsh-0.7 --source .tools/nsh-upstream
+        native/scripts/cargo-local fetch --locked
+        if [[ "$UI_TOOLS" == true ]]; then
+          native/scripts/cargo-local fetch --locked --manifest-path tools/ui-compiler/Cargo.toml
+          archive="$RUNNER_TEMP/kithscope-tsc.tgz"
+          curl --fail --silent --show-error --location --retry 3 -o "$archive" https://registry.npmjs.org/@typescript/typescript-darwin-arm64/-/typescript-darwin-arm64-7.0.2.tgz
+          expected='gowzar9MwS/aRWp6f3a4KUqzRjAZjOsmGNCM6LcTgXum+dBfgsBVMN+AgvOCCbguXyick6LJhpBszxMebJ8syA=='
+          test "$(openssl dgst -sha512 -binary "$archive" | openssl base64 -A)" = "$expected"
+          mkdir -p .tools/typescript-7.0.2
+          tar -xzf "$archive" -C .tools/typescript-7.0.2
+        fi

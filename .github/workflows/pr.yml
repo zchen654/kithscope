@@ -1,0 +1,59 @@
+name: Pull request checks
+on: pull_request
+permissions:
+  contents: read
+concurrency:
+  group: pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  desktop:
+    name: Desktop (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 115
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, windows-2025, ubuntu-24.04]
+    env:
+      CARGO_INCREMENTAL: '0'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_PROFILE_TEST_DEBUG: '0'
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Install Linux build and display dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends libgtk-4-dev libclang-dev clang pkg-config xvfb xauth dbus-daemon
+      - uses: ./.github/actions/prepare
+        with:
+          ui-tools: ${{ runner.os == 'macOS' }}
+      - name: Check the embedded TSX bundle
+        if: runner.os == 'macOS'
+        run: |
+          CARGO_NET_OFFLINE=true native/scripts/build-ui
+          git diff --exit-code -- native/ui
+      - name: Build the desktop application
+        run: native/scripts/cargo-local build -p kithscope-app --bin kithscope-app --locked --offline
+      - name: Open and close a synthetic workspace
+        env:
+          KITHSCOPE_DEVELOPER_FIXTURES: '1'
+          KITHSCOPE_SETTINGS_PATH: ${{ runner.temp }}/kithscope-settings.json
+          KUBECONFIG: ${{ runner.temp }}/unused-kubeconfig
+        run: |
+          exe=native/target/debug/kithscope-app
+          case "$RUNNER_OS" in
+            Linux) dbus-run-session -- xvfb-run -a timeout 60 "$exe" --smoke ;;
+            Windows) /usr/bin/timeout 60 "$exe.exe" --smoke ;;
+            macOS) python3 -c 'import subprocess,sys; subprocess.run([sys.argv[1], "--smoke"], check=True, timeout=60)' "$exe" ;;
+          esac
+      - name: Run the synthetic workspace suite
+        if: runner.os == 'macOS'
+        env:
+          RUST_TEST_THREADS: '3'
+        run: native/scripts/cargo-local test --workspace --locked --offline
