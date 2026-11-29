@@ -38,7 +38,9 @@ def read(path, limit=2 * 1024 * 1024):
 
 def cargo(root, arguments):
     command = [str(root / 'native/scripts/cargo-local'), *arguments]
-    result = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=90, check=True)
+    if os.name == 'nt':
+        command = ['bash', 'native/scripts/cargo-local', *arguments]
+    result = subprocess.run(command, cwd=root, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=90, check=True)
     require(len(result.stdout) <= 16 * 1024 * 1024, 'Cargo inventory exceeds bound')
     return result.stdout
 
@@ -139,7 +141,7 @@ def verify_registry(base, checksum, paths):
         require(len(members) <= 100000, 'Registry archive entry bound exceeded')
         names = {member.name: member for member in members}
         for path in [base / 'Cargo.toml', *paths]:
-            relative = str(path.relative_to(base))
+            relative = path.relative_to(base).as_posix()
             member = names.get(base.name + '/' + relative)
             require(member is not None and member.isfile(), 'Notice/manifest missing from checksum-bound registry archive')
             with source.extractfile(member) as handle:
@@ -148,10 +150,10 @@ def verify_registry(base, checksum, paths):
     return archive
 
 
-def collect(root):
+def collect(root, target=TARGET):
     root = Path(root).resolve()
-    metadata_args = ['metadata', '--format-version', '1', '--locked', '--offline', '--filter-platform', TARGET]
-    tree_args = ['tree', '--locked', '--offline', '-p', 'kithscope-app', '--target', TARGET, '-e', 'normal,build', '--prefix', 'none', '--format', '{p}']
+    metadata_args = ['metadata', '--format-version', '1', '--locked', '--offline', '--filter-platform', target]
+    tree_args = ['tree', '--locked', '--offline', '-p', 'kithscope-app', '--target', target, '-e', 'normal,build', '--prefix', 'none', '--format', '{p}']
     metadata_raw, tree_raw = cargo(root, metadata_args), cargo(root, tree_args)
     metadata = json.loads(metadata_raw)
     packages = select_packages(metadata, tree_raw)
@@ -214,7 +216,7 @@ def collect(root):
             paths.append(nsh / 'LICENSE-APACHE')
             row['nsh_prepared_tree_sha256'] = provenance['prepared_tree_sha256']
         for path in sorted(set(paths)):
-            origin = ('nsh/' + str(path.relative_to(nsh))) if path.is_relative_to(nsh) else key + '/' + str(path.relative_to(base))
+            origin = ('nsh/' + path.relative_to(nsh).as_posix()) if path.is_relative_to(nsh) else key + '/' + path.relative_to(base).as_posix()
             row['notices'].append(document(path, origin))
         if not row['notices'] and not row['first_party']:
             supplement = supplements.get((name, version))
@@ -253,13 +255,13 @@ def collect(root):
         rows.append(row)
     document(root / 'native/crates/kithscope-app/assets/icons/LICENSE', 'kithscope-bundled/Lucide-LICENSE')
     document(nsh / 'KITHSCOPE-PROVENANCE.json', 'kithscope-bundled/NSH-KITHSCOPE-PROVENANCE.json')
-    bindings['native/scripts/collect-release-notices.py'] = sha(read(root / 'native/scripts/collect-release-notices.py'))
+    bindings['native/scripts/collect-release-notices.py'] = sha(read(Path(__file__)))
     bindings['native/Cargo.lock'] = sha(lock_bytes)
     bindings['native/rust-toolchain.toml'] = sha(read(root / 'native/rust-toolchain.toml'))
     bindings['native/third-party/release-notices/SUPPLEMENTS.json'] = sha(read(root / 'native/third-party/release-notices/SUPPLEMENTS.json'))
     icon_files = sorted((root / 'native/crates/kithscope-app/assets/icons').glob('*.svg'))
     icon_bindings = {path.name: sha(read(path)) for path in icon_files}
-    inventory = {'schema': 1, 'target': TARGET, 'root_package': 'kithscope-app', 'scope': 'Actual selected normal/build graph; includes build-time crates, not a claim every source component is linked',
+    inventory = {'schema': 1, 'target': target, 'root_package': 'kithscope-app', 'scope': 'Actual selected normal/build graph; includes build-time crates, not a claim every source component is linked',
                  'legal_status': 'Factual license metadata and source notices, not legal certification or a newly granted license',
                  'external_helm': 'Optional explicitly selected checksum-reviewed tool; not bundled',
                  'selection': 'Production cargo tree authoritative; dev/other-workspace feature-unified metadata is projected onto that tree',

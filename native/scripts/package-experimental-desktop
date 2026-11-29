@@ -1,0 +1,76 @@
+#!/usr/bin/env python3
+"""Package a release binary built from an exact tag on its native x64 runner."""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import runpy
+import shutil
+import subprocess
+import tempfile
+import tomllib
+import zipfile
+
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--tag', required=True)
+parser.add_argument('--output', type=Path, required=True)
+args = parser.parse_args()
+root = Path.cwd()
+output = args.output.resolve()
+output.mkdir(parents=True, exist_ok=True)
+version = tomllib.loads((root / 'native/Cargo.toml').read_text())['workspace']['package']['version']
+if not re.fullmatch(r'\d+\.\d+\.\d+', version) or args.tag != 'v' + version:
+    parser.error('Select the tag matching the workspace version.')
+def git(*argv):
+    return subprocess.check_output(['git', *argv], text=True).strip()
+commit = git('rev-parse', 'HEAD')
+if commit != git('rev-parse', args.tag + '^{commit}') or git('status', '--porcelain', '--untracked-files=no'):
+    parser.error('Packaging requires the clean tagged sources.')
+windows = os.name == 'nt'
+target = 'x86_64-pc-windows-msvc' if windows else 'x86_64-unknown-linux-gnu'
+binary = root / 'native/target' / target / 'release' / ('kithscope-app.exe' if windows else 'kithscope-app')
+collector = runpy.run_path(str(Path(__file__).with_name('collect-release-notices.py')))
+inventory, documents = collector['collect'](root, target)
+if inventory['unresolved_notice_texts']:
+    raise ValueError(inventory['unresolved_notice_texts'])
+with tempfile.TemporaryDirectory() as td:
+    tmp = Path(td)
+    stage = tmp / 'stage'
+    docs = stage if windows else stage / 'usr/share/doc/kithscope'
+    docs.mkdir(parents=True)
+    for name, data in documents.items():
+        path = docs / 'ThirdParty' / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data)
+    shutil.copyfile(root / 'LICENSE', docs / ('LICENSE.txt' if windows else 'copyright'))
+    (docs / 'BUILD.json').write_text(json.dumps(dict(tag=args.tag, commit=commit, target=target,
+        binary_sha256=hashlib.sha256(binary.read_bytes()).hexdigest()), indent=2) + '\n')
+    if windows:
+        shutil.copyfile(binary, stage / 'Kithscope.exe')
+        package = output / f'Kithscope-{version}-experimental-windows-x64.zip'
+        with zipfile.ZipFile(package, 'x', compression=zipfile.ZIP_DEFLATED) as z:
+            for path in sorted(stage.rglob('*')):
+                if path.is_file():
+                    z.write(path, 'Kithscope/' + path.relative_to(stage).as_posix())
+    else:
+        exe = stage / 'usr/bin/kithscope'
+        exe.parent.mkdir(parents=True)
+        shutil.copy2(binary, exe)
+        shutil.copytree(root / 'native/assets/app-icon/linux/hicolor', stage / 'usr/share/icons/hicolor')
+        apps = stage / 'usr/share/applications'
+        apps.mkdir(parents=True)
+        (apps / 'kithscope.desktop').write_text('[Desktop Entry]\nType=Application\nName=Kithscope\nExec=kithscope\nIcon=kithscope\nCategories=Development;System;\nTerminal=false\n')
+        control = tmp / 'debian/control'
+        control.parent.mkdir()
+        source = 'Source: kithscope\nSection: utils\nPriority: optional\nMaintainer: Kithscope Contributors <zchen654@users.noreply.github.com>\n'
+        control.write_text(source + '\nPackage: kithscope\nArchitecture: amd64\nDescription: Native Kubernetes desktop client\n')
+        raw = subprocess.check_output(['dpkg-shlibdeps', '-O', str(exe)], cwd=tmp, text=True)
+        deps = next(line.removeprefix('shlibs:Depends=') for line in raw.splitlines() if line.startswith('shlibs:Depends='))
+        meta = stage / 'DEBIAN'
+        meta.mkdir()
+        (meta / 'control').write_text(f'Package: kithscope\nVersion: {version}\nArchitecture: amd64\nMaintainer: Kithscope Contributors <zchen654@users.noreply.github.com>\nDepends: {deps}, libgtk-4-1 (>= 4.14)\nDescription: Native Kubernetes desktop client (experimental Linux build)\n')
+        package = output / f'Kithscope-{version}-experimental-ubuntu24.04-amd64.deb'
+        subprocess.run(['dpkg-deb', '--root-owner-group', '--build', stage, package], check=True)
+    print(package.name)

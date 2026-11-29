@@ -1,0 +1,98 @@
+name: Experimental desktop packages
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release tag to package
+        required: true
+        default: v0.1.0
+  pull_request:
+    paths:
+      - .github/workflows/experimental-packages.yml
+      - native/scripts/package-experimental-desktop
+      - native/scripts/collect-release-notices.py
+permissions:
+  contents: read
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            target: x86_64-unknown-linux-gnu
+          - os: windows-2025
+            target: x86_64-pc-windows-msvc
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 100
+    defaults:
+      run:
+        shell: bash
+    env:
+      TAG: ${{ inputs.tag || 'v0.1.0' }}
+      TARGET: ${{ matrix.target }}
+      CARGO_INCREMENTAL: '0'
+    steps:
+      - name: Preserve source and notice bytes
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: refs/tags/${{ env.TAG }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          path: .packaging
+          persist-credentials: false
+      - name: Install Linux build dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends libgtk-4-dev libclang-dev clang pkg-config dpkg-dev
+      - uses: ./.github/actions/prepare
+      - name: Build the tagged source offline
+        run: |
+          native/scripts/cargo-local build --release --locked --offline --target "$TARGET" -p kithscope-app --bin kithscope-app
+      - name: Package the executable with target-specific notices
+        run: |
+          py=python3
+          if [[ "$RUNNER_OS" == Windows ]]; then py=python; fi
+          "$py" .packaging/native/scripts/package-experimental-desktop --tag "$TAG" --output dist
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: experimental-${{ matrix.os }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: 5
+          compression-level: 0
+  smoke:
+    needs: package
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: experimental-${{ matrix.os }}
+          path: dist
+      - name: Install or extract and launch the shipped binary
+        shell: bash
+        env:
+          KITHSCOPE_DEVELOPER_FIXTURES: '1'
+          KITHSCOPE_SETTINGS_PATH: ${{ runner.temp }}/kithscope-package-settings.json
+          KUBECONFIG: ${{ runner.temp }}/unused-kubeconfig
+        run: |
+          set -euo pipefail
+          if [[ "$RUNNER_OS" == Linux ]]; then
+            sudo apt-get update -qq
+            sudo apt-get install -y ./dist/*.deb xvfb xauth dbus-daemon
+            dbus-run-session -- xvfb-run -a timeout 60 /usr/bin/kithscope --smoke 2>&1 | tee smoke.log
+          else
+            unzip -q 'dist/*.zip' -d installed
+            PATH="$(cygpath -u "$SYSTEMROOT")/System32:$(cygpath -u "$SYSTEMROOT")" /usr/bin/timeout 60 installed/Kithscope/Kithscope.exe --smoke 2>&1 | tee smoke.log
+          fi
+          grep -q 'fixture_rows=' smoke.log
+          grep -q 'first_snapshot_ms=' smoke.log
