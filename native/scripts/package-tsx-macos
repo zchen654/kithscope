@@ -47,6 +47,7 @@ def source_inputs():
             if path.is_file() and (path.suffix in {'.rs', '.toml', '.lock', '.tsx', '.ts', '.json', '.svg', '.qbc'} or path.name == 'LICENSE'):
                 paths.add(path)
     paths.update(native / name for name in ['Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml'])
+    paths.add(root / 'LICENSE')
     paths.add(root / 'docs/contributing/UI_DESIGN.md')
     paths.update(native / 'scripts' / name for name in ['cargo-local', 'build-ui', 'prepare-nsh-0.7', 'package-tsx-macos', 'collect-release-notices.py'])
     paths.update(path for path in (native / 'third-party/release-notices').rglob('*') if path.is_file())
@@ -124,6 +125,7 @@ shutil.copy2(native / 'crates/kithscope-app/assets/icons/LICENSE', contents / 'R
 shutil.copy2(nsh_source / 'LICENSE-APACHE', contents / 'Resources/NSH-LICENSE-APACHE.txt')
 shutil.copy2(nsh_source / 'KITHSCOPE-PROVENANCE.json', contents / 'Resources/NSH-KITHSCOPE-PROVENANCE.json')
 shutil.copy2(app_icon, contents / 'Resources/Kithscope.icns')
+shutil.copy2(root / 'LICENSE', contents / 'Resources/Kithscope-LICENSE.txt')
 nsh_version, = {row['version'] for row in notice_inventory['packages'] if row['name'] == 'nsh-core'}
 build_inputs = {
     'schema': 1,

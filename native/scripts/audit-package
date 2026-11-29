@@ -42,6 +42,7 @@ def expected_source_inputs():
             if path.is_file() and (path.suffix in {'.rs', '.toml', '.lock', '.tsx', '.ts', '.json', '.svg', '.qbc'} or path.name == 'LICENSE'):
                 paths.add(path)
     paths.update(native / name for name in ('Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml'))
+    paths.add(ROOT / 'LICENSE')
     paths.add(ROOT / 'docs/contributing/UI_DESIGN.md')
     paths.update(native / 'scripts' / name for name in
                  ('cargo-local', 'build-ui', 'prepare-nsh-0.7', 'package-tsx-macos', 'collect-release-notices.py'))
@@ -138,6 +139,8 @@ def main():
         backend = build['build_profile'] == 'backend-development'
         require(plist['CFBundleIdentifier'] == manifest['bundle_identifier'] == ('local.kithscope.backend-development' if backend else 'local.kithscope.tsx-workspace'), 'bundle identity differs')
         require(plist['LSMinimumSystemVersion'] == '14.0' and plist['CFBundleName'] == ('Kithscope Backend Development' if backend else 'Kithscope'), 'development bundle metadata differs')
+        require(sha(app / 'Contents/Resources/Kithscope-LICENSE.txt') == build['source_inputs']['LICENSE'],
+                'bundled Kithscope license differs from source')
         icon = verify_app_icon(app, build)
         command(['/usr/bin/codesign', '--verify', '--strict', str(app)])
         signing = command(['/usr/bin/codesign', '-d', '--verbose=4', str(app)]).stderr

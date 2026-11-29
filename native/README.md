@@ -3,7 +3,7 @@
 Kithscope runs its NSH 0.7 TSX workspace in embedded QuickJS. Rust owns
 credentials, transport, persistence, workers, bounded buffers and target
 identity. macOS uses AppKit. The experimental Linux and Windows source builds
-use GTK 4 and Win32. Native window startup has been verified on macOS.
+use GTK 4 and Win32. PR checks build the desktop app and open and close a synthetic workspace on Apple silicon macOS, x86-64 Ubuntu and x64 Windows.
 [Workspace architecture](../docs/decisions/0006-native-tsx-workspace.md) ·
 [NSH pin](../docs/decisions/0013-nsh-070-upgrade.md)
 
@@ -126,6 +126,7 @@ native/scripts/cargo-local test --workspace --locked --offline
 native/scripts/cargo-local clippy --workspace --all-targets --locked --offline -- -D warnings
 native/scripts/cargo-local build --release --locked --offline -p kithscope-app
 python3 native/scripts/package-tsx-macos --output-dir native/artifacts/NEW-NAME
+native/scripts/package-dmg-macos --package native/artifacts/NEW-NAME --output native/artifacts/Kithscope.dmg
 python3 native/scripts/verify-offline --output-dir native/artifacts/NEW-VERIFY --package native/artifacts/NEW-NAME
 ```
 
