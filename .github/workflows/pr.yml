@@ -47,8 +47,9 @@ jobs:
       - uses: ./.github/actions/prepare
         with:
           ui-tools: ${{ runner.os == 'macOS' }}
-      - name: Cache Rust builds
-        uses: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
+      - name: Restore Rust builds
+        id: rust-build-cache
+        uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
         with:
           path: native/target
           key: >-
@@ -78,6 +79,15 @@ jobs:
             Windows) /usr/bin/timeout 60 "$exe.exe" --smoke ;;
             macOS) python3 -c 'import subprocess,sys; subprocess.run([sys.argv[1], "--smoke"], check=True, timeout=60)' "$exe" ;;
           esac
+      - name: Compile workspace test binaries
+        if: runner.os == 'macOS'
+        run: native/scripts/cargo-local test --workspace --locked --offline --no-run
+      - name: Save Rust builds
+        if: steps.rust-build-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
+        with:
+          path: native/target
+          key: ${{ steps.rust-build-cache.outputs.cache-primary-key }}
       - name: Run the synthetic workspace suite
         if: runner.os == 'macOS'
         env:
