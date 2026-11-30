@@ -768,6 +768,34 @@ fn aws_helper(fixture: &Fixture, body: &str) -> PathBuf {
 fn aws_exec(path: &Path, args: &[&str], env: serde_json::Value) -> serde_json::Value {
     json!({"apiVersion":"client.authentication.k8s.io/v1beta1","command":path,"args":args,"env":env})
 }
+
+#[cfg(target_os = "macos")]
+#[tokio::test]
+async fn aws_exec_finds_the_runtime_beside_the_staged_launcher() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let fixture = Fixture::new();
+    // The official macOS installer keeps these files side by side, even in a
+    // custom install directory.
+    fixture.file("Python", "fixture-token");
+    let launcher = fixture.file(
+        "aws",
+        r#"#!/bin/sh
+set -e
+token=$(cat "${0%/*}/Python")
+printf '{"apiVersion":"client.authentication.k8s.io/v1beta1","kind":"ExecCredential","status":{"token":"%s"}}' "$token"
+"#,
+    );
+    std::fs::set_permissions(&launcher, std::fs::Permissions::from_mode(0o700)).unwrap();
+    let args = ["eks", "get-token", "--cluster-name", "fixture"];
+    let provider = provider_for(fixture.config(aws_exec(&launcher, &args, json!([])))).await;
+    let output = execute(&provider.exec, &provider.request, None)
+        .await
+        .unwrap();
+    let credential: serde_json::Value = serde_json::from_slice(&output).unwrap();
+    assert_eq!(credential["status"]["token"], "fixture-token");
+}
+
 fn aws(kind: FailureKind) -> ProviderFailure {
     ProviderFailure::new(Provider::Aws, kind)
 }
