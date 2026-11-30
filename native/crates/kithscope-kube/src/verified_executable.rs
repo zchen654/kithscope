@@ -30,6 +30,7 @@ impl VerifiedExecutable {
         if metadata.len() > limit {
             return Err(failure());
         }
+        let executable_name = source.file_name().ok_or_else(failure)?;
         #[cfg(unix)]
         {
             use std::os::unix::ffi::OsStrExt;
@@ -51,34 +52,51 @@ impl VerifiedExecutable {
         std::os::unix::fs::DirBuilderExt::mode(&mut builder, 0o700);
         builder.create(&directory).map_err(|_| failure())?;
         let mut staged = Self {
-            path: directory.join(source.file_name().ok_or_else(failure)?),
+            path: directory.join(executable_name),
             directory,
         };
         #[cfg(unix)]
-        if let Some(parent) = source.parent()
-            && let Some(bin) = parent
-                .file_name()
-                .filter(|name| matches!(name.to_str(), Some("bin" | "dist" | "MacOS")))
         {
+            let parent = source.parent().ok_or_else(failure)?;
+            let bin = parent
+                .file_name()
+                .filter(|name| matches!(name.to_str(), Some("bin" | "dist" | "MacOS")));
+            // The macOS AWS CLI installer puts its PyInstaller runtime beside
+            // aws, including when the user chooses a custom install directory.
+            let bundled_aws = cfg!(target_os = "macos")
+                && executable_name == "aws"
+                && parent.join("Python").is_file();
             // SDK launchers find libraries relative to their executable. Keep the
             // install layout while only the approved entry point is copied.
-            let bin_dir = staged.directory.join(bin);
-            fs::create_dir(&bin_dir).map_err(|_| failure())?;
-            staged.path = bin_dir.join(source.file_name().ok_or_else(failure)?);
-            for (index, entry) in fs::read_dir(parent).map_err(|_| failure())?.enumerate() {
-                if index >= 4096 {
-                    return Err(err(
-                        ErrorKind::Capacity,
-                        "The executable install directory exceeds the staging limit.",
-                    ));
-                }
-                let entry = entry.map_err(|_| failure())?;
-                if entry.path() != source {
-                    std::os::unix::fs::symlink(entry.path(), bin_dir.join(entry.file_name()))
+            if bin.is_some() || bundled_aws {
+                let runtime_dir = if let Some(bin) = bin {
+                    let bin_dir = staged.directory.join(bin);
+                    fs::create_dir(&bin_dir).map_err(|_| failure())?;
+                    staged.path = bin_dir.join(executable_name);
+                    bin_dir
+                } else {
+                    staged.directory.clone()
+                };
+                for (index, entry) in fs::read_dir(parent).map_err(|_| failure())?.enumerate() {
+                    if index >= 4096 {
+                        return Err(err(
+                            ErrorKind::Capacity,
+                            "The executable install directory exceeds the staging limit.",
+                        ));
+                    }
+                    let entry = entry.map_err(|_| failure())?;
+                    if entry.file_name() != executable_name {
+                        std::os::unix::fs::symlink(
+                            entry.path(),
+                            runtime_dir.join(entry.file_name()),
+                        )
                         .map_err(|_| failure())?;
+                    }
                 }
             }
-            if let Some(root) = parent.parent() {
+            if bin.is_some()
+                && let Some(root) = parent.parent()
+            {
                 for name in [
                     "lib",
                     "lib64",
