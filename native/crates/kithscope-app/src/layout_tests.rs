@@ -639,12 +639,12 @@ fn actual_tsx_buttons_and_resource_menu_labels_are_vertically_centered() {
             assert_contained(&geometry, "geometry at line 614");
             let (_, navigation) = geometry.button("Overview");
             // Headless reports no window buttons (as in full screen): the title
-            // lane is 2pt under the 6pt sidebar inset, the connection card 46pt,
+            // lane is 2pt under the 6pt sidebar inset, the connection card 56pt,
             // and navigation starts 8pt below it.
             near(
                 navigation.y,
-                62.,
-                "navigation follows the titlebar and compact connection header",
+                72.,
+                "navigation follows the titlebar and connection picker",
             );
             assert!(
                 navigation.h >= 30.,
