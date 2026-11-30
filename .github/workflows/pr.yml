@@ -1,9 +1,21 @@
 name: Pull request checks
-on: pull_request
+on:
+  pull_request:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/pr.yml
+      - .github/actions/prepare/action.yml
+      - native/**/Cargo.toml
+      - native/**/Cargo.lock
+      - native/rust-toolchain.toml
+      - native/dependencies/nsh-0.7/manifest.json
+      - native/dependencies/nsh-0.7/nsh-compat.patch
+
 permissions:
   contents: read
 concurrency:
-  group: pr-${{ github.event.pull_request.number }}
+  group: pr-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 jobs:
   desktop:
@@ -33,6 +45,17 @@ jobs:
       - uses: ./.github/actions/prepare
         with:
           ui-tools: ${{ runner.os == 'macOS' }}
+      - name: Cache Rust builds
+        uses: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
+        with:
+          path: native/target
+          key: >-
+            rust-build-${{ matrix.os }}-${{ runner.arch }}-${{
+              hashFiles('.github/workflows/pr.yml', '.github/actions/prepare/action.yml',
+                'native/**/Cargo.toml', 'native/**/Cargo.lock', 'native/rust-toolchain.toml',
+                'native/dependencies/nsh-0.7/manifest.json',
+                'native/dependencies/nsh-0.7/nsh-compat.patch')
+            }}
       - name: Check the embedded TSX bundle
         if: runner.os == 'macOS'
         run: |
