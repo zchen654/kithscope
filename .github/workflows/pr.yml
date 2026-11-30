@@ -9,6 +9,8 @@ on:
       - native/**/Cargo.toml
       - native/**/Cargo.lock
       - native/rust-toolchain.toml
+      - native/scripts/cargo-local
+      - native/scripts/build-ui
       - native/dependencies/nsh-0.7/manifest.json
       - native/dependencies/nsh-0.7/nsh-compat.patch
 
@@ -53,6 +55,7 @@ jobs:
             rust-build-${{ matrix.os }}-${{ runner.arch }}-${{
               hashFiles('.github/workflows/pr.yml', '.github/actions/prepare/action.yml',
                 'native/**/Cargo.toml', 'native/**/Cargo.lock', 'native/rust-toolchain.toml',
+                'native/scripts/cargo-local', 'native/scripts/build-ui',
                 'native/dependencies/nsh-0.7/manifest.json',
                 'native/dependencies/nsh-0.7/nsh-compat.patch')
             }}
