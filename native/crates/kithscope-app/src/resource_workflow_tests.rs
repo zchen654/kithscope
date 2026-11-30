@@ -3215,7 +3215,7 @@ server.serve_forever()
 "#;
 
 #[test]
-fn switching_connections_moves_the_sidebar_badge() {
+fn switching_connections_updates_the_sidebar_provider_detail() {
     let fixture = Fixture::new();
     let mut config: Value =
         serde_json::from_slice(&std::fs::read(fixture.config()).unwrap()).unwrap();
@@ -3236,18 +3236,18 @@ fn switching_connections_moves_the_sidebar_badge() {
     app.press("label:Settings Connections").unwrap();
     let first = crate::connections_ui::testing::add_context(&mut app, &path, eks, None, None);
     let second = crate::cluster_flavour::default_name(tke);
-    let badge = |s: &nsh_testing::Screen, badge: &str| s.texts().contains(&badge);
+    let provider = |s: &nsh_testing::Screen, badge: &str| s.texts().contains(&badge);
     app.press(&format!("label:Connect {first}")).unwrap();
-    app.wait_until("EKS badge", Duration::from_secs(10), |s| {
-        badge(s, "EKS") && !badge(s, "TKE")
+    app.wait_until("EKS detail", Duration::from_secs(10), |s| {
+        provider(s, "EKS") && !provider(s, "TKE")
     })
     .unwrap();
     app.press_key("mod+,").unwrap();
     app.wait_state("label:Settings Connections").unwrap();
     app.press("label:Settings Connections").unwrap();
     app.press(&format!("label:Connect {second}")).unwrap();
-    app.wait_until("TKE badge", Duration::from_secs(10), |s| {
-        badge(s, "TKE") && !badge(s, "EKS")
+    app.wait_until("TKE detail", Duration::from_secs(10), |s| {
+        provider(s, "TKE") && !provider(s, "EKS")
     })
     .unwrap();
 }

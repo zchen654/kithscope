@@ -101,10 +101,16 @@ pub struct SavedConnectionView {
     pub tint: String,
     /// The kubeconfig file, as `~/.kube/config`.
     pub file: String,
-    /// Region and account, namespace or server, as the Connections page shows.
+    /// Region and account, or server, for the picker and Overview.
     pub detail: String,
+    /// AWS account when reported by the selected context.
+    pub account: Option<String>,
+    /// The selected namespace or a summary of a multi-namespace scope.
+    pub scope: String,
     /// Position among recent connections (1 = newest); 0 when not recent.
     pub recent: u32,
+    /// Unix seconds of the last connection, if recorded.
+    pub last_used: Option<u64>,
     /// The browsing connection's context.
     pub live: bool,
 }
@@ -406,20 +412,28 @@ pub fn Workspace(props: WorkspaceProps, cx: Scope<WorkspaceEvent>) -> impl IntoE
         let views: Vec<SavedConnectionView> = listed
             .iter()
             .filter(|l| !l.hidden)
-            .map(|l| SavedConnectionView {
-                id: l.id,
-                name: bounded(&l.entry.name),
-                context: bounded(&l.entry.context),
-                badge: l.flavour.map(|f| f.badge.into()).unwrap_or_default(),
-                tint: l.flavour.map(|f| f.key.into()).unwrap_or_default(),
-                file: crate::connections_ui::file_label(&l.file),
-                detail: bounded(&l.short),
-                recent: catalog
+            .map(|l| {
+                let recent = catalog
                     .recent
                     .iter()
-                    .position(|(p, x)| *p == l.entry.path && *x == l.entry.context)
-                    .map_or(0, |i| i as u32 + 1),
-                live: live.as_ref() == Some(&(l.entry.path.clone(), l.entry.context.clone())),
+                    .enumerate()
+                    .find(|(_, r)| r.path == l.entry.path && r.context == l.entry.context);
+                SavedConnectionView {
+                    id: l.id,
+                    name: bounded(&l.entry.name),
+                    context: bounded(&l.entry.context),
+                    badge: l.flavour.map(|f| f.badge.into()).unwrap_or_default(),
+                    tint: l.flavour.map(|f| f.key.into()).unwrap_or_default(),
+                    file: crate::connections_ui::file_label(&l.file),
+                    detail: bounded(&l.short),
+                    account: l.account.clone(),
+                    scope: bounded(&crate::connections_ui::scope_label(&l.entry)),
+                    recent: recent.map_or(0, |(i, _)| i as u32 + 1),
+                    last_used: recent.and_then(|(_, r)| r.used_at),
+                    live: live
+                        .as_ref()
+                        .is_some_and(|(p, x)| *p == l.entry.path && *x == l.entry.context),
+                }
             })
             .collect();
         // Opening the picker rereads the kubeconfigs; an unchanged list must not
@@ -1550,6 +1564,7 @@ fn icon_name(name: &str) -> &'static str {
         "chevron-right" => "chevron-right",
         "database" => "database",
         "network" => "network",
+        "cluster" => "cluster",
         "file-text" => "file-text",
         "shield" => "shield",
         "search" => "search",
@@ -1578,7 +1593,7 @@ fn icon_name(name: &str) -> &'static str {
     }
 }
 
-/// Lucide icons drawn natively, sharing the workspace's semantic ink.
+/// Icons drawn natively, sharing the workspace's semantic ink.
 #[derive(Debug, Clone, PartialEq, Props)]
 pub struct WorkspaceIconProps {
     /// One of the app's supported icon names; unknown names use a resource icon.
@@ -1586,7 +1601,7 @@ pub struct WorkspaceIconProps {
     /// Draw in the primary role's foreground, for a glyph on a primary fill.
     pub inverse: Prop<Option<bool>>,
 }
-/// A native Lucide glyph using shared semantic ink.
+/// A native glyph using shared semantic ink.
 #[component]
 pub fn WorkspaceIcon(props: WorkspaceIconProps) -> impl IntoElement {
     dynamic(move || {

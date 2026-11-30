@@ -78,6 +78,75 @@ fn round_trip(port: u16) {
 }
 
 #[test]
+fn context_picker_shows_last_used_while_sessions_keep_running() {
+    let _ports = ports();
+    let fixture = fixture();
+    fixture.control("busy-logs", &json!(30));
+    let other = fixture.config().with_file_name("other.kubeconfig");
+    std::fs::copy(fixture.config(), &other).unwrap();
+    let mut app = crate::tsx::tests::start();
+    connect(&mut app, &fixture);
+    app.wait_state("label:Owned resource workflows · Live")
+        .unwrap();
+    app.press("label:Settings").unwrap();
+    app.press("label:Settings Connections").unwrap();
+    crate::connections_ui::testing::add_context(
+        &mut app,
+        &other,
+        "resource-fixture",
+        Some("Other context"),
+        Some("test"),
+    );
+    app.press("label:Close settings").unwrap();
+    inspect(&mut app);
+    app.press("label:Forward port http").unwrap();
+    let port = local_port(&mut app, "http");
+    app.press("label:Current logs for container app").unwrap();
+    app.wait_until(
+        "the original logs are streaming",
+        Duration::from_secs(5),
+        |_| {
+            fixture.requests().iter().any(|r| {
+                r["path"]
+                    .as_str()
+                    .is_some_and(|p| p.contains("/log?") && p.contains("follow=true"))
+            })
+        },
+    )
+    .unwrap();
+
+    app.press("label:Owned resource workflows · Live").unwrap();
+    let other_option = "role:option[/^Other context · /]";
+    app.wait_state(other_option).unwrap();
+    assert!(!app.screen().shows("other.kubeconfig"));
+    assert!(!app.screen().matches("role:heading[Current]").unwrap());
+    assert!(!app.screen().matches("role:heading[Recent]").unwrap());
+    app.press(other_option).unwrap();
+    let card = "label:Other context · Live";
+    app.wait_state(card).unwrap();
+    app.press(card).unwrap();
+    app.wait_state("role:option[/^Owned resource workflows · .* · Last used just now$/]")
+        .unwrap();
+    app.wait_state("text:just now").unwrap();
+    let current = "role:option[/^Other context · .* · Live$/]";
+    assert!(app.screen().selected(current).unwrap());
+    assert!(
+        !app.screen()
+            .matches("role:option[/^Owned resource workflows .* (log stream|port forward)/]")
+            .unwrap(),
+        "running sessions do not replace the picker timestamp"
+    );
+    app.press_key("escape").unwrap();
+    round_trip(port);
+    app.press("label:Work tab Logs · owned-legacy-resource")
+        .unwrap();
+    app.press("label:Stop log stream").unwrap();
+    app.press("label:Forwards · 1 running").unwrap();
+    app.press("label:Stop forwarding owned-legacy-resource · 8080")
+        .unwrap();
+}
+
+#[test]
 fn inspector_ports_forward_echo_stop_and_start_again_from_recent() {
     let _ports = ports();
     let fixture = fixture();
