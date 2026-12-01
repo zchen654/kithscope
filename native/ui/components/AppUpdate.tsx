@@ -82,10 +82,12 @@ export function AppUpdateButton(props: {state: State; onPress: () => void}) {
     if (downloading()) return `${progress()} · Kithscope ${props.state.offer.version}`;
     return props.state.phase === "ready" ? "Restart Kithscope to update" : "Restarting Kithscope";
   };
+  // Keep the tooltip node while the percent text changes, so a visible hint stays open.
+  const hint = <Tooltip offset={6} class="rounded-(--radius) bg-foreground px-2.5 py-1.5 shadow-md">
+    <Text class={`${font.label} text-background`}>{available() ? `Version ${props.state.offer.version} is available` : downloading() ? progress() : "Restart to update"}</Text>
+  </Tooltip>;
   return <Button testID="app-update" accessibilityLabel={label()} busy={downloading() || props.state.phase === "restarting"}
-    tooltip={<Tooltip offset={6} class="rounded-(--radius) bg-foreground px-2.5 py-1.5 shadow-md">
-      <Text class={`${font.label} text-background`}>{available() ? `Version ${props.state.offer.version} is available` : downloading() ? progress() : "Restart to update"}</Text>
-    </Tooltip>}
+    tooltip={hint}
     onPress={props.onPress}
     class="size-7 shrink-0 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2"
     classList={{
