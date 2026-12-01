@@ -1,5 +1,5 @@
 import { Canvas, cleanup, effect, openUrl, platform, signal, Text, token, View } from "nsh";
-import { Button } from "nsh/base";
+import { Button, Tooltip } from "nsh/base";
 import { checkForUpdate, downloadUpdate, installAndRestart, type AppUpdate } from "nsh/updater";
 import { WorkspaceIcon } from "kithscope/workspace";
 import { Control, font, IconButton, Motion } from "./Controls";
@@ -83,7 +83,9 @@ export function AppUpdateButton(props: {state: State; onPress: () => void}) {
     return props.state.phase === "ready" ? "Restart Kithscope to update" : "Restarting Kithscope";
   };
   return <Button testID="app-update" accessibilityLabel={label()} busy={downloading() || props.state.phase === "restarting"}
-    tooltip={available() ? `Version ${props.state.offer.version} is available` : downloading() ? progress() : "Restart to update"}
+    tooltip={<Tooltip offset={6} class="rounded-(--radius) bg-foreground px-2.5 py-1.5 shadow-md">
+      <Text class={`${font.label} text-background`}>{available() ? `Version ${props.state.offer.version} is available` : downloading() ? progress() : "Restart to update"}</Text>
+    </Tooltip>}
     onPress={props.onPress}
     class="size-7 shrink-0 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2"
     classList={{

@@ -33,7 +33,7 @@ with tempfile.TemporaryDirectory(dir=dest.parent, prefix='.kithscope-dmg-') as t
     run('/usr/bin/ditto', package / 'Kithscope.app', stage / 'Kithscope.app')
     (stage / 'Applications').symlink_to('/Applications')
     dmg = work / 'Kithscope.dmg'
-    run('/usr/bin/hdiutil', 'create', '-format', 'UDZO', '-fs', 'HFS+',
+    run('/usr/bin/hdiutil', 'create', '-format', 'UDZO', '-imagekey', 'zlib-level=9', '-fs', 'HFS+',
         '-volname', 'Kithscope', '-srcfolder', stage, dmg)
     run('/usr/bin/hdiutil', 'verify', dmg)
     mount = work / 'mounted'

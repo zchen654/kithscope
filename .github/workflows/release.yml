@@ -62,7 +62,8 @@ jobs:
           rm -f "$key"
           openssl_prefix=$(brew --prefix openssl@3)
           export PATH="$openssl_prefix/bin:$PATH"
-          native/scripts/audit-package --package native/artifacts/package --commit "$GITHUB_SHA" \
+          source_commit=$(git rev-parse HEAD)
+          native/scripts/audit-package --package native/artifacts/package --commit "$source_commit" \
             --update-dist native/artifacts/update --receipt native/artifacts/update-audit.json
           umask 022
           cp native/artifacts/update/* dist/
