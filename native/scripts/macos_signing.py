@@ -83,7 +83,8 @@ def notarize_dmg(dmg, app, credentials):
     if result.returncode or response.get('status') != 'Accepted':
         if response.get('id'):
             subprocess.run([*notary, 'log', response['id'], *auth], check=False)
-        raise RuntimeError(f"Notarization failed for {dmg.name}: {response.get('status', 'no result')}.")
+        status = response.get('status', 'no result')
+        raise RuntimeError(f'Notarization failed for {dmg.name}: {status} (notarytool exit {result.returncode}).')
     # Apple issues the nested app's ticket with the DMG's. Staple the
     # byte-identical app outside the read-only image for the updater archive.
     for path in (dmg, app):

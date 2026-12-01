@@ -29,5 +29,8 @@ updater archive.
 - Two hosted macOS 15 runs at `e4b5752` failed with exit 133 from
   `notarytool store-credentials`. The direct API key removes that step.
   Simulated responses verified both auth paths, one submission, both staples
-  and rejection handling. Production packages and an in-place update remain
-  unverified.
+  and rejection handling. The runner then built and signed the DMG but
+  `notarytool submit` returned no result. The release workflow selects
+  Xcode 27.2, which passed a live direct-key authentication check locally,
+  and checks authentication before compiling. Production packages and
+  an in-place update remain unverified.

@@ -9,10 +9,11 @@ concurrency:
   cancel-in-progress: false
 jobs:
   package:
-    runs-on: macos-15
+    runs-on: xcode-27
     timeout-minutes: 120
     environment: release
     env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
       CARGO_INCREMENTAL: '0'
       CARGO_PROFILE_DEV_DEBUG: '0'
     steps:
@@ -104,6 +105,9 @@ jobs:
           (umask 077; printf '%s\n' "$APPLE_NOTARY_PRIVATE_KEY" > "$key")
           unset APPLE_NOTARY_PRIVATE_KEY
           export APPLE_NOTARY_KEY_PATH="$key"
+          xcrun notarytool --version
+          xcrun notarytool history --key "$key" --key-id "$APPLE_NOTARY_KEY_ID" \
+            --issuer "$APPLE_NOTARY_ISSUER_ID" --output-format json >/dev/null
           export RUSTFLAGS="--remap-path-prefix=$GITHUB_WORKSPACE=/src/kithscope --remap-path-prefix=$HOME=/build"
           pkg=native/artifacts/package
           python3 native/scripts/package-tsx-macos --release --output-dir "$pkg" \
