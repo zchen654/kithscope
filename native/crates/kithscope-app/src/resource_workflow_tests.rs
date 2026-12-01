@@ -2072,7 +2072,11 @@ fn actual_tsx_generic_scope_distinguishes_empty_filtered_and_failed_list() {
         "No matching resources",
         "not-an-owned-widget",
     );
-    assert!(app.screen().matches("text:0").unwrap());
+    assert!(
+        app.screen()
+            .matches("label:Resource header >> text:0")
+            .unwrap()
+    );
     assert!(
         !app.screen()
             .matches("text:No resources in this scope")
@@ -2094,12 +2098,18 @@ fn actual_tsx_generic_scope_distinguishes_empty_filtered_and_failed_list() {
     app.press("label:List notice >> label:Hide details")
         .unwrap();
     assert!(
-        app.screen().matches("text:0").unwrap(),
+        app.screen()
+            .matches("label:Resource header >> text:0")
+            .unwrap(),
         "A complete empty list keeps its factual zero even when watch is forbidden"
     );
     assert!(!app.screen().matches("text:No matching resources").unwrap());
     assert!(!app.screen().matches("text:Resources unavailable").unwrap());
-    assert!(!app.screen().matches("text:Count unknown").unwrap());
+    assert!(
+        !app.screen()
+            .matches("label:Resource header >> text:Count unknown")
+            .unwrap()
+    );
 
     scope(&mut app, "denied");
     wait_fragment(
@@ -2107,12 +2117,16 @@ fn actual_tsx_generic_scope_distinguishes_empty_filtered_and_failed_list() {
         "Cannot list /apis/sample.io/v1/namespaces/denied/widgets",
     );
     app.wait_state("text:Resources unavailable").unwrap();
-    app.wait_state("text:Count unknown")
+    app.wait_state("label:Resource header >> text:Count unknown")
         .expect("A failed list has an unknown result count, not zero resources");
     app.wait_state("label:List notice")
         .expect("A failed list is a notice with visual weight above the table");
     app.wait_state("text:No rows could be loaded.").unwrap();
-    assert!(!app.screen().matches("text:0").unwrap());
+    assert!(
+        !app.screen()
+            .matches("label:Resource header >> text:0")
+            .unwrap()
+    );
     assert!(
         !app.screen()
             .matches("text:No resources in this scope")
@@ -2124,8 +2138,11 @@ fn actual_tsx_generic_scope_distinguishes_empty_filtered_and_failed_list() {
     app.wait_state("text:one").unwrap();
     app.wait_for_gone("text:Resources unavailable", Duration::from_secs(3))
         .unwrap();
-    app.wait_for_gone("text:Count unknown", Duration::from_secs(3))
-        .unwrap();
+    app.wait_for_gone(
+        "label:Resource header >> text:Count unknown",
+        Duration::from_secs(3),
+    )
+    .unwrap();
     app.press("text:one").unwrap();
     wait_fragment(&mut app, "owned-widget-uid");
     assert!(
@@ -3215,7 +3232,7 @@ server.serve_forever()
 "#;
 
 #[test]
-fn switching_connections_moves_the_sidebar_badge() {
+fn switching_connections_updates_the_sidebar_provider_detail() {
     let fixture = Fixture::new();
     let mut config: Value =
         serde_json::from_slice(&std::fs::read(fixture.config()).unwrap()).unwrap();
@@ -3236,18 +3253,18 @@ fn switching_connections_moves_the_sidebar_badge() {
     app.press("label:Settings Connections").unwrap();
     let first = crate::connections_ui::testing::add_context(&mut app, &path, eks, None, None);
     let second = crate::cluster_flavour::default_name(tke);
-    let badge = |s: &nsh_testing::Screen, badge: &str| s.texts().contains(&badge);
+    let provider = |s: &nsh_testing::Screen, badge: &str| s.texts().contains(&badge);
     app.press(&format!("label:Connect {first}")).unwrap();
-    app.wait_until("EKS badge", Duration::from_secs(10), |s| {
-        badge(s, "EKS") && !badge(s, "TKE")
+    app.wait_until("EKS detail", Duration::from_secs(10), |s| {
+        provider(s, "EKS") && !provider(s, "TKE")
     })
     .unwrap();
     app.press_key("mod+,").unwrap();
     app.wait_state("label:Settings Connections").unwrap();
     app.press("label:Settings Connections").unwrap();
     app.press(&format!("label:Connect {second}")).unwrap();
-    app.wait_until("TKE badge", Duration::from_secs(10), |s| {
-        badge(s, "TKE") && !badge(s, "EKS")
+    app.wait_until("TKE detail", Duration::from_secs(10), |s| {
+        provider(s, "TKE") && !provider(s, "EKS")
     })
     .unwrap();
 }

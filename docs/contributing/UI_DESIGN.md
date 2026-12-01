@@ -73,27 +73,23 @@ where the system hides them, it shrinks to 2pt. Work tabs share the lane above
 the content panel.
 
 **Connection picker.**
-- A 46pt card under the title lane, full sidebar width: a 28pt tile with the
-  name's initials (a server glyph when disconnected), the name in semibold, and
-  under it a status dot with the state, then the context when it differs from
-  the name. An up-down chevron ends it. The full name and state are in its
-  tooltip and accessible name; a long name truncates.
+- A 56pt card under the title lane, full sidebar width. A static three-node
+  cluster glyph leads the context name and its small provider label. The state
+  and abbreviated account or location appear on the next line. An up-down
+  chevron ends it. The full name and state are available to assistive technology.
 - Dot tone:
   - success when Live;
   - muted while Connecting, Refreshing or Retrying;
   - warning for Limited access;
   - danger for a failed connection.
-- The popup opens below the card, 4pt under it, in a window or in full screen
-  (at least 300pt wide; never the macOS pop-up style that lays the current row
-  over the card), and lists every visible
-  context of the remembered kubeconfig files: up to three Recent first, then
-  each file's contexts under the file's name in an 11pt muted header (no
-  headers with one file and no recents). A row is a 24pt flavour tile, the name
-  and a short line (namespace, then an EKS ARN's region and account or a managed
-  host's region, else host and port), with a check on the current one. With more than six it has a search field ("Find a
-  context…"). Opening it reads the files again. A divider and Manage
-  connections… follow.
-- The card's tile is the connection's flavour badge (below), else its initials.
+- The popup opens 4pt below the card, at least 420pt wide. One continuous list
+  starts with the selected context, then recently used contexts in order of
+  recency, then all the others. The context name and small provider label are
+  on the first line, with the selected state and check or relative last-used
+  time at the right. Account and region or endpoint use the full second line.
+  The saved namespace scope appears on a quiet line of its own. Indistinguishable
+  rows include their source. A Find a context… field filters the list. Opening
+  the picker reads the files again. The only row divider is above Manage connections.
 - Cluster state reflects accepted connection evidence, independent of list
   loading. A healthy epoch stays Live through namespace and type loading. Known
   authentication or transport failures stay visible until new evidence arrives.

@@ -366,13 +366,44 @@ function App() {
   effect(() => { const logs=workflow().logs; if(logs===shownLogs) return; shownLogs=logs; untracked(()=>go("logs")); });
   const connections = useConnections();
   const currentConnection = () => model().connections.find(c=>c.live);
-  const currentContext = () => { const c=currentConnection(); return c&&c.context!==c.name?c.context:""; };
-  // Recent first (at most three), then each file's contexts under its name.
+  const pickerState = () => model().connectionState;
+  const pickerLocation = () => {
+    const current=currentConnection();
+    return current?.account?`Account …${current.account.slice(-4)}`:current?.detail;
+  };
+  const pickerOpened = signal(Date.now()/1000);
+  const lastUsed = (at:number) => {
+    const minutes=Math.max(0,Math.floor((pickerOpened()-at)/60));
+    if(minutes===0) return "just now";
+    if(minutes<60) return `${minutes}m ago`;
+    const hours=Math.floor(minutes/60);
+    return hours<24?`${hours}h ago`:`${Math.floor(hours/24)}d ago`;
+  };
   const pickerConnections = () => {
-    const all=model().connections, files=new Set(all.map(c=>c.file));
-    const item=(c:typeof all[number],group:string)=>({value:String(c.id),title:c.name,detail:c.detail||undefined,badge:c.badge,tint:c.tint,group});
-    const recent=all.filter(c=>c.recent>0).sort((a,b)=>a.recent-b.recent).slice(0,3);
-    return [...recent.map(c=>item(c,"Recent")),...all.filter(c=>!recent.includes(c)).map(c=>item(c,files.size>1||recent.length?c.file:""))];
+    const all=model().connections, current=currentConnection(), others=all.filter(c=>c!==current);
+    const displayKey=(c:typeof all[number])=>JSON.stringify([c.name,c.badge,c.detail,c.scope]);
+    const sources=new Map<string,typeof all>();
+    for(const connection of all){
+      const key=displayKey(connection);
+      const peers=sources.get(key);
+      if(peers) peers.push(connection);
+      else sources.set(key,[connection]);
+    }
+    const filename=(file:string)=>file.split(/[/\\]/).pop()||file;
+    const sourceFor=(c:typeof all[number])=>{
+      const peers=sources.get(displayKey(c))??[];
+      if(peers.length<2) return "";
+      const otherFiles=peers.filter(peer=>peer.file!==c.file);
+      const basename=filename(c.file);
+      const file=otherFiles.some(peer=>filename(peer.file)===basename)?c.file:basename;
+      const context=peers.length-otherFiles.length>1?c.context:"";
+      return [otherFiles.length?file:"",context].filter(Boolean).join(" · ");
+    };
+    const recent=others.filter(c=>c.recent>0).sort((a,b)=>a.recent-b.recent);
+    return [...(current?[current]:[]),...recent,...others.filter(c=>!c.recent)].map(c=>({
+      value:String(c.id),title:c.name,badge:c.badge,detail:c.detail,scope:c.scope,source:sourceFor(c),file:c.file,
+      state:c.live?pickerState():undefined,lastUsed:!c.live&&c.lastUsed!=null?lastUsed(c.lastUsed):undefined,
+    }));
   };
   // Hidden layers stay mounted (they keep forms, drafts and scroll) but leave the
   // keyboard focus order and the accessibility tree: `hidden`, never `invisible`.
@@ -389,13 +420,13 @@ function App() {
       <View desktop={{windowDrag:true}} class="shrink-0" style={{height:titleBar().left>0?30:2}}/>
       <View class="px-2 shrink-0"><ConnectionPicker label={model().connection}
         accessibilityLabel={model().connectionState?`${model().connection} · ${model().connectionState}`:model().connection}
-        tooltip={model().connectionState?`${model().connection} · ${model().connectionState}`:model().connection}
-        subtitle={model().connectionState?[model().connectionState,currentContext()].filter(Boolean).join(" · "):undefined}
+        tooltip={[model().connection,pickerState(),currentConnection()?.detail].filter(Boolean).join(" · ")}
+        badge={currentConnection()?.badge}
+        subtitle={pickerState()?[pickerState(),pickerLocation()].filter(Boolean).join(" · "):undefined}
         tone={connectionTone(model().connectionState)}
         connections={pickerConnections()}
-        badge={currentConnection()?.badge} tint={currentConnection()?.tint}
         current={currentConnection()?String(currentConnection()!.id):null}
-        onOpen={()=>connections.send("refresh")}
+        onOpen={()=>{pickerOpened.set(Date.now()/1000);connections.send("refresh");}}
         onChoose={value=>value==="manage"?go("connections"):go("connect",Number(value))} /></View>
       <Scroll class="flex-1 min-h-0"><View class="px-2 gap-1 pt-2 pb-3">
         <Control compact align="start" weight="medium" label="Overview" icon="layout-dashboard" selected={!generic()&&model().route==="overview"&&!model().settings&&!helmOpen()&&!forwardsOpen()} onPress={() => go("overview")} />

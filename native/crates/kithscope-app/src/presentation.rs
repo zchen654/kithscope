@@ -1,4 +1,4 @@
-//! Native presentation primitives. Icons are unmodified Lucide definitions (ISC/MIT).
+//! Native presentation primitives. Bundled Lucide icons are unmodified (ISC/MIT).
 /// Table row height: one comfortable density for every list.
 pub(crate) const ROW_HEIGHT: f32 = 38.;
 use crate::appearance as theme;
@@ -166,6 +166,10 @@ pub fn icon(name: &'static str) -> nsh_core::element::Svg {
         "layers" => include_str!("../assets/icons/layers.svg"),
         "list-filter" => include_str!("../assets/icons/list-filter.svg"),
         "network" => include_str!("../assets/icons/network.svg"),
+        // Kithscope's cluster picker glyph, drawn from three connected nodes.
+        "cluster" => {
+            r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M10.55 6.9 5.95 15.1m7.5-8.2 4.6 8.2M7.5 18h9"/><circle cx="12" cy="4.3" r="3"/><circle cx="4.5" cy="18" r="3"/><circle cx="19.5" cy="18" r="3"/></svg>"#
+        }
         "palette" => include_str!("../assets/icons/palette.svg"),
         "search" => include_str!("../assets/icons/search.svg"),
         "server" => include_str!("../assets/icons/server.svg"),

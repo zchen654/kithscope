@@ -2641,7 +2641,8 @@ fn owned_tsx_subscription_and_target_action() {
     app.wait_state("text:Containers").unwrap();
     app.wait_state(&format!("text:{}", crash.uid)).unwrap();
     app.press("label:Owned TSX inspector · Live").unwrap();
-    app.press("role:option[Owned TSX inspector]").unwrap();
+    app.press("role:option[/^Owned TSX inspector · .* · Live$/]")
+        .unwrap();
     app.press("label:Refresh resource").unwrap();
     app.wait_state("text:Containers").unwrap();
     app.wait_state(&format!("text:{}", crash.uid)).unwrap();

@@ -127,7 +127,7 @@ export function Overview(props: { model: WorkspaceView; cluster?: ClusterSummary
             <View class="flex items-center justify-between px-4 pt-3 pb-2"><Text role="header" class={`${font.section} text-foreground`}>Contexts</Text><Control compact label="Manage connections" onPress={()=>props.navigate("connections")}/></View>
             <Each of={[...props.model.connections].sort((a,b)=>(a.recent||99)-(b.recent||99)).slice(0,8)} key={connection=>connection.id}>{connection=><View class="flex items-center gap-4 px-4 py-3 border-t border-line">
               <FlavourTile size="lg" badge={connection().badge} tint={connection().tint} name={connection().name}/>
-              <View class="flex-1 min-w-0 gap-1"><Text class={`${font.bodyStrong} text-foreground truncate`}>{connection().name}</Text><If when={connection().detail}><Text class={`${font.caption} text-muted-foreground truncate`}>{connection().detail}</Text></If></View>
+              <View class="flex-1 min-w-0 gap-1"><Text class={`${font.bodyStrong} text-foreground truncate`}>{connection().name}</Text><If when={connection().detail||connection().scope}><Text class={`${font.caption} text-muted-foreground truncate`}>{[connection().detail,connection().scope].filter(Boolean).join(" · ")}</Text></If></View>
               <Control label="Connect" accessibilityLabel={`Connect ${connection().name}`} outlined onPress={()=>props.navigate("connect",connection().id)}/>
             </View>}</Each>
           </Card>

@@ -749,10 +749,16 @@ export interface SavedConnectionView {
   tint: string;
   /** The kubeconfig file, as `~/.kube/config`. */
   file: string;
-  /** Region and account, namespace or server, as the Connections page shows. */
+  /** Region and account, or server, for the picker and Overview. */
   detail: string;
+  /** AWS account when reported by the selected context. */
+  account?: string | null;
+  /** The selected namespace or a summary of a multi-namespace scope. */
+  scope: string;
   /** Position among recent connections (1 = newest); 0 when not recent. */
   recent: number;
+  /** Unix seconds of the last connection, if recorded. */
+  lastUsed?: number | null;
   /** The browsing connection's context. */
   live: boolean;
 }
@@ -1365,7 +1371,7 @@ export interface WorkspaceIconProps extends ComponentHostProps {
   inverse?: boolean | null;
 }
 
-/** A native Lucide glyph using shared semantic ink. */
+/** A native glyph using shared semantic ink. */
 export declare const WorkspaceIcon: ((props: WorkspaceIconProps) => JSX.Element);
 
 export interface WorkspaceSearchProps extends ComponentHostProps {

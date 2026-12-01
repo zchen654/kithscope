@@ -230,20 +230,21 @@ fn the_context_menu_opens_below_its_card() {
     let mut app = crate::tsx::tests::start();
     connect(&mut app, &fixture);
     let card = "label:Owned resource workflows · Live";
+    let option = "role:option[/^Owned resource workflows · .* · Live$/]";
     app.wait_state(card).unwrap();
     app.press(card).unwrap();
-    app.wait_state("role:option[Owned resource workflows]")
-        .unwrap();
+    app.wait_state(option).unwrap();
     let trigger = bounds_of(&mut app, card);
     // The current context is listed first and keeps its check, yet the menu
     // drops below the card instead of laying that row over it.
-    let current = bounds_of(&mut app, "role:option[Owned resource workflows]");
+    let current = bounds_of(&mut app, option);
+    assert!(app.screen().selected(option).unwrap());
     assert!(
         current.origin.y >= trigger.origin.y + trigger.size.height,
         "the menu covers its card: card {trigger:?}, first row {current:?}"
     );
     // Choosing the current context again changes nothing.
-    app.press("role:option[Owned resource workflows]").unwrap();
+    app.press(option).unwrap();
     app.wait(Duration::from_millis(300)).unwrap();
     assert!(app.screen().matches(card).unwrap());
 }

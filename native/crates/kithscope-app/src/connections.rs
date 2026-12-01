@@ -45,13 +45,20 @@ pub const MAX_FILES: usize = 32;
 /// At most this many contexts keep preferences.
 pub const MAX_ENTRIES: usize = 256;
 const MAX_RECENT: usize = 5;
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct RecentConnection {
+    pub path: String,
+    pub context: String,
+    pub used_at: Option<u64>,
+}
+
 #[derive(Clone, Default, PartialEq, Eq)]
 pub struct Catalog {
     /// Per-context preferences (name, namespaces, usage history, flavour).
     pub entries: Vec<Entry>,
     pub files: Vec<KubeFile>,
     /// Recently connected (path, context), newest first.
-    pub recent: Vec<(String, String)>,
+    pub(crate) recent: Vec<RecentConnection>,
     pub selected: usize,
     pub warning: String,
 }
@@ -177,8 +184,11 @@ impl Catalog {
                     .filter_map(|r| {
                         let path = r.get("path")?.as_str()?;
                         let context = r.get("context")?.as_str()?;
-                        (path.len() <= 4096 && context.len() <= 1024)
-                            .then(|| (path.to_owned(), context.to_owned()))
+                        (path.len() <= 4096 && context.len() <= 1024).then(|| RecentConnection {
+                            path: path.to_owned(),
+                            context: context.to_owned(),
+                            used_at: r.get("usedAt").and_then(Value::as_u64),
+                        })
                     })
                     .take(MAX_RECENT)
                     .collect();
@@ -245,7 +255,7 @@ impl Catalog {
             Value::Array(
                 self.recent
                     .iter()
-                    .map(|(path, context)| json!({"path":path,"context":context}))
+                    .map(|r| json!({"path":r.path,"context":r.context,"usedAt":r.used_at}))
                     .collect(),
             ),
         );
@@ -561,6 +571,21 @@ fn connect_with(
     trust: Option<kithscope_kube::auth::ExecTrust>,
     signed_in: Option<kithscope_kube::auth::AuthenticatedConnection>,
 ) {
+    c.connections.update(|catalog| {
+        catalog
+            .recent
+            .retain(|r| r.path != entry.path || r.context != entry.context);
+        catalog.recent.insert(
+            0,
+            RecentConnection {
+                path: entry.path.clone(),
+                context: entry.context.clone(),
+                used_at: Some(crate::worker::now()),
+            },
+        );
+        catalog.recent.truncate(MAX_RECENT);
+    });
+    persist(c);
     let namespaces = if !entry.namespaces.is_empty() {
         entry.namespaces.clone()
     } else if entry.namespace.is_empty() {
@@ -692,7 +717,11 @@ mod tests {
             path: "/k/new".into(),
             hidden: vec!["kind-x".into()],
         });
-        catalog.recent = vec![("/k/old".into(), "a".into())];
+        catalog.recent = vec![RecentConnection {
+            path: "/k/old".into(),
+            context: "a".into(),
+            used_at: Some(1_790_000_000),
+        }];
         catalog.entries[0].flavour = "ACK".into();
         let revision = SAVE_GENERATION.fetch_add(1, std::sync::atomic::Ordering::AcqRel) + 1;
         catalog.save_to(&path, revision).unwrap();

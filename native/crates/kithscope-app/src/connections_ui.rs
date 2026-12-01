@@ -41,8 +41,9 @@ pub(crate) struct Listed {
     pub entry: Entry,
     pub file: String,
     pub meta: String,
-    /// The sidebar picker's shorter line.
+    /// The picker's account and region, or the endpoint.
     pub short: String,
+    pub account: Option<String>,
     /// "Certificate expires in 5 h": a certificate user's expiry within a week.
     pub warning: String,
     pub flavour: Option<Flavour>,
@@ -81,17 +82,26 @@ fn location(entry: &Entry, choice: Option<&ContextChoice>) -> Option<String> {
     Some(server.to_owned())
 }
 
-/// The picker's short line: namespace, then location.
-fn short_meta(entry: &Entry, choice: Option<&ContextChoice>) -> String {
-    let mut parts = Vec::<String>::new();
-    match entry.namespaces.as_slice() {
-        [] if entry.namespace.is_empty() => {}
-        [] => parts.push(entry.namespace.clone()),
-        [one] => parts.push(one.clone()),
-        many => parts.push(format!("{} namespaces", many.len())),
+/// The picker's location line and the account used on the trigger.
+fn picker_location(entry: &Entry, choice: Option<&ContextChoice>) -> (String, Option<String>) {
+    let arn = cluster_flavour::eks_arn(&entry.context)
+        .or_else(|| choice.and_then(|c| cluster_flavour::eks_arn(&c.cluster)));
+    if let Some((_, region, account)) = arn {
+        (
+            format!("Account {account} · {region}"),
+            Some(account.to_owned()),
+        )
+    } else {
+        (location(entry, choice).unwrap_or_default(), None)
     }
-    parts.extend(location(entry, choice));
-    parts.join(" · ")
+}
+
+pub(crate) fn scope_label(entry: &Entry) -> String {
+    match entry.namespaces.as_slice() {
+        [] => entry.namespace.clone(),
+        [one] => one.clone(),
+        many => format!("{} namespaces", many.len()),
+    }
 }
 
 fn meta(entry: &Entry, choice: Option<&ContextChoice>) -> String {
@@ -104,11 +114,9 @@ fn meta(entry: &Entry, choice: Option<&ContextChoice>) -> String {
     {
         parts.push(entry.context.clone());
     }
-    match entry.namespaces.as_slice() {
-        [] if entry.namespace.is_empty() => {}
-        [] => parts.push(entry.namespace.clone()),
-        [one] => parts.push(one.clone()),
-        many => parts.push(format!("{} namespaces", many.len())),
+    let scope = scope_label(entry);
+    if !scope.is_empty() {
+        parts.push(scope);
     }
     parts.extend(location(entry, choice));
     if let Some(exec) = choice.and_then(|c| c.exec.as_deref()) {
@@ -190,10 +198,12 @@ pub(crate) fn listed(
                     }
                     let flavour = cluster_flavour::detect(choice)
                         .or_else(|| cluster_flavour::by_badge(&entry.flavour));
+                    let (short, account) = picker_location(&entry, Some(choice));
                     out.push(Listed {
                         id: id_for(&file.path, &choice.name),
                         meta: meta(&entry, Some(choice)),
-                        short: short_meta(&entry, Some(choice)),
+                        short,
+                        account,
                         warning: certificate_warning(
                             choice.certificate_expires,
                             crate::worker::now() as i64,
@@ -208,10 +218,12 @@ pub(crate) fn listed(
             }
             _ => {
                 for entry in catalog.entries.iter().filter(|e| e.path == file.path) {
+                    let (short, account) = picker_location(entry, None);
                     out.push(Listed {
                         id: id_for(&file.path, &entry.context),
                         meta: meta(entry, None),
-                        short: short_meta(entry, None),
+                        short,
+                        account,
                         warning: String::new(),
                         hidden: file.hidden.contains(&entry.context),
                         saved: true,
@@ -357,7 +369,7 @@ pub(crate) fn remove_file(c: State, path: &str) {
     c.connections.update(|catalog| {
         catalog.files.retain(|f| f.path != path);
         catalog.entries.retain(|e| e.path != path);
-        catalog.recent.retain(|(p, _)| p != path);
+        catalog.recent.retain(|r| r.path != path);
         catalog.selected = catalog
             .selected
             .min(catalog.entries.len().saturating_sub(1));
@@ -443,18 +455,10 @@ pub(crate) fn store(c: State, entry: Entry) {
     conn::persist(c);
 }
 
-/// Connects a listed context, remembering it among recent connections.
+/// Connects a listed context, saving its initial preferences.
 pub(crate) fn connect(c: State, listed: &Listed) {
-    let key = (listed.entry.path.clone(), listed.entry.context.clone());
-    c.connections.update(|catalog| {
-        catalog.recent.retain(|r| *r != key);
-        catalog.recent.insert(0, key);
-        catalog.recent.truncate(5);
-    });
     if !listed.saved {
         store(c, listed.entry.clone());
-    } else {
-        conn::persist(c);
     }
     conn::connect(c, listed.entry.clone());
 }
@@ -1044,9 +1048,14 @@ clusters:
         app.wait_state("label:Edit staging").unwrap();
         // The sidebar lists the visible contexts.
         app.press("label:Developer fixtures").unwrap();
-        app.wait_state("role:option[prod]").unwrap();
-        assert!(app.screen().matches("role:option[staging]").unwrap());
-        assert!(!app.screen().matches("role:option[kind-lab]").unwrap());
+        app.wait_state("role:option[/^prod · EKS · Account /]")
+            .unwrap();
+        assert!(app.screen().matches("role:option[/^staging · /]").unwrap());
+        assert!(
+            !app.screen()
+                .matches("role:option[/^kind-lab( · |$)/]")
+                .unwrap()
+        );
         app.press_key("escape").unwrap();
         let _ = std::fs::remove_dir_all(&directory);
     }
