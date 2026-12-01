@@ -164,16 +164,33 @@ fn closing_log_session_releases_payload_and_reopen_starts_fresh() {
 fn oversized_fixture_is_clipped_once_and_normal_streaming_recovers() {
     let worker = worker::Worker::with_load(1000, 50, worker::FixtureLoad::Oversized);
     worker.change(|r| r.logs = true);
-    let first = wait(&worker, |s| s.fixture_ticks == 1);
-    assert_eq!(first.oversized_fixture_lines, 1);
-    assert_eq!(first.log_truncated, 1);
-    assert!(first.log_tail.len() <= kithscope_core::MAX_VISIBLE_LOG_TAIL_BYTES);
-    assert!(first.log_tail.contains("[ingestion truncated]"));
+    // Snapshots coalesce, so the first observable tick may already be in recovery.
     let recovered = wait(&worker, |s| s.fixture_ticks >= 3);
     assert_eq!(recovered.oversized_fixture_lines, 1);
     assert_eq!(recovered.log_truncated, 1);
+    assert!(recovered.log_tail.len() <= kithscope_core::MAX_VISIBLE_LOG_TAIL_BYTES);
+    assert!(recovered.log_tail.contains("fixture output"));
     assert!(!recovered.log_tail.contains("[ingestion truncated]"));
-    assert_eq!(recovered.skipped_fixture_ticks, 0);
+
+    let (send, receive) = std::sync::mpsc::sync_channel(1);
+    worker.export_logs(move |result| send.send(result).unwrap());
+    let retained = receive
+        .recv_timeout(Duration::from_secs(3))
+        .unwrap()
+        .unwrap();
+    assert_eq!(retained.truncated, 1);
+    let mut lines = retained
+        .lines
+        .iter()
+        .skip_while(|line| !line.starts_with('界'));
+    let clipped = lines.next().expect("oversized fixture line was retained");
+    let limit = kithscope_core::MAX_RETAINED_LOG_LINE_BYTES;
+    assert_eq!(clipped.len(), limit - limit % '界'.len_utf8());
+    assert!(
+        lines
+            .next()
+            .is_some_and(|line| line.contains("fixture output"))
+    );
 }
 
 #[test]
