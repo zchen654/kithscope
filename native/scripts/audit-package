@@ -5,6 +5,7 @@ import base64
 import hashlib
 import importlib.util
 import json
+import os
 from pathlib import Path, PurePosixPath
 import plistlib
 import re
@@ -16,6 +17,7 @@ import tempfile
 import tomllib
 import zipfile
 
+from macos_signing import DEVELOPMENT_SIGNATURE, RELEASE_SIGNATURE, verify_notarized
 from macos_update import (APP_INFO, CONFIG, FIXTURE_ID, PLATFORM, RELEASE_ID, REPOSITORY,
                           app_config, archive_base, archive_name, is_fixture_feed, public_key)
 
@@ -52,7 +54,8 @@ def expected_source_inputs():
     paths.add(ROOT / 'LICENSE')
     paths.add(ROOT / 'docs/contributing/UI_DESIGN.md')
     paths.update(native / 'scripts' / name for name in
-                 ('cargo-local', 'build-ui', 'prepare-nsh-0.7', 'package-tsx-macos', 'macos_update.py', 'collect-release-notices.py'))
+                 ('cargo-local', 'build-ui', 'prepare-nsh-0.7', 'package-tsx-macos',
+                  'macos_signing.py', 'macos_update.py', 'collect-release-notices.py'))
     paths.update(path for path in (native / 'third-party/release-notices').rglob('*') if path.is_file())
     paths.update(native / 'dependencies/nsh-0.7' / name for name in
                  ('manifest.json', 'base-inventory.json', 'nsh-compat.patch'))
@@ -96,12 +99,15 @@ def audit_update_config(app, bundle_id, version, mode):
     return config
 
 
-def audit_update_dist(dist, app, config, files, bootstrap):
+def audit_update_dist(dist, app, config, files, bootstrap, team):
     require(config is not None, 'update distribution requires a packaged updater')
     manifest = (dist / 'latest.json').read_bytes()
     signature = base64.b64decode((dist / 'latest.json.sig').read_text().strip(), validate=True)
     if bootstrap:
-        command(['/usr/bin/codesign', '--verify', '--deep', '--strict', bootstrap])
+        if team:
+            verify_notarized(bootstrap, team, app=True)
+        else:
+            command(['/usr/bin/codesign', '--verify', '--deep', '--strict', bootstrap])
         bootstrap_config = app_config(bootstrap)
         require(bootstrap_config['id'] == config['id'] and bootstrap_config['publicKey'] == config['publicKey'],
                 'bootstrap updater identity or trust key differs')
@@ -146,7 +152,10 @@ def audit_update_dist(dist, app, config, files, bootstrap):
         plist = plistlib.loads((extracted / 'Contents/Info.plist').read_bytes())
         require(plist['CFBundleIdentifier'] == config['id'] and plist['CFBundleShortVersionString'] == config['version'],
                 'extracted app identity differs')
-        command(['/usr/bin/codesign', '--verify', '--deep', '--strict', extracted])
+        if team:
+            verify_notarized(extracted, team, app=True)
+        else:
+            command(['/usr/bin/codesign', '--verify', '--deep', '--strict', extracted])
         binary = extracted / 'Contents/MacOS/kithscope-app'
         require(command(['/usr/bin/lipo', '-archs', binary]).stdout.strip() == 'arm64',
                 'extracted update is not arm64')
@@ -243,9 +252,16 @@ def main():
         require(sha(app / 'Contents/Resources/Kithscope-LICENSE.txt') == build['source_inputs']['LICENSE'],
                 'bundled Kithscope license differs from source')
         icon = verify_app_icon(app, build)
-        command(['/usr/bin/codesign', '--verify', '--strict', str(app)])
-        signing = command(['/usr/bin/codesign', '-d', '--verbose=4', str(app)]).stderr
-        require('Signature=adhoc' in signing, 'unexpected signing identity')
+        team = manifest.get('apple_team_id')
+        if mode == 'release':
+            require(isinstance(team, str) and manifest['signing'] == RELEASE_SIGNATURE
+                    and team == os.environ.get('APPLE_TEAM_ID', team), 'release signing team differs')
+            verify_notarized(app, team, app=True)
+        else:
+            require(team is None and manifest['signing'] == DEVELOPMENT_SIGNATURE, 'unexpected development signature')
+            command(['/usr/bin/codesign', '--verify', '--strict', str(app)])
+            signing = command(['/usr/bin/codesign', '-d', '--verbose=4', str(app)]).stderr
+            require('Signature=adhoc' in signing, 'unexpected signing identity')
         architecture = command(['/usr/bin/lipo', '-archs', str(binary)]).stdout.strip()
         require(architecture == manifest['architecture'] == 'arm64', 'architecture differs')
         symbols = Path(manifest['symbol_archive'])
@@ -271,10 +287,11 @@ def main():
         require(provenance == build['nsh'] == manifest['nsh_provenance'] == expected,
                 'NSH provenance differs from the committed dependency inputs')
         if args.update_dist:
-            report.update(audit_update_dist(args.update_dist, app, config, files, args.bootstrap_app))
+            report.update(audit_update_dist(args.update_dist, app, config, files, args.bootstrap_app, team))
         report.update(passed=True, **icon, source_inputs_verified=len(build['source_inputs']), generated_inputs=generated,
                       source_inputs_sha256=digest, bundle_files_verified=len(files), archive_crc_valid=True,
-                      archive_payload_inventory_exact=True, archive_metadata_entries=len(metadata), signature='ad-hoc',
+                      archive_payload_inventory_exact=True, archive_metadata_entries=len(metadata),
+                      signature=RELEASE_SIGNATURE if team else 'ad-hoc', apple_team_id=team,
                       architecture=architecture, minimum_macos_declared=plist['LSMinimumSystemVersion'],
                       binary_sha256=sha(binary), binary_bytes=binary.stat().st_size,
                       bundle_file_bytes=manifest['bundle_file_bytes'],

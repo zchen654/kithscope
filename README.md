@@ -23,7 +23,7 @@ Choose a package from [GitHub Releases](https://github.com/zchen654/kithscope/re
 
 | Platform | Install |
 | --- | --- |
-| macOS 14+, Apple silicon | Open the DMG and drag Kithscope into Applications. The app is ad-hoc signed and has not been notarized by Apple. |
+| macOS 14+, Apple silicon | Open the DMG and drag Kithscope into Applications. See the release notes for the build's signing and notarization status. |
 | Windows x64 · experimental | Extract the ZIP, then open `Kithscope.exe`. The executable is unsigned. |
 | Ubuntu 24.04 amd64 · experimental | Install the downloaded package with `sudo apt install ./Kithscope-*-ubuntu24.04-amd64.deb`, then launch Kithscope from the applications menu. |
 

@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
 """Create a drag-to-Applications DMG from an audited Kithscope package."""
 import argparse
+import json
 import os
 from pathlib import Path
 import plistlib
 import subprocess
 import tempfile
+
+from macos_signing import release_credentials, sign_and_notarize, verify_notarized
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--package', type=Path, required=True)
@@ -16,6 +19,10 @@ package = args.package.resolve(strict=True)
 dest = args.output.resolve()
 if dest.exists() or dest.suffix != '.dmg':
     parser.error('Choose a new .dmg file.')
+manifest = json.loads((package / 'PACKAGE-MANIFEST.json').read_text())
+apple = release_credentials() if manifest['update_mode'] == 'release' else None
+if apple and apple[0] != manifest['apple_team_id']:
+    parser.error('The disk image signing team differs from the packaged app.')
 dest.parent.mkdir(parents=True, exist_ok=True)
 
 
@@ -35,6 +42,8 @@ with tempfile.TemporaryDirectory(dir=dest.parent, prefix='.kithscope-dmg-') as t
     dmg = work / 'Kithscope.dmg'
     run('/usr/bin/hdiutil', 'create', '-format', 'UDZO', '-imagekey', 'zlib-level=9', '-fs', 'HFS+',
         '-volname', 'Kithscope', '-srcfolder', stage, dmg)
+    if apple:
+        sign_and_notarize(dmg, apple, app=False)
     run('/usr/bin/hdiutil', 'verify', dmg)
     mount = work / 'mounted'
     mount.mkdir()
@@ -43,7 +52,10 @@ with tempfile.TemporaryDirectory(dir=dest.parent, prefix='.kithscope-dmg-') as t
         app = mount / 'Kithscope.app'
         if (mount / 'Applications').readlink() != Path('/Applications'):
             raise ValueError('Applications link is missing or incorrect')
-        run('/usr/bin/codesign', '--verify', '--deep', '--strict', app)
+        if apple:
+            verify_notarized(app, apple[0], app=True)
+        else:
+            run('/usr/bin/codesign', '--verify', '--deep', '--strict', app)
         with (app / 'Contents/Info.plist').open('rb') as stream:
             exe = plistlib.load(stream)['CFBundleExecutable']
         binary = app / 'Contents/MacOS' / exe

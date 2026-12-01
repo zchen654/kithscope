@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build a local, ad-hoc signed development app. This is not a notarized release."""
+"""Build a macOS app bundle for development or Developer ID distribution."""
 import argparse
 import hashlib
 import importlib.util
@@ -13,6 +13,7 @@ import subprocess
 import sys
 import tomllib
 
+from macos_signing import DEVELOPMENT_SIGNATURE, RELEASE_SIGNATURE, release_credentials, sign_and_notarize
 from macos_update import APP_INFO, CONFIG, FIXTURE_ID, RELEASE_ID, REPOSITORY, is_fixture_feed, public_key
 
 parser = argparse.ArgumentParser(description=__doc__)
@@ -37,6 +38,7 @@ native = root / 'native'
 with (native / 'Cargo.toml').open('rb') as manifest:
     app_version = tomllib.load(manifest)['workspace']['package']['version']
 update = None
+apple = None
 if args.release or args.update_fixture:
     try:
         key = public_key(os.environ.get('KITHSCOPE_UPDATE_PUBLIC_KEY', ''))
@@ -50,6 +52,10 @@ if args.release or args.update_fixture:
         source = {'url': feed}
     else:
         source = {'github': REPOSITORY}
+        try:
+            apple = release_credentials()
+        except ValueError as error:
+            parser.error(str(error))
     update = {'id': bundle_identifier, 'version': app_version, 'name': bundle_name, 'publicKey': key, **source}
 # Glass Beacon, the approved app icon (native/assets/app-icon/README.md).
 app_icon = native / 'assets/app-icon/Kithscope.icns'
@@ -73,7 +79,9 @@ def source_inputs():
     paths.update(native / name for name in ['Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml'])
     paths.add(root / 'LICENSE')
     paths.add(root / 'docs/contributing/UI_DESIGN.md')
-    paths.update(native / 'scripts' / name for name in ['cargo-local', 'build-ui', 'prepare-nsh-0.7', 'package-tsx-macos', 'macos_update.py', 'collect-release-notices.py'])
+    paths.update(native / 'scripts' / name for name in
+                 ['cargo-local', 'build-ui', 'prepare-nsh-0.7', 'package-tsx-macos',
+                  'macos_signing.py', 'macos_update.py', 'collect-release-notices.py'])
     paths.update(path for path in (native / 'third-party/release-notices').rglob('*') if path.is_file())
     paths.update(native / 'dependencies/nsh-0.7' / name for name in
                  ('manifest.json', 'base-inventory.json', 'nsh-compat.patch'))
@@ -197,9 +205,11 @@ if update is not None:
     (app / CONFIG).parent.mkdir(parents=True)
     (app / APP_INFO).write_text(json.dumps({'id': bundle_identifier, 'version': app_version}) + '\n')
     (app / CONFIG).write_text(json.dumps(update, sort_keys=True) + '\n')
-# Ad-hoc signing makes a consistent local artifact; no developer identity is used.
-subprocess.run(['/usr/bin/codesign', '--force', '--sign', '-', str(app)], check=True)
-subprocess.run(['/usr/bin/codesign', '--verify', '--strict', str(app)], check=True)
+if apple:
+    sign_and_notarize(app, apple, app=True)
+else:
+    subprocess.run(['/usr/bin/codesign', '--force', '--sign', '-', app], check=True)
+    subprocess.run(['/usr/bin/codesign', '--verify', '--strict', app], check=True)
 archive = output / 'Kithscope.zip'
 archive.unlink(missing_ok=True)
 subprocess.run(['/usr/bin/ditto', '-c', '-k', '--sequesterRsrc', '--keepParent', str(app), str(archive)], check=True)
@@ -224,7 +234,8 @@ receipt = {
     'architecture': subprocess.check_output(['/usr/bin/lipo', '-archs', str(binary)], text=True).strip(),
     'nsh_provenance': nsh_provenance,
     'third_party_notices': notice_bindings,
-    'signing': 'ad-hoc signature; not notarized',
+    'signing': RELEASE_SIGNATURE if apple else DEVELOPMENT_SIGNATURE,
+    'apple_team_id': apple[0] if apple else None,
     'source_inputs_sha256': input_digest,
     'bytecode_sha256': inputs['native/ui/Workspace.qbc'],
     'bundle_files': {str(path.relative_to(app)): hashlib.sha256(path.read_bytes()).hexdigest() for path in sorted(files)},
