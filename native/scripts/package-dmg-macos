@@ -1,21 +1,36 @@
 #!/usr/bin/env python3
 """Create a drag-to-Applications DMG from an audited Kithscope package."""
 import argparse
+import json
 import os
 from pathlib import Path
 import plistlib
 import subprocess
 import tempfile
 
+from macos_signing import notarize_dmg, release_credentials, sign_developer_id, verify_developer_id
+
 parser = argparse.ArgumentParser(description=__doc__)
-parser.add_argument('--package', type=Path, required=True)
+source = parser.add_mutually_exclusive_group(required=True)
+source.add_argument('--package', type=Path, help='Audited development package')
+source.add_argument('--release-app', type=Path, help='Signed app from package-tsx-macos --release')
 parser.add_argument('--output', type=Path, required=True)
 args = parser.parse_args()
 root = Path(__file__).resolve().parents[2]
-package = args.package.resolve(strict=True)
 dest = args.output.resolve()
 if dest.exists() or dest.suffix != '.dmg':
     parser.error('Choose a new .dmg file.')
+apple = None
+if args.release_app:
+    source_app = args.release_app.resolve(strict=True)
+    apple = release_credentials()
+    verify_developer_id(source_app, apple[0], app=True)
+else:
+    package = args.package.resolve(strict=True)
+    source_app = package / 'Kithscope.app'
+    manifest = json.loads((package / 'PACKAGE-MANIFEST.json').read_text())
+    if manifest['update_mode'] == 'release':
+        parser.error('Build the release DMG with package-tsx-macos --release --release-dmg.')
 dest.parent.mkdir(parents=True, exist_ok=True)
 
 
@@ -25,16 +40,20 @@ def run(*argv):
 
 with tempfile.TemporaryDirectory(dir=dest.parent, prefix='.kithscope-dmg-') as tmp:
     work = Path(tmp)
-    head = subprocess.check_output(['git', '-C', root, 'rev-parse', 'HEAD'], text=True).strip()
-    run(root / 'native/scripts/audit-package', '--package', package, '--commit', head,
-        '--receipt', work / 'audit.json')
+    if not apple:
+        head = subprocess.check_output(['git', '-C', root, 'rev-parse', 'HEAD'], text=True).strip()
+        run(root / 'native/scripts/audit-package', '--package', package, '--commit', head,
+            '--receipt', work / 'audit.json')
     stage = work / 'stage'
     stage.mkdir()
-    run('/usr/bin/ditto', package / 'Kithscope.app', stage / 'Kithscope.app')
+    run('/usr/bin/ditto', source_app, stage / 'Kithscope.app')
     (stage / 'Applications').symlink_to('/Applications')
     dmg = work / 'Kithscope.dmg'
     run('/usr/bin/hdiutil', 'create', '-format', 'UDZO', '-imagekey', 'zlib-level=9', '-fs', 'HFS+',
         '-volname', 'Kithscope', '-srcfolder', stage, dmg)
+    if apple:
+        sign_developer_id(dmg, apple, app=False)
+        notarize_dmg(dmg, source_app, apple)
     run('/usr/bin/hdiutil', 'verify', dmg)
     mount = work / 'mounted'
     mount.mkdir()
@@ -43,7 +62,10 @@ with tempfile.TemporaryDirectory(dir=dest.parent, prefix='.kithscope-dmg-') as t
         app = mount / 'Kithscope.app'
         if (mount / 'Applications').readlink() != Path('/Applications'):
             raise ValueError('Applications link is missing or incorrect')
-        run('/usr/bin/codesign', '--verify', '--deep', '--strict', app)
+        if apple:
+            verify_developer_id(app, apple[0], app=True)
+        else:
+            run('/usr/bin/codesign', '--verify', '--deep', '--strict', app)
         with (app / 'Contents/Info.plist').open('rb') as stream:
             exe = plistlib.load(stream)['CFBundleExecutable']
         binary = app / 'Contents/MacOS' / exe

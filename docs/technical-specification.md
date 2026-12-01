@@ -631,8 +631,9 @@ credential store.
 - Linux: evaluate x86_64 on GTK 4.14+, both Wayland and X11. Report runtime
   dependencies and packaged bytes honestly; a small executable that relies on
   large system libraries is not a small self-contained distribution.
-- The first macOS release uses an ad-hoc signature. Developer ID signing and
-  Apple notarization are planned for a later release.
+- The first macOS releases used ad-hoc signatures. Starting with v0.1.2, the
+  macOS release workflow requires Developer ID Application signing, Hardened
+  Runtime and Apple notarization for both the app and installer.
   Ship license notices (`native/scripts/collect-release-notices.py`,
   `native/third-party/release-notices`) and a dependency inventory. Never bundle
   a compiler, dev server, Node, Chromium or cloud-provider CLIs.

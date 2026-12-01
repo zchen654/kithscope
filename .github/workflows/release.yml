@@ -34,21 +34,88 @@ jobs:
             https://github.com/longbridge/nsh/releases/download/v0.7.0/nsh-macos-arm64.tar.gz
           echo '5b2e5385e09a65ed63b178a8dd9cef03a9dcab204d2efc942300e0c5baea3853  nsh-release.tar.gz' | shasum -a 256 -c -
           tar -xzf nsh-release.tar.gz nsh/bin/nsh
-      - name: Build and mount the installer
+      - name: Prepare Neutron Developer ID and notarization credentials
+        id: apple
+        env:
+          APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+          APPLE_DEVELOPER_ID_P12_BASE64: ${{ secrets.APPLE_DEVELOPER_ID_P12_BASE64 }}
+          APPLE_DEVELOPER_ID_P12_PASSWORD: ${{ secrets.APPLE_DEVELOPER_ID_P12_PASSWORD }}
+          APPLE_NOTARY_KEY_ID: ${{ vars.APPLE_NOTARY_KEY_ID }}
+          APPLE_NOTARY_ISSUER_ID: ${{ vars.APPLE_NOTARY_ISSUER_ID }}
+          APPLE_NOTARY_PRIVATE_KEY: ${{ secrets.APPLE_NOTARY_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          for name in APPLE_TEAM_ID APPLE_DEVELOPER_ID_P12_BASE64 APPLE_DEVELOPER_ID_P12_PASSWORD \
+                      APPLE_NOTARY_KEY_ID APPLE_NOTARY_ISSUER_ID APPLE_NOTARY_PRIVATE_KEY; do
+            if [[ -z "${!name}" ]]; then
+              echo "::error::Configure $name in the release environment."
+              exit 1
+            fi
+          done
+          umask 077
+          work=$(mktemp -d "$RUNNER_TEMP/kithscope-apple.XXXXXXXX")
+          keychain="$work/release.keychain-db"
+          echo "keychain=$keychain" >> "$GITHUB_OUTPUT"
+          trap 'rm -f "$work/signing.p12" "$work/notary.p8"' EXIT
+          printf '%s' "$APPLE_DEVELOPER_ID_P12_BASE64" | base64 -D > "$work/signing.p12"
+          printf '%s\n' "$APPLE_NOTARY_PRIVATE_KEY" > "$work/notary.p8"
+          password=$(openssl rand -hex 32)
+          echo "::add-mask::$password"
+          security create-keychain -p "$password" "$keychain"
+          security set-keychain-settings -lut 10800 "$keychain"
+          security unlock-keychain -p "$password" "$keychain"
+          security import "$work/signing.p12" -f pkcs12 -k "$keychain" \
+            -P "$APPLE_DEVELOPER_ID_P12_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$password" "$keychain" >/dev/null
+          # codesign needs the temporary keychain in the user search list,
+          # even with an explicit --keychain. Cleanup deletes this entry.
+          python3 - "$keychain" <<'PY'
+          import shlex
+          import subprocess
+          import sys
+
+          command = ['security', 'list-keychains', '-d', 'user']
+          current = shlex.split(subprocess.check_output(command, text=True))
+          subprocess.run([*command, '-s', sys.argv[1], *current], check=True)
+          PY
+          identity=$(security find-identity -v -p codesigning "$keychain" |
+            awk -v suffix="($APPLE_TEAM_ID)\"" '/"Developer ID Application: / && $NF == suffix {print $2}')
+          if [[ ! "$identity" =~ ^[A-Fa-f0-9]{40}$ ]]; then
+            echo "::error::Expected one valid Developer ID Application identity for APPLE_TEAM_ID."
+            exit 1
+          fi
+          echo "identity=$identity" >> "$GITHUB_OUTPUT"
+          xcrun notarytool store-credentials kithscope-release --keychain "$keychain" \
+            --key "$work/notary.p8" --key-id "$APPLE_NOTARY_KEY_ID" --issuer "$APPLE_NOTARY_ISSUER_ID"
+      - name: Sign, notarize and verify the app and installer
         env:
           CARGO_NET_OFFLINE: 'true'
           KITHSCOPE_UPDATE_PUBLIC_KEY: ${{ vars.KITHSCOPE_UPDATE_PUBLIC_KEY }}
+          APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+          APPLE_SIGNING_KEYCHAIN: ${{ steps.apple.outputs.keychain }}
+          APPLE_SIGNING_IDENTITY: ${{ steps.apple.outputs.identity }}
         run: |
           set -euo pipefail
           export RUSTFLAGS="--remap-path-prefix=$GITHUB_WORKSPACE=/src/kithscope --remap-path-prefix=$HOME=/build"
           pkg=native/artifacts/package
-          python3 native/scripts/package-tsx-macos --release --output-dir "$pkg"
+          python3 native/scripts/package-tsx-macos --release --output-dir "$pkg" \
+            --release-dmg "dist/Kithscope-${GITHUB_REF_NAME#v}-macos-arm64.dmg"
           git diff --exit-code -- native/ui
-          native/scripts/package-dmg-macos --package "$pkg" --output "dist/Kithscope-${GITHUB_REF_NAME#v}-macos-arm64.dmg"
+      - name: Delete the temporary Apple keychain
+        if: ${{ always() && steps.apple.outputs.keychain != '' }}
+        env:
+          APPLE_SIGNING_KEYCHAIN: ${{ steps.apple.outputs.keychain }}
+        run: |
+          set -euo pipefail
+          if [[ -f "$APPLE_SIGNING_KEYCHAIN" ]]; then
+            security delete-keychain "$APPLE_SIGNING_KEYCHAIN"
+          fi
+          rmdir "$(dirname "$APPLE_SIGNING_KEYCHAIN")"
       - name: Sign and audit the whole-app update
         env:
           CARGO_NET_OFFLINE: 'true'
           KITHSCOPE_UPDATE_PRIVATE_KEY: ${{ secrets.KITHSCOPE_UPDATE_PRIVATE_KEY }}
+          APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
         run: |
           set -euo pipefail
           test -n "$KITHSCOPE_UPDATE_PRIVATE_KEY"
@@ -64,6 +131,7 @@ jobs:
           export PATH="$openssl_prefix/bin:$PATH"
           source_commit=$(git rev-parse HEAD)
           native/scripts/audit-package --package native/artifacts/package --commit "$source_commit" \
+            --dmg "dist/Kithscope-${GITHUB_REF_NAME#v}-macos-arm64.dmg" \
             --update-dist native/artifacts/update --receipt native/artifacts/update-audit.json
           umask 022
           cp native/artifacts/update/* dist/
@@ -95,6 +163,6 @@ jobs:
           sha256sum --check SHA256SUMS
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --draft \
             --title "Kithscope $GITHUB_REF_NAME" \
-            --notes 'Native Kubernetes desktop client for Apple silicon, macOS 14 or later. Open the DMG and drag Kithscope into Applications. This build is ad-hoc signed and has not been notarized by Apple. Linux and Windows are available as experimental source targets.' \
+            --notes 'Native Kubernetes desktop client for Apple silicon, macOS 14 or later. Open the Developer ID-signed and Apple-notarized DMG and drag Kithscope into Applications. Linux and Windows are available as experimental source targets.' \
             "Kithscope-$version-macos-arm64.dmg" "Kithscope-$version-macos-aarch64.tar.gz" \
             latest.json latest.json.sig SHA256SUMS

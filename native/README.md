@@ -150,20 +150,37 @@ once to bootstrap updates. For a manual upgrade or recovery, quit Kithscope,
 mount the current release DMG, and replace Kithscope in Applications. Settings
 remain in Application Support.
 
-The release maintainer sets the repository variable
-`KITHSCOPE_UPDATE_PUBLIC_KEY` to the NSH manifest public key and the `release` environment
-secret `KITHSCOPE_UPDATE_PRIVATE_KEY` to the corresponding NSH signing key.
+Set up the GitHub Actions `release` environment under **Settings → Environments**.
+Use a Developer ID Application identity from Neutron's Apple Developer team
+and an App Store Connect **Team API Key** from the same account.
+
+| Scope | Name | Value |
+| --- | --- | --- |
+| Release secret | `APPLE_DEVELOPER_ID_P12_BASE64` | Base64-encoded password-protected PKCS#12 export containing the Developer ID Application certificate and its private key. |
+| Release secret | `APPLE_DEVELOPER_ID_P12_PASSWORD` | Password for that PKCS#12 export. |
+| Release secret | `APPLE_NOTARY_PRIVATE_KEY` | Contents of the App Store Connect Team API Key `.p8` file. |
+| Release variable | `APPLE_TEAM_ID` | Neutron's 10-character Apple Developer Team ID. |
+| Release variable | `APPLE_NOTARY_KEY_ID` | Key ID for the App Store Connect Team API Key. |
+| Release variable | `APPLE_NOTARY_ISSUER_ID` | Issuer ID from App Store Connect. |
+| Release secret | `KITHSCOPE_UPDATE_PRIVATE_KEY` | Contents of the Kithscope NSH manifest signing `.secret` file. |
+| Repository variable | `KITHSCOPE_UPDATE_PUBLIC_KEY` | Matching NSH manifest signing `.pub` value. |
+
 Keep the public key fixed across releases installed through this updater. A key
 change requires a new DMG bootstrap for users trusting the previous key. Keep
 the signing key in the release environment and use a disposable `nsh keygen`
 key for local verification.
 
-The macOS tag workflow uses the version in `native/Cargo.toml` and creates a
-draft with the DMG, whole-app tarball, signed manifest and checksums. Review the
-complete draft before publishing it as the latest release. The signed manifest
-points to the version-specific archive. To verify it with a prior installation’s
-trust, pass `--bootstrap-app PATH` along with `--update-dist PATH` to
-`native/scripts/audit-package`. The archive audit needs OpenSSL 3 or later.
+The macOS tag workflow uses the version in `native/Cargo.toml`. It signs the app
+with Hardened Runtime and a secure timestamp, signs the DMG that contains it,
+and submits the DMG once. Apple issues a ticket for both the image and the
+enclosed app. The workflow staples the image and the identical app used for the
+updater archive. It smoke-tests the mounted DMG and uses `audit-package --dmg
+PATH --update-dist PATH` to verify the staples on the final image and the app
+extracted from the updater archive. The draft contains both packages, the
+signed manifest and checksums. Review the complete draft before publishing
+it as the latest release. The signed manifest points to the version-specific
+archive. To verify it with a prior installation’s trust, add
+`--bootstrap-app PATH` to the audit. The archive audit needs OpenSSL 3 or later.
 
 Normal local packages skip update checks. To verify a disposable upgrade, use
 `package-tsx-macos --update-fixture 90.0.0 http://127.0.0.1:PORT/latest.json`
