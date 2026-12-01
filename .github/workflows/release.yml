@@ -11,6 +11,7 @@ jobs:
   package:
     runs-on: macos-15
     timeout-minutes: 120
+    environment: release
     env:
       CARGO_INCREMENTAL: '0'
       CARGO_PROFILE_DEV_DEBUG: '0'
@@ -25,24 +26,56 @@ jobs:
       - uses: ./.github/actions/prepare
         with:
           ui-tools: 'true'
-      - name: Build, audit and mount the installer
+      - name: Prepare the pinned NSH manifest tool
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl --fail --silent --show-error --location --retry 3 -o nsh-release.tar.gz \
+            https://github.com/longbridge/nsh/releases/download/v0.7.0/nsh-macos-arm64.tar.gz
+          echo '5b2e5385e09a65ed63b178a8dd9cef03a9dcab204d2efc942300e0c5baea3853  nsh-release.tar.gz' | shasum -a 256 -c -
+          tar -xzf nsh-release.tar.gz nsh/bin/nsh
+      - name: Build and mount the installer
         env:
           CARGO_NET_OFFLINE: 'true'
+          KITHSCOPE_UPDATE_PUBLIC_KEY: ${{ vars.KITHSCOPE_UPDATE_PUBLIC_KEY }}
         run: |
+          set -euo pipefail
           export RUSTFLAGS="--remap-path-prefix=$GITHUB_WORKSPACE=/src/kithscope --remap-path-prefix=$HOME=/build"
           pkg=native/artifacts/package
-          python3 native/scripts/package-tsx-macos --output-dir "$pkg"
+          python3 native/scripts/package-tsx-macos --release --output-dir "$pkg"
           git diff --exit-code -- native/ui
           native/scripts/package-dmg-macos --package "$pkg" --output "dist/Kithscope-${GITHUB_REF_NAME#v}-macos-arm64.dmg"
-          cd dist && shasum -a 256 *.dmg > SHA256SUMS
+      - name: Sign and audit the whole-app update
+        env:
+          CARGO_NET_OFFLINE: 'true'
+          KITHSCOPE_UPDATE_PRIVATE_KEY: ${{ secrets.KITHSCOPE_UPDATE_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          test -n "$KITHSCOPE_UPDATE_PRIVATE_KEY"
+          umask 077
+          key=$(mktemp "$RUNNER_TEMP/kithscope-update.XXXXXXXX")
+          trap 'rm -f "$key"' EXIT
+          printf '%s\n' "$KITHSCOPE_UPDATE_PRIVATE_KEY" > "$key"
+          unset KITHSCOPE_UPDATE_PRIVATE_KEY
+          native/scripts/package-update-macos --package native/artifacts/package \
+            --nsh "$RUNNER_TEMP/nsh/bin/nsh" --key "$key" --output-dir native/artifacts/update
+          rm -f "$key"
+          openssl_prefix=$(brew --prefix openssl@3)
+          export PATH="$openssl_prefix/bin:$PATH"
+          source_commit=$(git rev-parse HEAD)
+          native/scripts/audit-package --package native/artifacts/package --commit "$source_commit" \
+            --update-dist native/artifacts/update --receipt native/artifacts/update-audit.json
+          umask 022
+          cp native/artifacts/update/* dist/
+          cd dist && shasum -a 256 ./*.dmg ./*.tar.gz latest.json latest.json.sig > SHA256SUMS
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: macos-installer
+          name: macos-release
           path: dist/
           if-no-files-found: error
           retention-days: 2
           compression-level: 0
-  publish:
+  draft:
     runs-on: ubuntu-24.04
     needs: package
     permissions:
@@ -50,15 +83,18 @@ jobs:
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: macos-installer
+          name: macos-release
           path: dist
-      - name: Publish audited installer and checksum
+      - name: Create the complete release draft
         working-directory: dist
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#v}"
           sha256sum --check SHA256SUMS
-          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --draft \
             --title "Kithscope $GITHUB_REF_NAME" \
             --notes 'Native Kubernetes desktop client for Apple silicon, macOS 14 or later. Open the DMG and drag Kithscope into Applications. This build is ad-hoc signed and has not been notarized by Apple. Linux and Windows are available as experimental source targets.' \
-            ./*.dmg SHA256SUMS
+            "Kithscope-$version-macos-arm64.dmg" "Kithscope-$version-macos-aarch64.tar.gz" \
+            latest.json latest.json.sig SHA256SUMS

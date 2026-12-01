@@ -7,17 +7,26 @@ import json
 import os
 from pathlib import Path
 import plistlib
+import re
 import shutil
 import subprocess
 import sys
 import tomllib
 
+from macos_update import APP_INFO, CONFIG, FIXTURE_ID, RELEASE_ID, REPOSITORY, is_fixture_feed, public_key
+
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--output-dir', type=Path, required=True, help='New versioned local artifact directory; existing packages are preserved')
 parser.add_argument('--backend-development', action='store_true', help='Isolated backend development bundle and settings profile')
+mode = parser.add_mutually_exclusive_group()
+mode.add_argument('--release', action='store_true', help='Embed the signed public GitHub release feed')
+mode.add_argument('--update-fixture', nargs=2, metavar=('VERSION', 'LOOPBACK_FEED'),
+                  help='Embed a disposable signed loopback feed in an isolated bundle')
 args = parser.parse_args()
+if args.backend_development and (args.release or args.update_fixture):
+    parser.error('The backend development bundle does not use an updater.')
 build_env = os.environ.copy()
-bundle_identifier = 'local.kithscope.backend-development' if args.backend_development else 'local.kithscope.tsx-workspace'
+bundle_identifier = 'local.kithscope.backend-development' if args.backend_development else RELEASE_ID
 bundle_name = 'Kithscope Backend Development' if args.backend_development else 'Kithscope'
 if args.backend_development:
     build_env['KITHSCOPE_BUILD_PROFILE'] = 'backend-development'
@@ -27,6 +36,21 @@ root = Path(__file__).resolve().parents[2]
 native = root / 'native'
 with (native / 'Cargo.toml').open('rb') as manifest:
     app_version = tomllib.load(manifest)['workspace']['package']['version']
+update = None
+if args.release or args.update_fixture:
+    try:
+        key = public_key(os.environ.get('KITHSCOPE_UPDATE_PUBLIC_KEY', ''))
+    except ValueError:
+        parser.error('Set KITHSCOPE_UPDATE_PUBLIC_KEY to the NSH manifest public key.')
+    if args.update_fixture:
+        app_version, feed = args.update_fixture
+        if not re.fullmatch(r'90\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)', app_version) or not is_fixture_feed(feed):
+            parser.error('Use a 90.x.y fixture version and an explicit 127.0.0.1 latest.json URL.')
+        bundle_identifier = FIXTURE_ID
+        source = {'url': feed}
+    else:
+        source = {'github': REPOSITORY}
+    update = {'id': bundle_identifier, 'version': app_version, 'name': bundle_name, 'publicKey': key, **source}
 # Glass Beacon, the approved app icon (native/assets/app-icon/README.md).
 app_icon = native / 'assets/app-icon/Kithscope.icns'
 if sys.platform != 'darwin':
@@ -49,7 +73,7 @@ def source_inputs():
     paths.update(native / name for name in ['Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml'])
     paths.add(root / 'LICENSE')
     paths.add(root / 'docs/contributing/UI_DESIGN.md')
-    paths.update(native / 'scripts' / name for name in ['cargo-local', 'build-ui', 'prepare-nsh-0.7', 'package-tsx-macos', 'collect-release-notices.py'])
+    paths.update(native / 'scripts' / name for name in ['cargo-local', 'build-ui', 'prepare-nsh-0.7', 'package-tsx-macos', 'macos_update.py', 'collect-release-notices.py'])
     paths.update(path for path in (native / 'third-party/release-notices').rglob('*') if path.is_file())
     paths.update(native / 'dependencies/nsh-0.7' / name for name in
                  ('manifest.json', 'base-inventory.json', 'nsh-compat.patch'))
@@ -78,7 +102,7 @@ notice_bindings = {
 }
 # Tests enable NSH features through dev-dependencies, so only the release graph
 # shows a feature the app needs but lost (SVG off draws every icon blank).
-REQUIRED_NSH_FEATURES = {'nsh-core': {'svg'}}
+REQUIRED_NSH_FEATURES = {'nsh-core': {'svg', 'updater'}}
 release_graph = subprocess.check_output(
     [str(native / 'scripts/cargo-local'), 'tree', '--locked', '--offline', '-p', 'kithscope-app',
      '-e', 'normal,build', '--target', 'aarch64-apple-darwin', '--prefix', 'none', '-f', '{p}|{f}'],
@@ -169,6 +193,10 @@ with (contents / 'Info.plist').open('wb') as out:
         'NSHighResolutionCapable': True,
         'NSPrincipalClass': 'NSApplication',
     }, out)
+if update is not None:
+    (app / CONFIG).parent.mkdir(parents=True)
+    (app / APP_INFO).write_text(json.dumps({'id': bundle_identifier, 'version': app_version}) + '\n')
+    (app / CONFIG).write_text(json.dumps(update, sort_keys=True) + '\n')
 # Ad-hoc signing makes a consistent local artifact; no developer identity is used.
 subprocess.run(['/usr/bin/codesign', '--force', '--sign', '-', str(app)], check=True)
 subprocess.run(['/usr/bin/codesign', '--verify', '--strict', str(app)], check=True)
@@ -180,6 +208,8 @@ receipt = {
     'app_path': str(app),
     'bundle_identifier': bundle_identifier,
     'bundle_name': bundle_name,
+    'app_version': app_version,
+    'update_mode': 'release' if args.release else 'fixture' if args.update_fixture else None,
     'settings_profile': build_env.get('KITHSCOPE_BUILD_PROFILE', 'workspace'),
     'external_tools': build_inputs['external_tools'],
     'executable_bytes': binary.stat().st_size,

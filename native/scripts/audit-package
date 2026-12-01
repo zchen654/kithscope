@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Read-only source/bundle/ZIP/notices audit for an explicit local package; never launches app."""
 import argparse
+import base64
 import hashlib
 import importlib.util
 import json
@@ -10,7 +11,13 @@ import re
 import runpy
 import stat
 import subprocess
+import tarfile
+import tempfile
+import tomllib
 import zipfile
+
+from macos_update import (APP_INFO, CONFIG, FIXTURE_ID, PLATFORM, RELEASE_ID, REPOSITORY,
+                          app_config, archive_base, archive_name, is_fixture_feed, public_key)
 
 ROOT = Path(__file__).resolve().parents[2]
 APP_ICON = 'native/assets/app-icon/Kithscope.icns'
@@ -45,7 +52,7 @@ def expected_source_inputs():
     paths.add(ROOT / 'LICENSE')
     paths.add(ROOT / 'docs/contributing/UI_DESIGN.md')
     paths.update(native / 'scripts' / name for name in
-                 ('cargo-local', 'build-ui', 'prepare-nsh-0.7', 'package-tsx-macos', 'collect-release-notices.py'))
+                 ('cargo-local', 'build-ui', 'prepare-nsh-0.7', 'package-tsx-macos', 'macos_update.py', 'collect-release-notices.py'))
     paths.update(path for path in (native / 'third-party/release-notices').rglob('*') if path.is_file())
     paths.update(native / 'dependencies/nsh-0.7' / name for name in
                  ('manifest.json', 'base-inventory.json', 'nsh-compat.patch'))
@@ -70,12 +77,93 @@ def verify_app_icon(app, build):
     return dict(app_icon=str(resolved.relative_to(app)), app_icon_sha256=bundled)
 
 
+def audit_update_config(app, bundle_id, version, mode):
+    if mode is None:
+        require(not (app / CONFIG).exists() and not (app / APP_INFO).exists(),
+                'ordinary development package contains an updater')
+        return None
+    config = app_config(app)
+    expected = {'id': bundle_id, 'version': version, 'name': 'Kithscope',
+                'publicKey': public_key(config['publicKey'])}
+    if mode == 'release':
+        expected['github'] = REPOSITORY
+    else:
+        require(mode == 'fixture' and bundle_id == FIXTURE_ID and is_fixture_feed(config['url']),
+                'fixture must use an isolated loopback feed')
+        expected['url'] = config['url']
+    require(config == expected and json.loads((app / APP_INFO).read_bytes()) == {'id': bundle_id, 'version': version},
+            'updater configuration and app metadata differ')
+    return config
+
+
+def audit_update_dist(dist, app, config, files, bootstrap):
+    require(config is not None, 'update distribution requires a packaged updater')
+    manifest = (dist / 'latest.json').read_bytes()
+    signature = base64.b64decode((dist / 'latest.json.sig').read_text().strip(), validate=True)
+    if bootstrap:
+        command(['/usr/bin/codesign', '--verify', '--deep', '--strict', bootstrap])
+        bootstrap_config = app_config(bootstrap)
+        require(bootstrap_config['id'] == config['id'] and bootstrap_config['publicKey'] == config['publicKey'],
+                'bootstrap updater identity or trust key differs')
+    key = (bootstrap_config if bootstrap else config)['publicKey']
+    parsed = json.loads(manifest)
+    archive = dist / archive_name(config['version'])
+    digest = sha(archive)
+    size = archive.stat().st_size
+    expected_platform = {'url': f'{archive_base(config)}/{archive.name}', 'sha256': digest, 'size': size}
+    require(parsed == {'id': config['id'], 'version': config['version'], 'platforms': {PLATFORM: expected_platform}},
+            'update manifest identity, platform or asset metadata differs')
+    with tempfile.TemporaryDirectory(prefix='kithscope-update-audit-') as tmp:
+        work = Path(tmp)
+        # NSH 0.7 frames the exact manifest bytes before signing. RFC 8410
+        # SubjectPublicKeyInfo wraps the raw 32-byte Ed25519 public key.
+        (work / 'key.der').write_bytes(bytes.fromhex('302a300506032b6570032100') + base64.b64decode(key))
+        (work / 'manifest').write_bytes(b'nsh-updater-manifest\0' + manifest)
+        (work / 'signature').write_bytes(signature)
+        command(['openssl', 'pkeyutl', '-verify', '-rawin', '-pubin', '-keyform', 'DER',
+                 '-inkey', work / 'key.der', '-in', work / 'manifest', '-sigfile', work / 'signature'])
+        with tarfile.open(archive, 'r:gz') as tar:
+            members = {}
+            total = 0
+            for entry in tar:
+                path = PurePosixPath(entry.name)
+                require(path.parts and path.parts[0] == 'Kithscope.app' and '..' not in path.parts
+                        and path not in members and '\\' not in entry.name
+                        and (entry.isfile() or entry.isdir()), 'unexpected update archive member')
+                members[path] = entry
+                total += entry.size
+                require(len(members) <= 4096 and total <= 256 * 1024 * 1024,
+                        'update archive exceeds package bounds')
+            require(PurePosixPath('Kithscope.app') in members and
+                    {str(PurePosixPath(*path.parts[1:])) for path, entry in members.items() if entry.isfile()} == set(files),
+                    'update archive app inventory differs')
+            tar.extractall(work, members=members.values(), filter='data')
+        extracted = work / 'Kithscope.app'
+        for relative, expected_sha in files.items():
+            path = extracted / relative
+            require(sha(path) == expected_sha and stat.S_IMODE(path.stat().st_mode) == stat.S_IMODE((app / relative).stat().st_mode),
+                    'extracted update differs: ' + relative)
+        plist = plistlib.loads((extracted / 'Contents/Info.plist').read_bytes())
+        require(plist['CFBundleIdentifier'] == config['id'] and plist['CFBundleShortVersionString'] == config['version'],
+                'extracted app identity differs')
+        command(['/usr/bin/codesign', '--verify', '--deep', '--strict', extracted])
+        binary = extracted / 'Contents/MacOS/kithscope-app'
+        require(command(['/usr/bin/lipo', '-archs', binary]).stdout.strip() == 'arm64',
+                'extracted update is not arm64')
+    return {'update_archive_bytes': size, 'update_archive_sha256': digest,
+            'update_manifest_signature_verified': True, 'update_archive_inventory_exact': True}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--package', type=Path, required=True)
     parser.add_argument('--commit', required=True)
     parser.add_argument('--receipt', type=Path, required=True)
+    parser.add_argument('--update-dist', type=Path, help='Verify the signed manifest and whole-app archive')
+    parser.add_argument('--bootstrap-app', type=Path, help='Verify the update with an earlier app’s embedded key')
     args = parser.parse_args()
+    if args.bootstrap_app and not args.update_dist:
+        parser.error('--bootstrap-app requires --update-dist')
     require(not args.receipt.exists(), 'preserve existing audit receipt')
     package = args.package.resolve()
     require(package.is_relative_to(ROOT / 'native/artifacts'), 'select owned local artifact')
@@ -137,7 +225,20 @@ def main():
             require(payload == files and archive.testzip() is None, 'ZIP payload/CRC differs')
         plist = plistlib.loads((app / 'Contents/Info.plist').read_bytes())
         backend = build['build_profile'] == 'backend-development'
-        require(plist['CFBundleIdentifier'] == manifest['bundle_identifier'] == ('local.kithscope.backend-development' if backend else 'local.kithscope.tsx-workspace'), 'bundle identity differs')
+        mode = manifest['update_mode']
+        expected_id = 'local.kithscope.backend-development' if backend else FIXTURE_ID if mode == 'fixture' else RELEASE_ID
+        require(plist['CFBundleIdentifier'] == manifest['bundle_identifier'] == expected_id,
+                'bundle identity differs')
+        version = plist['CFBundleShortVersionString']
+        require(version == manifest['app_version'], 'package version differs')
+        if mode == 'fixture':
+            require(not backend and re.fullmatch(r'90\.[0-9]+\.[0-9]+', version), 'invalid updater fixture')
+        else:
+            with (ROOT / 'native/Cargo.toml').open('rb') as cargo_manifest:
+                require(version == tomllib.load(cargo_manifest)['workspace']['package']['version'],
+                        'app version differs from the workspace')
+        require(not backend or mode is None, 'backend development package cannot update')
+        config = audit_update_config(app, expected_id, version, mode)
         require(plist['LSMinimumSystemVersion'] == '14.0' and plist['CFBundleName'] == ('Kithscope Backend Development' if backend else 'Kithscope'), 'development bundle metadata differs')
         require(sha(app / 'Contents/Resources/Kithscope-LICENSE.txt') == build['source_inputs']['LICENSE'],
                 'bundled Kithscope license differs from source')
@@ -169,11 +270,14 @@ def main():
         expected = json.loads(prepare['load_inputs'](ROOT / 'native/dependencies/nsh-0.7')[3])
         require(provenance == build['nsh'] == manifest['nsh_provenance'] == expected,
                 'NSH provenance differs from the committed dependency inputs')
+        if args.update_dist:
+            report.update(audit_update_dist(args.update_dist, app, config, files, args.bootstrap_app))
         report.update(passed=True, **icon, source_inputs_verified=len(build['source_inputs']), generated_inputs=generated,
                       source_inputs_sha256=digest, bundle_files_verified=len(files), archive_crc_valid=True,
                       archive_payload_inventory_exact=True, archive_metadata_entries=len(metadata), signature='ad-hoc',
                       architecture=architecture, minimum_macos_declared=plist['LSMinimumSystemVersion'],
                       binary_sha256=sha(binary), binary_bytes=binary.stat().st_size,
+                      bundle_file_bytes=manifest['bundle_file_bytes'],
                       archive_sha256=sha(archive_path), archive_bytes=archive_path.stat().st_size,
                       symbol_archive_verified=True, third_party_packages=len(inventory['packages']),
                       notice_documents=len(inventory['notice_documents']), notice_output_files=len(notice_files),

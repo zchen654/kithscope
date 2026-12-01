@@ -7,6 +7,7 @@ import { Button, Select, Tab, Tabs } from "nsh/base";
 import { Application, Menu, currentWindow, titleBar } from "nsh/desktop";
 import { ConfirmKeys, HelmHost, type HelmCommand, type HelmView, Workspace, WorkspaceSidebar, WorkspaceContent, PodShellLayout, PodShellDock, ResourceWorkflowHost, WorkspaceIcon, type ResourceTypeView, type ResourceWorkflowView, type TypeCountView, type ResourceWorkflowCommand, type WorkspaceView, type WorkspaceAction, type WorkspaceCommand } from "kithscope/workspace";
 import { ConnectionPicker, MENU_ITEM, PopupLabel, Solid, popupSurface, popupGlass, Control, IconButton, InertWhen, Motion, connectionTone, font, isConnected, motion } from "./components/Controls";
+import { AppUpdateButton, AppUpdateNotice, useAppUpdate } from "./components/AppUpdate";
 import { SettingsPage } from "./pages/SettingsPage";
 import { ForwardsPage } from "./pages/ForwardsPage";
 import { ResourcePage } from "./pages/ResourcePage";
@@ -72,6 +73,7 @@ function TabsMenu(props:{entries:StripTab[]}) {
 function App() {
   const appWindow = currentWindow();
   const model = signal<WorkspaceView>({ connection:"Disconnected", connections:[], status:"", session:"", settings:false, editing:false,nativeDraft:"",nativeDraftEdited:false,version:"",connectionState:"", signIn:[], tabs:[], resources:[], activeResource:null,shells:[],activeShell:null,shellExpanded:false,shellFocused:false, resourceMessage:"", activeTab:null, route:"overview", forwards:[], recentForwards:[], podCount:null, deploymentCount:null, reduceMotion:false,reduceTransparency:false, overview:{scopeKey:"",metrics:"Metrics: not requested. Connect a cluster to load them.",scope:"All permitted namespaces",kind:"Pods",fixture:false,loading:false,total:null,ready:null,activeIssues:null,recovered:null,issues:[],states:[],namespaces:[],usage:{samples:0,cpuCores:null,memoryBytes:null,cpu:[],memory:[]}} });
+  const update = useAppUpdate(()=>!!model().version);
   const command = signal<WorkspaceCommand>({sequence:0, action:"overview"});
   const workflow = signal<ResourceWorkflowView>(emptyWorkflow);
   const sidebarCounts = signal(new Map<number, Signal<TypeCountView | null>>());
@@ -463,6 +465,7 @@ function App() {
         </If>
         <View class="flex-row items-center gap-1">
           <View class="flex-1 min-w-0"><Control align="start" weight="medium" label="Settings" tooltip="Settings (⌘,) · Help (⌘/)" icon="settings" selected={model().settings} onPress={() => go("settings")} /></View>
+          <If when={update.state()}>{state=><AppUpdateButton state={state()} onPress={update.activate}/>}</If>
           <If when={platform.os==="macos"&&isConnected(model().connectionState)}><IconButton regular icon="square-terminal" label="Open Terminal" tooltip="Open Terminal (⌃`)" onPress={()=>openTerminal()}/></If>
         </View></View>
     </WorkspaceSidebar>
@@ -537,13 +540,14 @@ function App() {
           </View>
         </View>
       </View></If>
-      <If when={notice()}>{n=><View class="absolute bottom-3 inset-x-0 items-center pointer-events-none">
+      <If when={update.notice()?null:notice()}>{n=><View class="absolute bottom-3 inset-x-0 items-center pointer-events-none">
         <View role={n().failed?"alert":undefined} class="max-w-[560px] pointer-events-auto rounded-xl bg-popover border border-line shadow-lg pl-3 pr-1 py-1 flex-row items-center gap-2">
           <WorkspaceIcon name={n().failed?"triangle-alert":"check"} class="size-[14px] shrink-0"/>
           <Text class={`${font.caption} text-foreground flex-1 min-w-0 select-text`}>{n().text}</Text>
           <IconButton label="Dismiss" icon="x" onPress={()=>noticeDismissed.set(n().id)}/>
         </View>
       </View>}</If>
+      <If when={update.notice()}>{reason=><AppUpdateNotice reason={reason()} onDismiss={()=>update.notice.set("")}/>}</If>
       <If when={goToOpen()}><GoTo model={model()} workflow={workflow()} choose={chooseGoTo} close={()=>goToOpen.set(false)}/></If>
       </View>
     </View>

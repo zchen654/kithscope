@@ -427,6 +427,10 @@ pub fn settings_path() -> Option<PathBuf> {
         return (!path.is_empty()).then(|| PathBuf::from(path));
     }
     #[cfg(target_os = "macos")]
+    if crate::desktop::updater_fixture() {
+        return None;
+    }
+    #[cfg(target_os = "macos")]
     return std::env::var_os("HOME").map(|home| {
         PathBuf::from(home).join(
             if option_env!("KITHSCOPE_BUILD_PROFILE") == Some("backend-development") {

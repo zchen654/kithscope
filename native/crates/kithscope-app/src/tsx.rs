@@ -1155,7 +1155,7 @@ pub fn Workspace(props: WorkspaceProps, cx: Scope<WorkspaceEvent>) -> impl IntoE
             editing: c.edit.open.get(),
             native_draft: c.edit.kept_title().unwrap_or_default(),
             native_draft_edited: c.edit.has_local_changes(),
-            version: env!("CARGO_PKG_VERSION").into(),
+            version: crate::desktop::app_version().into(),
             connection_state: crate::connections_ui::connection_state(c).into(),
             settings: c.settings_open.get() || c.connections_open.get(),
             tabs: navigation
@@ -1606,6 +1606,8 @@ fn icon_name(name: &str) -> &'static str {
         "triangle-alert" => "triangle-alert",
         "history" => "history",
         "refresh-cw" => "refresh-cw",
+        "download" => "download",
+        "rotate-ccw" => "rotate-ccw",
         "layout-dashboard" => "layout-dashboard",
         "compass" => "compass",
         "logs" => "logs",
@@ -1635,6 +1637,8 @@ pub struct WorkspaceIconProps {
     pub name: Prop<SharedString>,
     /// Draw in the primary role's foreground, for a glyph on a primary fill.
     pub inverse: Prop<Option<bool>>,
+    /// Draw in the sidebar accent role for a glyph on a pale accent fill.
+    pub accent: Prop<Option<bool>>,
 }
 /// A native glyph using shared semantic ink.
 #[component]
@@ -1649,6 +1653,8 @@ pub fn WorkspaceIcon(props: WorkspaceIconProps) -> impl IntoElement {
                 .text_color(move || {
                     if props.inverse.get().unwrap_or(false) {
                         nsh_base::theme().primary_foreground
+                    } else if props.accent.get().unwrap_or(false) {
+                        crate::appearance::accent()
                     } else {
                         nsh_base::theme().foreground
                     }
