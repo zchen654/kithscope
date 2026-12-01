@@ -273,6 +273,19 @@ fn ticks(fixture: &Fixture) -> usize {
         .unwrap_or(0)
 }
 
+// The heartbeat is a file written by the owned plugin. It can advance while
+// the sign-in sheet has no new UI batches to wake a screen predicate.
+fn wait_for_ticks(app: &mut nsh_testing::Headless, fixture: &Fixture, minimum: usize) {
+    let deadline = std::time::Instant::now() + Duration::from_secs(30);
+    while ticks(fixture) < minimum {
+        assert!(
+            std::time::Instant::now() < deadline,
+            "helper heartbeat did not advance"
+        );
+        app.wait(Duration::from_millis(25)).unwrap();
+    }
+}
+
 const SHEET: &str = "label:Sign in to Owned resource workflows";
 
 /// Connects the saved reference and allows its interactive plugin.
@@ -410,10 +423,7 @@ fn cancel_kills_the_helper_and_nothing_connects() {
     device_plugin(&fixture, "Always");
     let mut app = crate::tsx::tests::start();
     allow_and_sign_in(&mut app, &fixture);
-    app.wait_until("helper waits", Duration::from_secs(30), |_| {
-        ticks(&fixture) > 2
-    })
-    .unwrap();
+    wait_for_ticks(&mut app, &fixture, 3);
     app.press("label:Cancel sign-in").unwrap();
     app.wait_for_gone(SHEET, Duration::from_secs(2)).unwrap();
     app.wait(Duration::from_millis(300)).unwrap();
@@ -500,10 +510,7 @@ fn a_connection_switch_cancels_its_sign_in() {
     .unwrap();
     app.press("label:Sign in").unwrap();
     app.wait_state(&format!("text:{DEVICE_CODE}")).unwrap();
-    app.wait_until("helper waits", Duration::from_secs(30), |_| {
-        ticks(&fixture) > 2
-    })
-    .unwrap();
+    wait_for_ticks(&mut app, &fixture, 3);
     app.press_key("mod+,").unwrap();
     app.wait_state("label:Settings Connections").unwrap();
     app.press("label:Settings Connections").unwrap();
@@ -546,10 +553,7 @@ fn a_sign_in_that_never_finishes_is_stopped_at_its_limit() {
     );
     let mut app = crate::tsx::tests::start();
     allow_and_sign_in(&mut app, &fixture);
-    app.wait_until("helper runs", Duration::from_secs(30), |_| {
-        ticks(&fixture) > 0
-    })
-    .unwrap();
+    wait_for_ticks(&mut app, &fixture, 1);
     app.wait_until("stopped", Duration::from_secs(10), |s| {
         s.shows("Stopped credential-plugin after 3 seconds without finishing.")
     })

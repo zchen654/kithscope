@@ -830,6 +830,8 @@ pub struct ResourceWorkflowView {
     pub catalogue_results: Vec<ResourceTypeView>,
     pub catalogue_matches: u32,
     pub catalogue_total: u32,
+    /// Changes when discovery invalidates resource-type IDs.
+    pub catalogue_generation: u64,
     pub canonical_event_type: Option<u32>,
     pub selected_type: Option<u32>,
     pub selected_resource: Option<ResourceTypeView>,
@@ -903,8 +905,6 @@ pub struct ResourceWorkflowView {
     pub warnings: WarningsView,
     /// What Needs attention names besides Pods, on the browsing cluster.
     pub attention: AttentionListView,
-    /// Background sidebar counts for the current connection and namespaces.
-    pub type_counts: Vec<TypeCountView>,
     /// Counts resources a native inspector opened in a tab; a change shows it.
     pub reveal: u32,
     /// Counts workload logs this browser opened; a change shows their tab.
@@ -1467,6 +1467,46 @@ impl State {
             .then(|| self.type_counts.get(&id).map(|c| c.total))
             .flatten()
     }
+    /// Discovery assigns fresh IDs. A count for the old catalogue cannot be
+    /// used by any new kind, even on the same connection and namespace scope.
+    fn clear_catalogue(&mut self) {
+        self.catalogue.clear();
+        self.type_views.clear();
+        self.counts_token += 1;
+        self.type_counts.clear();
+    }
+    fn apply_count(
+        &mut self,
+        token: u64,
+        scope: &str,
+        id: u32,
+        counted: Option<u64>,
+    ) -> Option<(bool, bool)> {
+        if self.counts_token != token || self.counts_scope != scope {
+            return None;
+        }
+        let total = counted.map(|n| n.min(u32::MAX as u64) as u32);
+        let previous = self.type_counts.get(&id).map(|count| count.total);
+        if let Some(total) = total {
+            self.type_counts.insert(
+                id,
+                TypeCountView {
+                    id,
+                    total,
+                    seen_at: crate::worker::now() as f64 * 1000.,
+                },
+            );
+        } else {
+            self.type_counts.remove(&id);
+        }
+        // The list uses a sidebar count only while waiting for its
+        // first rows. A timestamp alone changes no list content.
+        let refresh_list = self.selected_type == Some(id)
+            && self.state == "Loading"
+            && self.rows.rows.is_empty()
+            && previous != total;
+        Some((total.is_some() || previous.is_some(), refresh_list))
+    }
     fn id(&mut self) -> Option<u32> {
         if self.next >= DISCOVERY_OWNER {
             return None;
@@ -1583,6 +1623,7 @@ impl State {
 pub struct Controller {
     data: Stored<State>,
     revision: Signal<u64>,
+    count_revision: Signal<(u64, Option<u32>)>,
     runtime: Stored<tokio::runtime::Handle>,
     owner: Owner,
     jobs: Stored<Jobs>,
@@ -1634,12 +1675,29 @@ impl Controller {
         Self {
             data: stored(State::default()),
             revision: signal(0),
+            count_revision: signal((0, None)),
             runtime: stored(runtime),
             owner: Owner::current(),
             jobs: stored(Jobs(BTreeMap::new())),
             next_job: stored(1),
             clock,
         }
+    }
+    pub(crate) fn count_revision(self) -> (u64, Option<u32>) {
+        self.count_revision.get()
+    }
+    pub(crate) fn sidebar_count(self, id: u32) -> Option<TypeCountView> {
+        self.data.with(|s| s.type_counts.get(&id).cloned())
+    }
+    pub(crate) fn sidebar_counts(self) -> Vec<TypeCountView> {
+        self.data
+            .with(|s| s.type_counts.values().cloned().collect())
+    }
+    fn counts_changed(self, kind: Option<u32>) {
+        self.count_revision.update(|(revision, latest)| {
+            *revision = revision.wrapping_add(1);
+            *latest = kind;
+        });
     }
     fn changed(self) {
         self.revision.update(|r| *r = r.wrapping_add(1));
@@ -2443,12 +2501,10 @@ impl Controller {
             s.warning_groups.clear();
             s.warning_total = 0;
             s.row_cache.clear();
-            s.type_counts.clear();
             s.counts_scope.clear();
-            s.counts_token += 1;
             s.parked = None;
             s.listed = None;
-            s.catalogue.clear();
+            s.clear_catalogue();
             s.discovery = None;
             s.selected_type = None;
             s.snapshot = None;
@@ -2464,6 +2520,8 @@ impl Controller {
         });
         if self.data.with(|s| s.connection.is_some()) {
             self.discover();
+        } else {
+            self.counts_changed(None);
         }
         self.changed();
     }
@@ -2795,6 +2853,7 @@ impl Controller {
                     .count() as u32,
                 catalogue_offset: s.catalogue_offset as u32,
                 catalogue_total: s.catalogue.len() as u32,
+                catalogue_generation: s.discovery_generation,
                 canonical_event_type: canonical_event_type(&s.catalogue),
                 selected_type: s.selected_type,
                 selected_resource: s
@@ -3041,7 +3100,6 @@ impl Controller {
                 summary: s.summary.clone(),
                 warnings: s.warnings.clone(),
                 attention: s.attention.clone(),
-                type_counts: s.type_counts.values().cloned().collect(),
                 reveal: s.revealed,
                 logs: s.logs_opened,
             }
@@ -3427,11 +3485,11 @@ impl Controller {
             s.rows = Arc::default();
             s.selected_row = None;
             s.selected_type = None;
-            s.catalogue.clear();
+            s.clear_catalogue();
             s.catalogue_offset = 0;
             s.catalogue_search.clear();
-            s.type_views.clear();
         });
+        self.counts_changed(None);
         let Some((connection, generation)) = self.data.with(|s| {
             let c = s.connection.clone()?;
             s.discovery_generation += 1;
@@ -3489,10 +3547,11 @@ impl Controller {
     /// (interactive requests never wait behind it), then again every minute.
     /// A kind that is denied or uncountable simply shows no count.
     fn prefetch_counts(self) {
-        let Some((connection, types, namespaces, token, scope)) = self.data.with(|s| {
+        let Some((connection, types, namespaces, token, scope, reset)) = self.data.with(|s| {
             let connection = s.connection.clone()?;
             let scope = format!("{}|{}", connection.context, s.namespaces.join(","));
-            if s.counts_scope != scope {
+            let reset = s.counts_scope != scope;
+            if reset {
                 s.type_counts.clear();
                 s.counts_scope = scope.clone();
             }
@@ -3528,10 +3587,14 @@ impl Controller {
                 s.namespaces.clone(),
                 s.counts_token,
                 scope,
+                reset,
             ))
         }) else {
             return;
         };
+        if reset {
+            self.counts_changed(None);
+        }
         let c = self;
         c.owner.run(|| {
             spawn(async move {
@@ -3563,30 +3626,17 @@ impl Controller {
                             })
                         });
                         let Ok(counted) = task.await else { return };
-                        if !c.data.with(|s| {
-                            if s.counts_token != token || s.counts_scope != scope {
-                                return false;
-                            }
-                            match counted {
-                                Some(total) => {
-                                    s.type_counts.insert(
-                                        id,
-                                        TypeCountView {
-                                            id,
-                                            total: total.min(u32::MAX as u64) as u32,
-                                            seen_at: crate::worker::now() as f64 * 1000.,
-                                        },
-                                    );
-                                }
-                                None => {
-                                    s.type_counts.remove(&id);
-                                }
-                            }
-                            true
-                        }) {
+                        let Some((updated, refresh_list)) =
+                            c.data.with(|s| s.apply_count(token, &scope, id, counted))
+                        else {
                             return;
+                        };
+                        if updated {
+                            c.counts_changed(Some(id));
                         }
-                        c.changed();
+                        if refresh_list {
+                            c.changed();
+                        }
                     }
                     timer(std::time::Duration::from_secs(60)).await;
                 }
@@ -5884,6 +5934,34 @@ fn share(used: f64, of: f64) -> String {
 #[cfg(test)]
 mod safety_tests {
     use super::*;
+
+    #[test]
+    fn rediscovery_discards_obsolete_kind_counts_and_rejects_late_answers_in_the_same_scope() {
+        let scope = "benchmark|test";
+        let mut state = State {
+            counts_scope: scope.into(),
+            ..State::default()
+        };
+        let resource = api::ResourceType {
+            kind: "Widget".into(),
+            ..Default::default()
+        };
+        for total in 1..=4 {
+            let id = state.id().unwrap();
+            state.catalogue.push((id, resource.clone()));
+            let token = state.counts_token;
+            assert_eq!(
+                state.apply_count(token, scope, id, Some(total)),
+                Some((true, false))
+            );
+            assert_eq!(state.type_counts.len(), 1);
+            assert_eq!(state.type_counts[&id].total, total as u32);
+
+            state.clear_catalogue();
+            assert_eq!(state.apply_count(token, scope, id, Some(99)), None);
+            assert!(state.type_counts.is_empty());
+        }
+    }
 
     #[test]
     fn overview_cards_fall_back_to_built_in_types_discovery_did_not_report() {

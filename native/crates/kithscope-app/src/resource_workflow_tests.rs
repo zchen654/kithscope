@@ -337,6 +337,56 @@ fn overview_charts_show_reported_metric_units_and_never_require_writes() {
     assert!(fixture.requests().iter().all(|r| r["method"] == "GET"));
 }
 
+#[test]
+fn overview_keeps_list_totals_while_the_independent_metrics_request_finishes() {
+    for (status, expected) in [
+        (200, "CPU · 125m"),
+        (
+            403,
+            "Metrics: access denied. Ask for permission to read Pod metrics.",
+        ),
+        (500, "Metrics: the request failed. Check the connection."),
+    ] {
+        let fixture = Fixture::new();
+        fixture.metric_pods(&[("api", "owned")]);
+        fixture.control(
+            "overview-responses.json",
+            &json!({"step": 0, "status": status}),
+        );
+        fixture.control(
+            "metrics.json",
+            &json!([{"metadata":{"name":"api","namespace":"test"},
+            "window":"30s","containers":[{"name":"app","usage":{"cpu":"125m","memory":"64Mi"}}]}]),
+        );
+        let mut app = crate::tsx::tests::start();
+        connect(&mut app, &fixture);
+        app.press("label:Overview").unwrap();
+        app.wait_state("text:1 in scope").unwrap();
+        app.wait_state("text:Loading Pod metrics…").unwrap();
+
+        // Release the watch denial first, after Overview has retained the list result.
+        fixture.control(
+            "overview-responses.json",
+            &json!({"step": 1, "status": status}),
+        );
+        wait_fragment(&mut app, "Limited access ·");
+        fixture.control(
+            "overview-responses.json",
+            &json!({"step": 2, "status": status}),
+        );
+        app.wait_until(expected, Duration::from_secs(8), |screen| {
+            screen.shows(expected)
+        })
+        .unwrap();
+        assert!(app.screen().shows("1 in scope"));
+        assert_eq!(
+            app.screen().matches("label:Pod usage charts").unwrap(),
+            status == 200
+        );
+        assert!(fixture.requests().iter().all(|r| r["method"] == "GET"));
+    }
+}
+
 fn choose(app: &mut nsh_testing::Headless, label: &str, option: &str) {
     // Resource sections are tabs labelled by section id.
     if label == "Resource section" {
@@ -435,6 +485,51 @@ fn actual_tsx_generic_namespace_focus_shows_readable_choices_and_polling_is_quie
             .as_str()
             .is_some_and(|p| p.contains("/events?") && p.contains("watch=true"))
     }));
+}
+
+#[test]
+fn rediscovery_replaces_a_visited_sidebar_count_when_the_api_can_no_longer_count_it() {
+    let fixture = Fixture::new();
+    let mut app = crate::tsx::tests::start();
+    connect(&mut app, &fixture);
+    widgets(&mut app);
+    app.wait_state("label:Widgets >> text:1").unwrap();
+    app.press("label:All resource types").unwrap();
+    app.wait_state("label:Refresh types").unwrap();
+
+    // The fixture pages a multi-item list but omits remainingItemCount.
+    // The formerly visited kind and its background badge must both let go.
+    let count_reads = || {
+        fixture
+            .requests()
+            .iter()
+            .filter(|r| {
+                r["path"].as_str().is_some_and(|p| {
+                    p.contains("/widgets?")
+                        && p.split_once('?')
+                            .is_some_and(|(_, q)| q.split('&').any(|part| part == "limit=1"))
+                })
+            })
+            .count()
+    };
+    let previous_reads = count_reads();
+    fixture.control("widget-count.json", &json!(2));
+    app.press("label:Refresh types").unwrap();
+    app.wait_state("label:List Widgets").unwrap();
+    app.wait_until(
+        "uncountable widget badge cleared",
+        crate::test_wait::STATE_GUARD,
+        |s| {
+            count_reads() > previous_reads
+                && s.matches("label:Widgets").unwrap_or(false)
+                && !s.matches("label:Widgets >> text:1").unwrap_or(true)
+        },
+    )
+    .unwrap();
+
+    fixture.control("widget-count.json", &json!(1));
+    app.press("label:Refresh types").unwrap();
+    app.wait_state("label:Widgets >> text:1").unwrap();
 }
 
 #[test]
@@ -2072,11 +2167,7 @@ fn actual_tsx_generic_scope_distinguishes_empty_filtered_and_failed_list() {
         "No matching resources",
         "not-an-owned-widget",
     );
-    assert!(
-        app.screen()
-            .matches("label:Resource header >> text:0")
-            .unwrap()
-    );
+    assert!(app.screen().matches("label:Resource header >> text:0").unwrap());
     assert!(
         !app.screen()
             .matches("text:No resources in this scope")
@@ -2092,24 +2183,19 @@ fn actual_tsx_generic_scope_distinguishes_empty_filtered_and_failed_list() {
     assert_eq!(fixture.widget_lists(), before_clear);
     scope(&mut app, "empty");
     app.wait_state("text:No resources in this scope").unwrap();
+    app.wait_state("label:Widgets >> text:0").unwrap();
     wait_fragment(&mut app, "Live updates denied");
     app.press("label:List notice >> label:Details").unwrap();
     wait_fragment(&mut app, "Cannot watch");
     app.press("label:List notice >> label:Hide details")
         .unwrap();
     assert!(
-        app.screen()
-            .matches("label:Resource header >> text:0")
-            .unwrap(),
+        app.screen().matches("label:Resource header >> text:0").unwrap(),
         "A complete empty list keeps its factual zero even when watch is forbidden"
     );
     assert!(!app.screen().matches("text:No matching resources").unwrap());
     assert!(!app.screen().matches("text:Resources unavailable").unwrap());
-    assert!(
-        !app.screen()
-            .matches("label:Resource header >> text:Count unknown")
-            .unwrap()
-    );
+    assert!(!app.screen().matches("label:Resource header >> text:Count unknown").unwrap());
 
     scope(&mut app, "denied");
     wait_fragment(
@@ -2117,16 +2203,13 @@ fn actual_tsx_generic_scope_distinguishes_empty_filtered_and_failed_list() {
         "Cannot list /apis/sample.io/v1/namespaces/denied/widgets",
     );
     app.wait_state("text:Resources unavailable").unwrap();
+    assert!(!app.screen().matches("label:Widgets >> text:0").unwrap());
     app.wait_state("label:Resource header >> text:Count unknown")
         .expect("A failed list has an unknown result count, not zero resources");
     app.wait_state("label:List notice")
         .expect("A failed list is a notice with visual weight above the table");
     app.wait_state("text:No rows could be loaded.").unwrap();
-    assert!(
-        !app.screen()
-            .matches("label:Resource header >> text:0")
-            .unwrap()
-    );
+    assert!(!app.screen().matches("label:Resource header >> text:0").unwrap());
     assert!(
         !app.screen()
             .matches("text:No resources in this scope")
@@ -2135,6 +2218,7 @@ fn actual_tsx_generic_scope_distinguishes_empty_filtered_and_failed_list() {
     assert!(!app.screen().matches("text:No matching resources").unwrap());
 
     scope(&mut app, "test");
+    app.wait_state("label:Widgets >> text:1").unwrap();
     app.wait_state("text:one").unwrap();
     app.wait_for_gone("text:Resources unavailable", Duration::from_secs(3))
         .unwrap();
@@ -2142,7 +2226,7 @@ fn actual_tsx_generic_scope_distinguishes_empty_filtered_and_failed_list() {
         "label:Resource header >> text:Count unknown",
         Duration::from_secs(3),
     )
-    .unwrap();
+        .unwrap();
     app.press("text:one").unwrap();
     wait_fragment(&mut app, "owned-widget-uid");
     assert!(
@@ -2787,6 +2871,17 @@ class Handler(http.server.BaseHTTPRequestHandler):
             pods=json.loads((state/'related-pods.json').read_text())
             return self.respond(200,dict(apiVersion='meta.k8s.io/v1',kind='PartialObjectMetadataList',metadata={},
                 items=[dict(apiVersion='meta.k8s.io/v1',kind='PartialObjectMetadata',metadata=p['metadata']) for p in pods]))
+        # Gate the list watch and the independent metrics response on observed UI states.
+        stages=state/'overview-responses.json'
+        if stages.exists() and path.endswith('/pods'):
+            metrics=path.startswith('/apis/metrics.k8s.io/')
+            if metrics or query.get('watch')==['true']:
+                stage=json.loads(stages.read_text())
+                while stage['step'] < (2 if metrics else 1):
+                    time.sleep(0.01)
+                    stage=json.loads(stages.read_text())
+                if metrics and stage['status']!=200:
+                    return self.respond(stage['status'],status(stage['status'],'Forbidden' if stage['status']==403 else 'InternalError'))
         if path.startswith('/apis/metrics.k8s.io/v1beta1/') and (state/'metrics-denied.json').exists(): return self.respond(403,status(403,'Forbidden'))
         if path=='/apis/metrics.k8s.io/v1beta1/nodes' and (state/'node-metrics.json').exists():
             samples=json.loads((state/'node-metrics.json').read_text())

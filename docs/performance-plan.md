@@ -3,8 +3,17 @@
 This plan defines “fast and small” for the native application in [the technical
 specification](technical-specification.md). Every budget below is a proposed
 target. Hitches, hangs and main-thread work of the packaged app under the Large
-workload and busy logs are measured on an M5 Pro; an
-M1-class reference and end-to-end input-to-frame timing are not.
+workload and busy logs are measured on an M5 Pro. The
+[Pod list benchmark](../native/reports/pod-list-performance-2026-12-01/REPORT.md)
+also measures input to the visible result for two loaded-list filters on that Mac.
+The [compact live-list benchmark](../native/reports/compact-live-lists-2026-12-01/REPORT.md)
+compares whole-app footprint, idle CPU and visible search latency with Aptakube
+and Lens on a read-only cluster and a 10,000-Pod fixture.
+The [sidebar refresh measurements](../native/reports/sidebar-count-idle-cpu-2026-12-01/REPORT.md)
+isolate the cost of publishing resource counts in the headless UI engine.
+The overnight study measures idle CPU, search during sustained watch updates,
+and the packaged macOS clients’ memory and visible search latency. [Benchmark report](../native/reports/overnight-performance-2026-12-01/REPORT.md)
+An M1-class reference remains open.
 
 Measure the complete native build, including Kubernetes decoding, view-model
 updates and session buffers. Headless, model or CPU-only results do not

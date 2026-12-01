@@ -15,7 +15,17 @@ pub(crate) struct PodUsage {
     pub labels: std::collections::BTreeMap<String, String>,
 }
 /// Usage by (namespace, name), bounded like the lists it serves.
-pub(crate) type UsageMap = std::collections::HashMap<(String, String), PodUsage>;
+pub(crate) type UsageMap = hashbrown::HashMap<(String, String), PodUsage, std::hash::RandomState>;
+
+/// Hashes the same namespace/name pair as an owned key when reading a sample.
+#[derive(Hash)]
+pub(crate) struct PodName<'a>(pub &'a str, pub &'a str);
+
+impl hashbrown::Equivalent<(String, String)> for PodName<'_> {
+    fn equivalent(&self, key: &(String, String)) -> bool {
+        self.0 == key.0 && self.1 == key.1
+    }
+}
 const MAX_USAGE_PODS: usize = 20_000;
 /// One metrics read: its stamp, status, Overview summary and per-Pod usage.
 pub(crate) type Read = (Stamp, Status, Summary, std::sync::Arc<UsageMap>);
@@ -70,6 +80,13 @@ impl Summary {
                 _ => None,
             };
             if let Some(value) = value {
+                // Equal values can still enter the top five by namespace and name.
+                if top
+                    .get(4)
+                    .is_some_and(|fifth| value.total_cmp(&fifth.value).is_lt())
+                {
+                    continue;
+                }
                 top.push(Sample {
                     name: sample.name.chars().take(256).collect(),
                     namespace: sample
@@ -131,7 +148,7 @@ pub(crate) async fn read(
     with_labels: bool,
 ) -> Read {
     let stamp = connection.stamp(generation);
-    let mut usage = UsageMap::new();
+    let mut usage = UsageMap::default();
     let result = tokio::time::timeout(std::time::Duration::from_secs(20), async {
         if namespaces.len() > 32 {
             return (Status::Failed, Summary::default());
@@ -157,24 +174,25 @@ pub(crate) async fn read(
                 MetricState::Stale => stale = true,
                 MetricState::Available => {}
             }
-            for sample in &snapshot.resources {
-                summary.add(sample);
+            for mut sample in snapshot.resources {
+                summary.add(&sample);
                 if usage.len() < MAX_USAGE_PODS
-                    && let Some(namespace) = &sample.namespace
+                    && let Some(namespace) = sample.namespace.take()
                 {
+                    let identity = sample.identity();
                     usage.insert(
-                        (namespace.clone(), sample.name.clone()),
+                        (namespace, sample.name),
                         PodUsage {
-                            identity: sample.identity(),
+                            identity,
                             cpu_cores: finite(sample.usage.cpu_cores),
                             memory_bytes: finite(sample.usage.memory_bytes),
                             containers: sample
                                 .containers
-                                .iter()
+                                .into_iter()
                                 .take(64)
                                 .map(|c| {
                                     (
-                                        c.name.clone(),
+                                        c.name,
                                         finite(c.usage.cpu_cores),
                                         finite(c.usage.memory_bytes),
                                     )
@@ -200,7 +218,7 @@ pub(crate) async fn read(
     let mut usage = if matches!(result.0, Status::Available | Status::Stale) {
         usage
     } else {
-        UsageMap::new()
+        UsageMap::default()
     };
     // Workload sums need Pod labels, which metrics-server omits: a
     // metadata-only list supplies them. A denied list leaves sums absent.
@@ -210,7 +228,7 @@ pub(crate) async fn read(
         } else {
             namespaces.iter().map(|ns| Some(ns.as_str())).collect()
         };
-        let mut verified = UsageMap::new();
+        let mut verified = UsageMap::default();
         for scope in scopes {
             let pods = match tokio::time::timeout(
                 std::time::Duration::from_secs(20),
@@ -262,21 +280,29 @@ mod tests {
             memory_bytes: Some(0.),
             ..Default::default()
         };
-        for n in 0..9 {
-            summary.add(&kithscope_kube::metrics::ResourceMetric {
+        let sample = |namespace: &str, name: String, cpu_cores, memory_bytes| {
+            kithscope_kube::metrics::ResourceMetric {
                 labels: Default::default(),
-                name: format!("pod-{n}"),
-                namespace: Some("test".into()),
+                name,
+                namespace: Some(namespace.into()),
                 uid: None,
                 timestamp: None,
                 window: None,
                 state: MetricState::Available,
                 containers: Vec::new(),
                 usage: kithscope_kube::metrics::Usage {
-                    cpu_cores: if n == 8 { None } else { Some(n as f64) },
-                    memory_bytes: Some(1000. * n as f64),
+                    cpu_cores,
+                    memory_bytes,
                 },
-            });
+            }
+        };
+        for n in 0..9 {
+            summary.add(&sample(
+                "test",
+                format!("pod-{n}"),
+                (n != 8).then_some(n as f64),
+                Some(1000. * n as f64),
+            ));
         }
         assert_eq!(summary.samples, 9);
         assert_eq!(summary.cpu_cores, None);
@@ -285,5 +311,13 @@ mod tests {
         assert_eq!(summary.cpu[0].name, "pod-7");
         assert_eq!(summary.memory[0].name, "pod-8");
         assert!(Summary::default().cpu_cores.is_none());
+        for (namespace, name) in [("test", "a"), ("earlier", "z"), ("earlier", "a")] {
+            summary.add(&sample(namespace, name.into(), Some(3.), None));
+        }
+        let fifth = &summary.cpu[4];
+        assert_eq!(
+            (fifth.namespace.as_str(), fifth.name.as_str()),
+            ("earlier", "a")
+        );
     }
 }

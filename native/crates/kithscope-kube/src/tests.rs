@@ -118,22 +118,31 @@ fn target(conn: &Connection, uid: &str) -> Target {
 
 #[test]
 fn same_name_replacement_does_not_accept_late_delete() {
-    let mut cache = Cache::<Pod>::new();
+    let mut cache = Cache::<Object>::new();
     cache.upsert(pod("same", "old")).unwrap();
+    let first = cache.snapshot();
+    let Object::Pod(published) = &first[0] else {
+        panic!("expected Pod")
+    };
+    assert!(Arc::ptr_eq(
+        published,
+        match &cache.objects.values().next().unwrap().value {
+            Object::Pod(p) => p,
+            _ => unreachable!(),
+        }
+    ));
     cache.upsert(pod("same", "new")).unwrap();
+    assert_eq!(published.metadata.uid.as_deref(), Some("old"));
     cache.delete(&pod("same", "old"));
     assert_eq!(cache.objects.len(), 1);
-    assert_eq!(
-        cache.objects.values().next().unwrap().uid().as_deref(),
-        Some("new")
-    );
+    assert_eq!(cache.objects.values().next().unwrap().uid, "new");
     cache.delete(&pod("same", "new"));
     assert!(cache.objects.is_empty());
     assert_eq!(cache.bytes, 0);
 }
 #[test]
 fn collection_capacity_is_explicit_and_does_not_insert_partial_object() {
-    let mut cache = Cache::<Pod>::new();
+    let mut cache = Cache::<Object>::new();
     cache.upsert(pod("first", "first")).unwrap();
     cache.bytes = MAX_CACHE_BYTES;
     assert_eq!(
@@ -1088,7 +1097,7 @@ async fn normal_watch_eof_is_a_healthy_cycle_completion() {
         revision: 0,
     });
     let apis = vec![Api::<Pod>::namespaced(conn.client.clone(), "test")];
-    let mut last = Arc::new(vec![]);
+    let mut last: Arc<Vec<Object>> = Arc::new(vec![]);
     let mut revision = Revision::new(Retained::new(&conn));
     let outcome = cycle(
         &conn,
@@ -1169,7 +1178,7 @@ async fn watch_error_retains_unpublished_replacement_and_deletion_before_relist(
     });
     let task = tokio::spawn(async move {
         let apis = vec![Api::<Pod>::namespaced(conn.client.clone(), "test")];
-        let mut last = Arc::new(vec![]);
+        let mut last: Arc<Vec<Object>> = Arc::new(vec![]);
         let mut revision = Revision::new(Retained::new(&conn));
         let outcome = cycle(
             &conn,
@@ -2159,7 +2168,7 @@ async fn owned_cluster_edit_journey() {
         panic!("Deployment expected")
     };
     assert_eq!(
-        updated.spec.unwrap().min_ready_seconds,
+        updated.spec.as_ref().unwrap().min_ready_seconds,
         Some(value["spec"]["minReadySeconds"].as_i64().unwrap() as i32)
     );
     // Deployment controller status legitimately changes resourceVersion after spec updates.
@@ -2596,4 +2605,56 @@ async fn cancelled_file_loader_keeps_slot_until_actual_system_work_finishes() {
         .unwrap();
     assert_eq!(calls.load(Ordering::SeqCst), 1);
     assert_eq!(SLOTS.available_permits(), 1);
+}
+
+#[tokio::test(start_paused = true)]
+async fn completed_watch_renews_from_opaque_bookmark_and_recovers_expired_cursor() {
+    let lists = Arc::new(AtomicUsize::new(0));
+    let watches = Arc::new(AtomicUsize::new(0));
+    let observed = lists.clone();
+    let conn = fake_async(move |request| {
+        let lists = observed.clone();
+        let watches = watches.clone();
+        async move {
+            let query = request.uri().query().unwrap_or("");
+            if query.contains("watch=true") {
+                match watches.fetch_add(1, Ordering::SeqCst) {
+                    0 => {
+                        tokio::time::sleep(Duration::from_secs(25)).await;
+                        json_response(
+                            json!({"type":"BOOKMARK","object":{"apiVersion":"v1","kind":"Pod","metadata":{"resourceVersion":"opaque-next"}}}),
+                        )
+                    }
+                    1 => {
+                        assert_eq!(lists.load(Ordering::SeqCst), 1);
+                        assert!(query.contains("resourceVersion=opaque-next"));
+                        json_response(json!({"type":"ERROR","object":failure(410)}))
+                    }
+                    _ => std::future::pending().await,
+                }
+            } else {
+                let uid = if lists.fetch_add(1, Ordering::SeqCst) == 0 {
+                    "old"
+                } else {
+                    "new"
+                };
+                json_response(list(vec![pod("same", uid)], None))
+            }
+        }
+    });
+    let mut sub = conn.subscribe(Kind::Pods, vec![], 1);
+    loop {
+        sub.receiver.changed().await.unwrap();
+        let snapshot = sub.receiver.borrow_and_update();
+        if snapshot.state == State::Ready
+            && snapshot
+                .objects
+                .first()
+                .and_then(|o| o.metadata().uid.as_deref())
+                == Some("new")
+        {
+            break;
+        }
+    }
+    assert_eq!(lists.load(Ordering::SeqCst), 2);
 }

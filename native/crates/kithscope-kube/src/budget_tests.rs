@@ -22,7 +22,7 @@ struct Api {
     hold: AtomicBool,
     release: Semaphore,
     started: AtomicUsize,
-    requests: Mutex<Vec<String>>,
+    requests: Mutex<Vec<(String, String)>>,
     watches: Mutex<Vec<(String, mpsc::UnboundedSender<Bytes>)>>,
 }
 struct Fixture {
@@ -114,7 +114,16 @@ async fn respond(
 ) -> http::Response<BoxBody<Bytes, Infallible>> {
     let path = request.uri().path().to_owned();
     let query = request.uri().query().unwrap_or_default().to_owned();
-    api.requests.lock().unwrap().push(format!("{path}?{query}"));
+    let accept = request
+        .headers()
+        .get(http::header::ACCEPT)
+        .and_then(|h| h.to_str().ok())
+        .unwrap_or_default()
+        .to_owned();
+    api.requests
+        .lock()
+        .unwrap()
+        .push((format!("{path}?{query}"), accept));
     let response = http::Response::builder().header(http::header::CONTENT_TYPE, "application/json");
     if query.split('&').any(|part| part == "watch=true") {
         let (sender, receiver) = mpsc::unbounded_channel::<Bytes>();
@@ -351,7 +360,7 @@ async fn resource_count_reads_one_item_and_the_remaining_count() {
         let item = json!({"apiVersion":"v1","kind":"ConfigMap","metadata":{"name":"one","namespace":namespace,"uid":"one"}});
         match namespace {
             "remaining" => {
-                json!({"kind":"ConfigMapList","metadata":{"continue":"next","remainingItemCount":41},"items":[item]})
+                json!({"apiVersion":"meta.k8s.io/v1","kind":"PartialObjectMetadataList","metadata":{"continue":"next","remainingItemCount":41},"items":[{"metadata":item["metadata"]}]})
             }
             "unknown" => json!({"kind":"ConfigMapList","metadata":{"continue":"next"},"items":[item]}),
             "complete" => json!({"kind":"ConfigMapList","metadata":{},"items":[item]}),
@@ -378,7 +387,8 @@ async fn resource_count_reads_one_item_and_the_remaining_count() {
     assert!(
         requests
             .iter()
-            .all(|r| r.contains("/configmaps?") && r.contains("limit=1")),
+            .all(|(uri, accept)| uri.contains("/configmaps?") && uri.contains("limit=1")
+                && accept == "application/json;as=PartialObjectMetadataList;g=meta.k8s.io;v=v1,application/json;q=0.9"),
         "{requests:?}"
     );
     assert_eq!(conn.requests.available_permits(), MAX_REQUESTS);

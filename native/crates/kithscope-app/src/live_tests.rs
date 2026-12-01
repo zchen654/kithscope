@@ -3,6 +3,11 @@
 use super::*;
 use serde_json::json;
 
+fn projected_objects(objects: Vec<Object>) -> Arc<Vec<ListRow>> {
+    use kithscope_kube::ListProjection;
+    Arc::new(objects.into_iter().map(ListRow::from_object).collect())
+}
+
 fn idle_service() -> Service {
     Service {
         runtime: synthetic_runtime_handle(),
@@ -30,6 +35,7 @@ fn idle_service() -> Service {
             log_view: Mutex::new(Vec::new()),
             export: Mutex::new(None),
             wake: tokio::sync::Notify::new(),
+            presentation_wake: Arc::default(),
         }),
         thread: None,
     }
@@ -272,7 +278,7 @@ fn object(uid: Option<&str>, status: serde_json::Value) -> Object {
     if let Some(uid) = uid {
         value["metadata"]["uid"] = json!(uid);
     }
-    Object::Pod(Box::new(serde_json::from_value(value).unwrap()))
+    Object::Pod(Arc::new(serde_json::from_value(value).unwrap()))
 }
 
 #[test]
@@ -300,7 +306,7 @@ fn list_progress_keeps_complete_rows_and_reuses_their_projection() {
     assert!(view.resources_loading);
 
     snapshot.state = State::Ready;
-    snapshot.objects = Arc::new(vec![object(Some("old-uid"), json!({"phase":"Running"}))]);
+    snapshot.objects = projected_objects(vec![object(Some("old-uid"), json!({"phase":"Running"}))]);
     apply_resource_snapshot(&mut view, &mut projected, &snapshot, Kind::Pods);
     let rows = view.rows.clone();
     let targets = view.targets.clone();
@@ -327,7 +333,7 @@ fn list_progress_keeps_complete_rows_and_reuses_their_projection() {
     assert!(view.resources_loading);
 
     snapshot.state = State::Ready;
-    snapshot.objects = Arc::new(vec![object(
+    snapshot.objects = projected_objects(vec![object(
         Some("replacement-uid"),
         json!({"phase":"Pending"}),
     )]);
@@ -339,13 +345,115 @@ fn list_progress_keeps_complete_rows_and_reuses_their_projection() {
 }
 
 #[test]
+fn watch_updates_reuse_actions_and_cell_facts_until_their_inputs_change() {
+    let mut view = View::default();
+    let mut projected = None;
+    let mut pod = object(Some("same-uid"), json!({"phase":"Running"}));
+    let mut snapshot = kithscope_kube::Snapshot {
+        stamp: stamp(),
+        state: State::Ready,
+        objects: projected_objects(vec![pod.clone()]),
+        revision: 1,
+    };
+    apply_resource_snapshot(&mut view, &mut projected, &snapshot, Kind::Pods);
+    let targets = view.targets.clone();
+    let choices = view.container_choices.clone();
+    let readiness = view.readiness.clone();
+
+    let Object::Pod(value) = &mut pod else {
+        unreachable!()
+    };
+    Arc::make_mut(value).metadata.resource_version = Some("next-version".into());
+    snapshot.objects = projected_objects(vec![pod.clone()]);
+    apply_resource_snapshot(&mut view, &mut projected, &snapshot, Kind::Pods);
+    assert_eq!(
+        view.rows[0].resource_version.as_deref(),
+        Some("next-version")
+    );
+    assert!(Arc::ptr_eq(&targets, &view.targets));
+    assert!(Arc::ptr_eq(&choices, &view.container_choices));
+    assert!(Arc::ptr_eq(&readiness, &view.readiness));
+
+    let Object::Pod(value) = &mut pod else {
+        unreachable!()
+    };
+    Arc::make_mut(value).spec.as_mut().unwrap().containers[0].name = "replacement".into();
+    snapshot.objects = projected_objects(vec![pod]);
+    apply_resource_snapshot(&mut view, &mut projected, &snapshot, Kind::Pods);
+    let available = &view.container_choices["same-uid"];
+    assert!(available.iter().any(|name| name == "replacement"));
+    assert!(!available.iter().any(|name| name == "main"));
+}
+
+#[test]
+fn watch_rows_share_payloads_and_keep_metrics_with_their_uid() {
+    use kithscope_kube::ListProjection;
+    let pod = |name: &str, uid: &str| {
+        let Object::Pod(mut pod) = object(Some(uid), json!({"phase":"Running"})) else {
+            unreachable!()
+        };
+        Arc::make_mut(&mut pod).metadata.name = Some(name.into());
+        ListRow::from_object(Object::Pod(pod))
+    };
+    let a = pod("first", "a");
+    let b = pod("second", "b");
+    let c = pod("third", "c");
+    let mut snapshot = kithscope_kube::Snapshot {
+        stamp: stamp(),
+        state: State::Ready,
+        objects: Arc::new(vec![a.clone(), b.clone()]),
+        revision: 1,
+    };
+    let mut view = View::default();
+    let mut projected = None;
+    apply_resource_snapshot(&mut view, &mut projected, &snapshot, Kind::Pods);
+    let raw = view.rows.clone();
+    let mut sample = crate::overview_metrics::PodUsage {
+        cpu_cores: Some(0.25),
+        ..Default::default()
+    };
+    sample.identity.uid = Some("a".into());
+    Arc::make_mut(&mut view.pod_usage).insert(("kithscope-test".into(), "first".into()), sample);
+    apply_usage(&mut view, Kind::Pods);
+    let measured = view.rows.clone();
+    assert_eq!(measured[0].cpu_milli, 250);
+    assert!(!raw[0].cpu_reported);
+    assert!(Arc::ptr_eq(&raw[1], &measured[1]));
+
+    snapshot.objects = Arc::new(vec![a.clone(), c.clone(), b.clone()]);
+    apply_resource_snapshot(&mut view, &mut projected, &snapshot, Kind::Pods);
+    assert!(Arc::ptr_eq(&measured[0], &view.rows[0]));
+    assert!(Arc::ptr_eq(&measured[1], &view.rows[2]));
+    snapshot.objects = Arc::new(vec![b.clone(), a, c]);
+    apply_resource_snapshot(&mut view, &mut projected, &snapshot, Kind::Pods);
+    assert_eq!(view.rows[1].cpu_milli, 250);
+    assert!(!view.rows[0].cpu_reported);
+    assert_eq!(view.targets[1].uid, "a");
+    let metrics = std::mem::take(&mut view.pod_usage);
+    apply_usage(&mut view, Kind::Pods);
+    assert!(!view.rows[1].cpu_reported);
+    assert!(Arc::ptr_eq(&measured[1], &view.rows[0]));
+    view.pod_usage = metrics;
+
+    snapshot.objects = Arc::new(vec![b, pod("first", "new-a")]);
+    apply_resource_snapshot(&mut view, &mut projected, &snapshot, Kind::Pods);
+    assert_eq!(view.rows.len(), 2);
+    assert_eq!(view.targets[1].uid, "new-a");
+    assert!(!view.rows[1].cpu_reported);
+    assert!(!view.readiness.contains_key("a"));
+    assert!(!view.readiness.contains_key("c"));
+    assert_eq!(measured[0].uid, "a");
+    assert_eq!(measured[0].cpu_milli, 250);
+}
+
+#[test]
 fn retained_object_identity_cannot_reuse_targets_from_an_old_stamp() {
     let mut view = View::default();
     let mut projected = None;
     let mut snapshot = kithscope_kube::Snapshot {
         stamp: stamp(),
         state: State::Ready,
-        objects: Arc::new(vec![object(Some("same-uid"), json!({"phase":"Running"}))]),
+        objects: projected_objects(vec![object(Some("same-uid"), json!({"phase":"Running"}))]),
         revision: 1,
     };
     apply_resource_snapshot(&mut view, &mut projected, &snapshot, Kind::Pods);
@@ -400,7 +508,7 @@ fn failed_config_load_after_scope_change_surfaces_error_for_current_generation()
         })
         .await
         .expect("failed explicit loading must become an actionable error after a concurrent scope change");
-        service.shared.request.lock().unwrap().quit = true;
+        drop(service);
         tokio::time::timeout(Duration::from_secs(1), runner)
             .await
             .expect("service must shut down")
@@ -1465,7 +1573,7 @@ fn published_readiness_is_factual_and_absent_status_stays_unknown() {
     let mut snapshot = kithscope_kube::Snapshot {
         stamp: stamp(),
         state: State::Ready,
-        objects: Arc::new(vec![pod, unknown]),
+        objects: projected_objects(vec![pod, unknown]),
         revision: 1,
     };
     let mut view = View::default();
@@ -1482,6 +1590,49 @@ fn published_readiness_is_factual_and_absent_status_stays_unknown() {
     };
     apply_resource_snapshot(&mut view, &mut projected, &snapshot, Kind::Pods);
     assert!(Arc::ptr_eq(&view.readiness, &readiness));
+}
+
+#[test]
+fn quiet_renewal_refreshes_the_stale_notice_without_republishing_the_list() {
+    let mut snapshot = kithscope_kube::Snapshot {
+        stamp: stamp(),
+        state: State::Ready,
+        objects: projected_objects(vec![object(Some("uid"), json!({"phase":"Running"}))]),
+        revision: 1,
+    };
+    let mut view = View::default();
+    let mut projected = None;
+    let mut apply = |view: &mut View, snapshot: &_| {
+        apply_resource_snapshot(view, &mut projected, snapshot, Kind::Pods)
+    };
+    assert!(apply(&mut view, &snapshot));
+    view.list_confirmed_at = Some(1);
+    snapshot.revision += 1;
+    assert!(!apply(&mut view, &snapshot));
+    let confirmed = view.list_confirmed_at.unwrap();
+    assert!(confirmed > 1);
+
+    snapshot.state = State::Stale(kithscope_kube::Error {
+        kind: kithscope_kube::ErrorKind::Offline,
+        message: "Connection interrupted.".into(),
+        retry_after: None,
+    });
+    assert!(apply(&mut view, &snapshot));
+    assert_eq!(view.list_confirmed_at, Some(confirmed));
+    assert!(
+        view.list_notice("pods", confirmed + 180)
+            .unwrap()
+            .trust
+            .contains("confirmed 3 min ago")
+    );
+    snapshot.state = State::Ready;
+    assert!(apply(&mut view, &snapshot));
+    assert!(view.list_notice("pods", confirmed + 180).is_none());
+
+    snapshot.objects = projected_objects(vec![object(Some("uid"), json!({"phase":"Pending"}))]);
+    assert!(apply(&mut view, &snapshot));
+    snapshot.stamp.generation += 1;
+    assert!(apply(&mut view, &snapshot));
 }
 
 #[test]
@@ -1567,32 +1718,65 @@ fn invalid_regex_is_published_by_worker_without_losing_last_valid_display_or_sel
 #[test]
 fn deployment_zero_omitted_readiness_differs_from_unreported_status() {
     let deployment = |uid: &str, status: serde_json::Value| {
-        Object::Deployment(Box::new(serde_json::from_value(json!({"apiVersion":"apps/v1","kind":"Deployment","metadata":{"name":uid,"namespace":"lab","uid":uid,"resourceVersion":"1","generation":1},"spec":{"replicas":1,"selector":{"matchLabels":{"app":"test"}},"template":{"metadata":{"labels":{"app":"test"}},"spec":{"containers":[{"name":"main","image":"fixture"}]}}},"status":status})).unwrap()))
+        Object::Deployment(Arc::new(serde_json::from_value(json!({"apiVersion":"apps/v1","kind":"Deployment","metadata":{"name":uid,"namespace":"lab","uid":uid,"resourceVersion":"1","generation":1},"spec":{"replicas":1,"selector":{"matchLabels":{"app":"test"}},"template":{"metadata":{"labels":{"app":"test"}},"spec":{"containers":[{"name":"main","image":"fixture"}]}}},"status":status})).unwrap()))
     };
-    let snapshot = kithscope_kube::Snapshot {
+    let mut snapshot = kithscope_kube::Snapshot {
         stamp: stamp(),
         state: State::Ready,
-        objects: Arc::new(vec![
+        objects: projected_objects(vec![
             deployment("zero", json!({"observedGeneration":1,"replicas":1})),
             deployment("unknown", json!({})),
         ]),
         revision: 1,
     };
     let mut view = View::default();
-    apply_resource_snapshot(&mut view, &mut None, &snapshot, Kind::Deployments);
+    Arc::make_mut(&mut view.pod_usage).insert(
+        ("lab".into(), "matching-pod".into()),
+        crate::overview_metrics::PodUsage {
+            cpu_cores: Some(0.125),
+            labels: [("app".into(), "test".into())].into(),
+            ..Default::default()
+        },
+    );
+    let mut projected = None;
+    apply_resource_snapshot(&mut view, &mut projected, &snapshot, Kind::Deployments);
+    assert!(
+        view.rows
+            .iter()
+            .all(|row| row.cpu_reported && row.cpu_milli == 125)
+    );
     assert_eq!(view.readiness["zero"], "0/1");
     assert_eq!(view.readiness["unknown"], "—");
+    let frozen = view.rows.clone();
+    let Object::Deployment(mut update) = deployment("zero", json!({"readyReplicas":1})) else {
+        unreachable!()
+    };
+    Arc::make_mut(&mut update)
+        .spec
+        .as_mut()
+        .unwrap()
+        .selector
+        .match_labels = Some([("app".into(), "replacement".into())].into());
+    let update = projected_objects(vec![Object::Deployment(update)]);
+    snapshot.objects = Arc::new(vec![snapshot.objects[1].clone(), update[0].clone()]);
+    apply_resource_snapshot(&mut view, &mut projected, &snapshot, Kind::Deployments);
+    assert_eq!(view.targets[0].uid, "unknown");
+    assert_eq!(view.targets[1].uid, "zero");
+    assert_eq!(view.readiness["zero"], "1/1");
+    assert!(!view.rows[1].cpu_reported);
+    assert_eq!(view.rows[0].cpu_milli, 125);
+    assert_eq!(frozen[0].cpu_milli, 125);
 }
 
 #[test]
 fn deployment_scaled_to_zero_reads_so_and_needs_no_attention() {
     let deployment = |uid: &str, replicas: i32, status: serde_json::Value| {
-        Object::Deployment(Box::new(serde_json::from_value(json!({"apiVersion":"apps/v1","kind":"Deployment","metadata":{"name":uid,"namespace":"lab","uid":uid,"resourceVersion":"1","generation":1},"spec":{"replicas":replicas,"selector":{"matchLabels":{"app":"test"}},"template":{"metadata":{"labels":{"app":"test"}},"spec":{"containers":[{"name":"main","image":"fixture"}]}}},"status":status})).unwrap()))
+        Object::Deployment(Arc::new(serde_json::from_value(json!({"apiVersion":"apps/v1","kind":"Deployment","metadata":{"name":uid,"namespace":"lab","uid":uid,"resourceVersion":"1","generation":1},"spec":{"replicas":replicas,"selector":{"matchLabels":{"app":"test"}},"template":{"metadata":{"labels":{"app":"test"}},"spec":{"containers":[{"name":"main","image":"fixture"}]}}},"status":status})).unwrap()))
     };
     let snapshot = kithscope_kube::Snapshot {
         stamp: stamp(),
         state: State::Ready,
-        objects: Arc::new(vec![
+        objects: projected_objects(vec![
             deployment("idle", 0, json!({"observedGeneration":1})),
             deployment(
                 "serving",
@@ -1634,7 +1818,7 @@ fn connection_badge_requires_api_evidence_and_distinguishes_auth_network_and_acc
     let mut snapshot = kithscope_kube::Snapshot {
         stamp: stamp(),
         state: State::Ready,
-        objects: Arc::new(vec![object(Some("uid"), json!({"phase":"Running"}))]),
+        objects: projected_objects(vec![object(Some("uid"), json!({"phase":"Running"}))]),
         revision: 1,
     };
     let mut projected = None;
@@ -1829,7 +2013,7 @@ fn list_notice_names_the_failure_and_how_old_the_rows_are() {
     assert!(empty.danger);
     assert_eq!(empty.detail, "Access denied by Kubernetes RBAC.");
     assert_eq!(empty.trust, "No rows could be loaded.");
-    view.rows = Arc::new(crate::demo::pods(1_000).into_iter().take(1).collect());
+    view.rows = crate::worker::share_rows(crate::demo::pods(1_000).into_iter().take(1).collect());
     view.list_confirmed_at = Some(1_000 - 180);
     let aged = view.list_notice("deployments", 1_000).unwrap();
     assert!(aged.trust.contains("confirmed 3 min ago"), "{}", aged.trust);
@@ -2053,7 +2237,7 @@ fn rows_carry_a_bounded_resource_version() {
         let Object::Pod(mut pod) = object(Some("versioned"), json!({})) else {
             unreachable!()
         };
-        pod.metadata.resource_version = Some(version.into());
+        Arc::make_mut(&mut pod).metadata.resource_version = Some(version.into());
         normalize(&Object::Pod(pod), &stamp(), Kind::Pods)
             .unwrap()
             .0

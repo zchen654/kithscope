@@ -200,6 +200,8 @@ pub struct WorkspaceView {
 pub struct WorkspaceProps {
     /// Ordered UI intent; repeated sequences and unknown tab keys are rejected.
     pub command: Prop<Option<WorkspaceCommand>>,
+    /// A TSX page or command palette covers the native work area.
+    pub work_area_covered: Prop<bool>,
     /// TSX composes the shell and places retained native widgets below this owner.
     pub children: Prop<Children>,
 }
@@ -506,6 +508,25 @@ pub fn Workspace(props: WorkspaceProps, cx: Scope<WorkspaceEvent>) -> impl IntoE
         })
     });
     effect(move || c.list_shown.set(list_shown.get()));
+    // Only the settled, standalone list receives all its publications from
+    // the live service. Other screens and utility sessions keep their cadence.
+    effect(move || {
+        c.list_events.set(
+            c.live_mode.get()
+                && list_shown.get()
+                && !props.work_area_covered.get()
+                && !c.edit.open.get()
+                && !c.generic_route.get()
+                && !c.settings_open.get()
+                && !c.connections_open.get()
+                && !c.details.get()
+                && !c.detail_full.get()
+                && shells.surface.get().id().is_none()
+                && !c.logs_open.get()
+                && !c.log_live.get()
+                && c.kube_view.with(|v| v.connected && !v.resources_loading),
+        );
+    });
     // Tests move relative times a minute ahead without waiting for one.
     #[cfg(test)]
     on_key_with(
@@ -1075,6 +1096,7 @@ pub fn Workspace(props: WorkspaceProps, cx: Scope<WorkspaceEvent>) -> impl IntoE
     });
     // The last known size of each native list, kept per connection identity.
     let list_counts = stored([None::<(String, ListCountView)>, None]);
+    let emitted = stored(None::<WorkspaceView>);
     effect(move || {
         let navigation = tabs.get();
         let identity = list_identity(c);
@@ -1111,7 +1133,17 @@ pub fn Workspace(props: WorkspaceProps, cx: Scope<WorkspaceEvent>) -> impl IntoE
                 .filter(|(owner, _)| owner == &identity)
                 .map(|(_, count)| count)
         };
-        cx.emit(WorkspaceEvent::Change(WorkspaceView {
+        let route = if c.settings_open.get() {
+            WorkspaceAction::Settings
+        } else if c.connections_open.get() {
+            WorkspaceAction::Connections
+        } else {
+            navigation
+                .active_kind()
+                .map(action_for)
+                .unwrap_or(WorkspaceAction::Overview)
+        };
+        let view = WorkspaceView {
             connection: if c.developer_fixtures && !c.live_mode.get() {
                 "Developer fixtures".into()
             } else {
@@ -1206,7 +1238,15 @@ pub fn Workspace(props: WorkspaceProps, cx: Scope<WorkspaceEvent>) -> impl IntoE
                 shells.message.get()
             },
             active_tab: navigation.active,
-            overview: overview_model(c),
+            // On list routes the sidebar only reads the fixture flag. Opening
+            // Overview builds its detailed values from the current worker view.
+            overview: match route {
+                WorkspaceAction::Pods | WorkspaceAction::Deployments => OverviewView {
+                    fixture: c.developer_fixtures && !c.live_mode.get(),
+                    ..Default::default()
+                },
+                _ => overview_model(c),
+            },
             forwards: forwards.views.get(),
             recent_forwards: forwards.recent_views(c),
             pod_count: count_for(kithscope_kube::Kind::Pods),
@@ -1218,17 +1258,12 @@ pub fn Workspace(props: WorkspaceProps, cx: Scope<WorkspaceEvent>) -> impl IntoE
                 .into_iter()
                 .map(|(label, _)| label)
                 .collect(),
-            route: if c.settings_open.get() {
-                WorkspaceAction::Settings
-            } else if c.connections_open.get() {
-                WorkspaceAction::Connections
-            } else {
-                navigation
-                    .active_kind()
-                    .map(action_for)
-                    .unwrap_or(WorkspaceAction::Overview)
-            },
-        }));
+            route,
+        };
+        if emitted.with(|last| last.as_ref() != Some(&view)) {
+            emitted.replace(Some(view.clone()));
+            cx.emit(WorkspaceEvent::Change(view));
+        }
     });
     view().flex_1().min_w(px(0.)).child(props.children)
 }

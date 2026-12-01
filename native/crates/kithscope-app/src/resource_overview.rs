@@ -1,4 +1,5 @@
 //! Compact live inspection uses worker-prepared API facts, not a status JSON dump.
+use crate::overview_metrics::PodName;
 use crate::presentation::{TextStyle, Typeset};
 use crate::{appearance as theme, presentation::*, workspace::State};
 use kithscope_core::PodRow;
@@ -518,7 +519,7 @@ fn container_usage(
     (namespace, name, uid, created, container): &(String, String, String, Option<i128>, String),
 ) -> Option<(Option<f64>, Option<f64>)> {
     usage
-        .get(&(namespace.clone(), name.clone()))
+        .get(&PodName(namespace, name))
         .filter(|s| s.identity.matches(Some(uid), *created))?
         .containers
         .iter()
@@ -808,29 +809,30 @@ fn history(
         pod.created_at_ns,
     ));
     let now = move || {
-        let (namespace, name, uid, created) = key.get();
-        let deployment = target.with(|t| {
-            t.as_ref()
-                .is_some_and(|t| t.kind == kithscope_kube::Kind::Deployments)
-        });
-        c.kube_view.with(|v| {
-            if let Some(usage) = v
-                .pod_usage
-                .get(&(namespace, name))
-                .filter(|u| !deployment && u.identity.matches(Some(&uid), created))
-            {
-                return (usage.cpu_cores, usage.memory_bytes);
-            }
-            v.rows
-                .iter()
-                .find(|row| row.uid == uid && (row.cpu_reported || row.memory_reported))
-                .map_or((None, None), |row| {
-                    (
-                        row.cpu_reported.then_some(f64::from(row.cpu_milli) / 1000.),
-                        row.memory_reported
-                            .then_some(f64::from(row.memory_mib) * 1_048_576.),
-                    )
-                })
+        key.with(|(namespace, name, uid, created)| {
+            let deployment = target.with(|t| {
+                t.as_ref()
+                    .is_some_and(|t| t.kind == kithscope_kube::Kind::Deployments)
+            });
+            c.kube_view.with(|v| {
+                if let Some(usage) = v
+                    .pod_usage
+                    .get(&PodName(namespace, name))
+                    .filter(|u| !deployment && u.identity.matches(Some(uid), *created))
+                {
+                    return (usage.cpu_cores, usage.memory_bytes);
+                }
+                v.rows
+                    .iter()
+                    .find(|row| row.uid == *uid && (row.cpu_reported || row.memory_reported))
+                    .map_or((None, None), |row| {
+                        (
+                            row.cpu_reported.then_some(f64::from(row.cpu_milli) / 1000.),
+                            row.memory_reported
+                                .then_some(f64::from(row.memory_mib) * 1_048_576.),
+                        )
+                    })
+            })
         })
     };
     (reader, now)

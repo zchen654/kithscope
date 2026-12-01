@@ -169,24 +169,43 @@ pub struct Query {
     pub sort: String,
     pub descending: bool,
 }
-pub fn query(rows: &[PodRow], request: &Query, now: u64) -> Vec<usize> {
-    let text = request.text.trim().to_lowercase();
-    let mut indices: Vec<_> = rows
-        .iter()
-        .enumerate()
-        .filter(|(_, row)| {
-            (request.namespaces.is_empty() || request.namespaces.contains(&row.namespace))
-                && (!request.attention_only || row.attention(now).is_some())
-                && (request.status.is_empty() || row.status == request.status)
+impl Query {
+    /// Filters within an already selected namespace scope, in its existing order.
+    pub fn row_filter(&self, now: u64) -> impl Fn(&PodRow) -> bool + '_ {
+        let text = self.text.trim().to_lowercase();
+        move |row| {
+            (!self.attention_only || row.attention(now).is_some())
+                && (self.status.is_empty() || row.status == self.status)
                 && (text.is_empty()
                     || row.name.contains(&text)
                     || row.namespace.contains(&text)
                     || row.status.to_lowercase().contains(&text))
+        }
+    }
+}
+pub fn query(rows: &[PodRow], request: &Query, now: u64) -> Vec<usize> {
+    query_rows(rows, request, now)
+}
+
+/// Projects either owned or shared rows without copying their payloads.
+pub fn query_rows<R: std::borrow::Borrow<PodRow>>(
+    rows: &[R],
+    request: &Query,
+    now: u64,
+) -> Vec<usize> {
+    let matches = request.row_filter(now);
+    let mut indices: Vec<_> = rows
+        .iter()
+        .map(|row| row.borrow())
+        .enumerate()
+        .filter(|(_, row)| {
+            (request.namespaces.is_empty() || request.namespaces.contains(&row.namespace))
+                && matches(row)
         })
         .map(|(i, _)| i)
         .collect();
     indices.sort_unstable_by(|&a, &b| {
-        let (a, b) = (&rows[a], &rows[b]);
+        let (a, b) = (rows[a].borrow(), rows[b].borrow());
         let order = match request.sort.as_str() {
             "cpu" => a.cpu_milli.cmp(&b.cpu_milli),
             "memory" => a.memory_mib.cmp(&b.memory_mib),

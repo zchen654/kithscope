@@ -318,3 +318,76 @@ fn status_and_ready_follow_the_latest_watch_event_together() {
         }
     }
 }
+
+// The UI engine reports its next scheduled timer. An uncovered list can sleep
+// longer than 25 ms; a covered list keeps the normal 25 ms presentation timer.
+fn has_long_idle_gap(app: &mut nsh_testing::Headless) -> bool {
+    let until = Instant::now() + Duration::from_millis(400);
+    loop {
+        let (tx, rx) = std::sync::mpsc::sync_channel(1);
+        app.engine().control().flush_until_due(move |_, due| {
+            tx.send(due.is_none_or(|at| {
+                at.saturating_duration_since(Instant::now()) > Duration::from_millis(40)
+            }))
+            .unwrap();
+        });
+        if rx.recv_timeout(Duration::from_secs(2)).unwrap() {
+            return true;
+        }
+        if Instant::now() >= until {
+            return false;
+        }
+        app.wait(Duration::from_millis(17)).unwrap();
+    }
+}
+
+#[test]
+fn covering_and_reopening_the_live_list_restores_its_presentation_clock() {
+    let fixture = legacy_lists();
+    let store = fixture.state.join("forwards.json");
+    std::fs::write(
+        &store,
+        json!({"version":1,"recent":[{"kind":"Pod","name":"live-pod","namespace":"test",
+            "cluster":"fixture","connection":"fixture","remote":80,"local":8080}]})
+        .to_string(),
+    )
+    .unwrap();
+    let mut app = crate::tsx::tests::start_with_forward_store(store);
+    connect(&mut app, &fixture);
+    app.press("label:Pods").unwrap();
+    app.wait_state("text:live-pod").unwrap();
+    assert!(has_long_idle_gap(&mut app), "uncovered live list");
+    for (open, close) in [
+        ("label:Helm releases", "label:Helm releases"),
+        ("label:Forwards · 0 running", "label:Close forwards"),
+    ] {
+        app.press(open).unwrap();
+        assert!(!has_long_idle_gap(&mut app), "{open} covers the list");
+        app.press(close).unwrap();
+        app.wait_state("text:live-pod").unwrap();
+        assert!(has_long_idle_gap(&mut app), "{close} restores the list");
+    }
+    app.press_key("mod+p").unwrap();
+    app.wait_state("label:Go to a kind, a recent resource or an action")
+        .unwrap();
+    assert!(!has_long_idle_gap(&mut app), "Go to covers the list");
+    app.press_key("escape").unwrap();
+    assert!(
+        has_long_idle_gap(&mut app),
+        "closing Go to restores the list"
+    );
+
+    app.press("label:Actions for live-pod").unwrap();
+    app.press("label:Edit").unwrap();
+    app.wait_state("label:Resource edit document").unwrap();
+    assert!(
+        !has_long_idle_gap(&mut app),
+        "native editor covers the list"
+    );
+    app.press("label:Pods").unwrap();
+    app.wait_state("text:live-pod").unwrap();
+    assert!(
+        has_long_idle_gap(&mut app),
+        "leaving the editor restores the list"
+    );
+}

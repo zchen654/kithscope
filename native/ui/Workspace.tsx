@@ -2,10 +2,10 @@ import { ResourceOperations } from "./components/ResourceOperations";
 import { SignIn } from "./components/SignIn";
 import { PluginReview, useConnections } from "./components/Connections";
 import { PodShellPage } from "./pages/PodShellPage";
-import { effect, keymap, mount, platform, signal, Scroll, Text, untracked, View, type ScrollRef } from "nsh";
+import { effect, keymap, mount, platform, signal, type Signal, Scroll, Text, untracked, View, type ScrollRef } from "nsh";
 import { Button, Select, Tab, Tabs } from "nsh/base";
 import { Application, Menu, currentWindow, titleBar } from "nsh/desktop";
-import { ConfirmKeys, HelmHost, type HelmCommand, type HelmView, Workspace, WorkspaceSidebar, WorkspaceContent, PodShellLayout, PodShellDock, ResourceWorkflowHost, WorkspaceIcon, type ResourceTypeView, type ResourceWorkflowView, type ResourceWorkflowCommand, type WorkspaceView, type WorkspaceAction, type WorkspaceCommand } from "kithscope/workspace";
+import { ConfirmKeys, HelmHost, type HelmCommand, type HelmView, Workspace, WorkspaceSidebar, WorkspaceContent, PodShellLayout, PodShellDock, ResourceWorkflowHost, WorkspaceIcon, type ResourceTypeView, type ResourceWorkflowView, type TypeCountView, type ResourceWorkflowCommand, type WorkspaceView, type WorkspaceAction, type WorkspaceCommand } from "kithscope/workspace";
 import { ConnectionPicker, MENU_ITEM, PopupLabel, Solid, popupSurface, popupGlass, Control, IconButton, InertWhen, Motion, connectionTone, font, isConnected, motion } from "./components/Controls";
 import { SettingsPage } from "./pages/SettingsPage";
 import { ForwardsPage } from "./pages/ForwardsPage";
@@ -74,6 +74,21 @@ function App() {
   const model = signal<WorkspaceView>({ connection:"Disconnected", connections:[], status:"", session:"", settings:false, editing:false,nativeDraft:"",nativeDraftEdited:false,version:"",connectionState:"", signIn:[], tabs:[], resources:[], activeResource:null,shells:[],activeShell:null,shellExpanded:false,shellFocused:false, resourceMessage:"", activeTab:null, route:"overview", forwards:[], recentForwards:[], podCount:null, deploymentCount:null, reduceMotion:false,reduceTransparency:false, overview:{scopeKey:"",metrics:"Metrics: not requested. Connect a cluster to load them.",scope:"All permitted namespaces",kind:"Pods",fixture:false,loading:false,total:null,ready:null,activeIssues:null,recovered:null,issues:[],states:[],namespaces:[],usage:{samples:0,cpuCores:null,memoryBytes:null,cpu:[],memory:[]}} });
   const command = signal<WorkspaceCommand>({sequence:0, action:"overview"});
   const workflow = signal<ResourceWorkflowView>(emptyWorkflow);
+  const sidebarCounts = signal(new Map<number, Signal<TypeCountView | null>>());
+  const countSlot = (id:number) => {
+    const slots=sidebarCounts();
+    let slot=slots.get(id);
+    if (!slot) {
+      slot=signal<TypeCountView | null>(null);
+      slots.set(id,slot);
+    }
+    return slot;
+  };
+  const replaceCounts = (counts:TypeCountView[]) => {
+    const slots=new Map<number, Signal<TypeCountView | null>>();
+    for (const count of counts) slots.set(count.id,signal<TypeCountView | null>(count));
+    sidebarCounts.set(slots);
+  };
   const workflowCommand = signal<ResourceWorkflowCommand>({sequence:0,action:"refreshCatalogue"});
   const generic = signal(false);
   // Generic list tabs, one per kind (`id` null: Resource types), each a work tab
@@ -413,7 +428,7 @@ function App() {
   const shellFull = () => shellVisible()&&model().shellExpanded;
   const nativeShown = () => !generic() && !model().settings && (model().editing || (model().route!=="overview" && model().route!=="shell" && !logsEmpty()));
   effect(revealSelectedTab);
-  return <Workspace command={command()} onChange={({value}) => model.set(value)} class="flex-1 min-w-0"><Motion.Provider value={() => model().reduceMotion}><Solid.Provider value={() => model().reduceTransparency}><ResourceWorkflowHost active={generic()} command={workflowCommand()} onChange={({value})=>workflow.set(value)} class="flex-1 min-w-0"><View class="flex flex-1 text-foreground" classList={{"bg-sidebar":model().reduceTransparency}} macos={model().reduceTransparency?undefined:{backdrop:{material:"sidebar",blending:"behindWindow",state:"followsWindowActiveState"}}}>
+  return <Workspace command={command()} workAreaCovered={helmOpen()||forwardsOpen()||goToOpen()} onChange={({value}) => model.set(value)} class="flex-1 min-w-0"><Motion.Provider value={() => model().reduceMotion}><Solid.Provider value={() => model().reduceTransparency}><ResourceWorkflowHost active={generic()} command={workflowCommand()} onChange={({value})=>workflow.set(value)} onCounts={({value})=>replaceCounts(value)} onCount={({id,count})=>countSlot(id).set(count??null)} class="flex-1 min-w-0"><View class="flex flex-1 text-foreground" classList={{"bg-sidebar":model().reduceTransparency}} macos={model().reduceTransparency?undefined:{backdrop:{material:"sidebar",blending:"behindWindow",state:"followsWindowActiveState"}}}>
     <WorkspaceSidebar>
       {/* The window buttons keep their own lane (2pt in full screen, where the
           system hides them); the connection card sits under it at full width. */}
@@ -430,7 +445,7 @@ function App() {
         onChoose={value=>value==="manage"?go("connections"):go("connect",Number(value))} /></View>
       <Scroll class="flex-1 min-h-0"><View class="px-2 gap-1 pt-2 pb-3">
         <Control compact align="start" weight="medium" label="Overview" icon="layout-dashboard" selected={!generic()&&model().route==="overview"&&!model().settings&&!helmOpen()&&!forwardsOpen()} onPress={() => go("overview")} />
-        <ResourceNavigation model={workflow()} connected={workflow().state!=="Disconnected"||model().overview.fixture} active={generic()&&!model().settings&&!helmOpen()&&!forwardsOpen()} nativeRoute={model().settings||helmOpen()||forwardsOpen()?"":model().route} podCount={model().podCount} deploymentCount={model().deploymentCount} send={send} nativeGo={nativeGo}
+        <ResourceNavigation countForKind={id=>countSlot(id)()} model={workflow()} connected={workflow().state!=="Disconnected"||model().overview.fixture} active={generic()&&!model().settings&&!helmOpen()&&!forwardsOpen()} nativeRoute={model().settings||helmOpen()||forwardsOpen()?"":model().route} podCount={model().podCount} deploymentCount={model().deploymentCount} send={send} nativeGo={nativeGo}
           select={openType} discover={openCatalogue} />
         <Control compact align="start" weight="medium" label="Helm releases" icon="hexagon" selected={helmOpen()} onPress={()=>helmOpen()?helmOpen.set(false):showHelm()}>
           <If when={helm().failed>0}><Text accessibilityLabel={`${helm().failed} failed`} class={`${font.meta} tabular-nums text-destructive`}>{String(helm().failed)}</Text></If>

@@ -89,6 +89,9 @@ export function Overview(props: { model: WorkspaceView; cluster?: ClusterSummary
   const kept = signal<{key:string;view:WorkspaceView["overview"]}|null>(null);
   effect(() => { const o=props.model.overview, k=key(); if(o.total!=null&&!o.loading&&o.kind==="Pods") kept.set({key:k,view:o}); });
   const summary = () => { const o=props.model.overview, k=kept(); return (o.total==null||o.kind!=="Pods")&&k&&k.key===key()?k.view:o; };
+  // The metrics request updates independently of the list and its retained counts.
+  const metrics = () => props.model.overview.metrics;
+  const usage = () => props.model.overview.usage;
   const value = (v:number|null|undefined) => v===null||v===undefined ? "Unknown" : String(v);
   const connected = () => !!props.model.connectionState || summary().fixture;
   const cpu=(v:number|null|undefined)=>v==null?"Unavailable":v<1?`${Math.round(v*1000)}m`:`${+v.toFixed(2)} cores`;
@@ -170,11 +173,11 @@ export function Overview(props: { model: WorkspaceView; cluster?: ClusterSummary
           {/* With warnings beside the issues, Namespaces gets its own row. */}
           <If when={props.warnings&&props.warnings.state}><View class="flex gap-3 items-stretch"><NamespacesCard summary={summary()}/></View></If>
         </View>
-        <If when={summary().metrics&&!summary().metrics.includes("not requested")}><Card label="Pod resource usage">
-          <View class="gap-1"><Text role="header" class={`${font.section} text-foreground`}>Pod resource usage</Text><Text class={`${font.caption} text-muted-foreground`}>{summary().usage.samples?`${summary().usage.samples} reported Pod samples`:summary().metrics}</Text></View>
-          <If when={summary().usage.samples>0}><View accessibilityLabel="Pod usage charts" class="flex gap-7 pt-1">
-            <Bars title={`CPU · ${cpu(summary().usage.cpuCores)}`} description="Top reported Pods" bars={summary().usage.cpu.map(s=>({label:s.name,detail:s.namespace,value:s.value,valueLabel:cpu(s.value),tone:"code"}))}/>
-            <Bars title={`Memory · ${memory(summary().usage.memoryBytes)}`} description="Top reported Pods" bars={summary().usage.memory.map(s=>({label:s.name,detail:s.namespace,value:s.value,valueLabel:memory(s.value),tone:"code"}))}/>
+        <If when={metrics()&&!metrics().includes("not requested")}><Card label="Pod resource usage">
+          <View class="gap-1"><Text role="header" class={`${font.section} text-foreground`}>Pod resource usage</Text><Text class={`${font.caption} text-muted-foreground`}>{usage().samples?`${usage().samples} reported Pod samples`:metrics()}</Text></View>
+          <If when={usage().samples>0}><View accessibilityLabel="Pod usage charts" class="flex gap-7 pt-1">
+            <Bars title={`CPU · ${cpu(usage().cpuCores)}`} description="Top reported Pods" bars={usage().cpu.map(s=>({label:s.name,detail:s.namespace,value:s.value,valueLabel:cpu(s.value),tone:"code"}))}/>
+            <Bars title={`Memory · ${memory(usage().memoryBytes)}`} description="Top reported Pods" bars={usage().memory.map(s=>({label:s.name,detail:s.namespace,value:s.value,valueLabel:memory(s.value),tone:"code"}))}/>
           </View></If>
         </Card></If>
       </If>
