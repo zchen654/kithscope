@@ -13,7 +13,7 @@ import subprocess
 import sys
 import tomllib
 
-from macos_signing import DEVELOPMENT_SIGNATURE, RELEASE_SIGNATURE, release_credentials, sign_and_notarize
+from macos_signing import DEVELOPMENT_SIGNATURE, RELEASE_SIGNATURE, release_credentials, sign_developer_id
 from macos_update import APP_INFO, CONFIG, FIXTURE_ID, RELEASE_ID, REPOSITORY, is_fixture_feed, public_key
 
 parser = argparse.ArgumentParser(description=__doc__)
@@ -23,7 +23,10 @@ mode = parser.add_mutually_exclusive_group()
 mode.add_argument('--release', action='store_true', help='Embed the signed public GitHub release feed')
 mode.add_argument('--update-fixture', nargs=2, metavar=('VERSION', 'LOOPBACK_FEED'),
                   help='Embed a disposable signed loopback feed in an isolated bundle')
+parser.add_argument('--release-dmg', type=Path, help='Output path for the signed and notarized release DMG')
 args = parser.parse_args()
+if args.release != (args.release_dmg is not None):
+    parser.error('--release and --release-dmg must be used together.')
 if args.backend_development and (args.release or args.update_fixture):
     parser.error('The backend development bundle does not use an updater.')
 build_env = os.environ.copy()
@@ -64,6 +67,8 @@ if sys.platform != 'darwin':
 output = args.output_dir.resolve()
 if output.exists():
     parser.error('Choose a new output directory; existing artifacts must be preserved.')
+if args.release_dmg and (args.release_dmg.exists() or args.release_dmg.suffix != '.dmg'):
+    parser.error('Choose a new .dmg file for the release installer.')
 subprocess.run([str(native / 'scripts/build-ui')], check=True, env=build_env)
 
 
@@ -80,7 +85,7 @@ def source_inputs():
     paths.add(root / 'LICENSE')
     paths.add(root / 'docs/contributing/UI_DESIGN.md')
     paths.update(native / 'scripts' / name for name in
-                 ['cargo-local', 'build-ui', 'prepare-nsh-0.7', 'package-tsx-macos',
+                 ['cargo-local', 'build-ui', 'prepare-nsh-0.7', 'package-tsx-macos', 'package-dmg-macos',
                   'macos_signing.py', 'macos_update.py', 'collect-release-notices.py'])
     paths.update(path for path in (native / 'third-party/release-notices').rglob('*') if path.is_file())
     paths.update(native / 'dependencies/nsh-0.7' / name for name in
@@ -206,7 +211,9 @@ if update is not None:
     (app / APP_INFO).write_text(json.dumps({'id': bundle_identifier, 'version': app_version}) + '\n')
     (app / CONFIG).write_text(json.dumps(update, sort_keys=True) + '\n')
 if apple:
-    sign_and_notarize(app, apple, app=True)
+    sign_developer_id(app, apple, app=True)
+    subprocess.run([native / 'scripts/package-dmg-macos', '--release-app', app,
+                    '--output', args.release_dmg], check=True)
 else:
     subprocess.run(['/usr/bin/codesign', '--force', '--sign', '-', app], check=True)
     subprocess.run(['/usr/bin/codesign', '--verify', '--strict', app], check=True)
@@ -236,6 +243,7 @@ receipt = {
     'third_party_notices': notice_bindings,
     'signing': RELEASE_SIGNATURE if apple else DEVELOPMENT_SIGNATURE,
     'apple_team_id': apple[0] if apple else None,
+    'release_dmg_sha256': hashlib.sha256(args.release_dmg.read_bytes()).hexdigest() if apple else None,
     'source_inputs_sha256': input_digest,
     'bytecode_sha256': inputs['native/ui/Workspace.qbc'],
     'bundle_files': {str(path.relative_to(app)): hashlib.sha256(path.read_bytes()).hexdigest() for path in sorted(files)},

@@ -25,7 +25,7 @@ def release_credentials():
     return team, identity, keychain
 
 
-def verify_notarized(path, team, *, app):
+def verify_developer_id(path, team, *, app):
     if not re.fullmatch(r'[A-Z0-9]{10}', team):
         raise ValueError('Expected a 10-character Apple Developer Team ID.')
     requirement = ('anchor apple generic'
@@ -45,33 +45,41 @@ def verify_notarized(path, team, *, app):
                                                stderr=subprocess.PIPE)
         if plistlib.loads(entitlements) != APP_ENTITLEMENTS:
             raise RuntimeError('Release app entitlements differ from the packaging contract.')
+
+
+def verify_notarized(path, team, *, app):
+    verify_developer_id(path, team, app=app)
     subprocess.run(['/usr/bin/xcrun', 'stapler', 'validate', path], check=True)
 
 
-def sign_and_notarize(path, credentials, *, app):
-    team, identity, keychain = credentials
+def sign_developer_id(path, credentials, *, app):
+    _, identity, keychain = credentials
     sign = ['/usr/bin/codesign', '--force', '--sign', identity, '--keychain', keychain, '--timestamp']
-    with tempfile.TemporaryDirectory(prefix='kithscope-notary-') as tmp:
-        submission = path
-        if app:
+    if app:
+        with tempfile.TemporaryDirectory(prefix='kithscope-sign-') as tmp:
             entitlements = Path(tmp) / 'entitlements.plist'
             entitlements.write_bytes(plistlib.dumps(APP_ENTITLEMENTS))
             sign.extend(['--options', 'runtime', '--entitlements', entitlements])
-            submission = Path(tmp) / 'Kithscope.zip'
+            subprocess.run([*sign, path], check=True)
+    else:
         subprocess.run([*sign, path], check=True)
-        if app:
-            subprocess.run(['/usr/bin/ditto', '-c', '-k', '--sequesterRsrc', '--keepParent',
-                            path, submission], check=True)
-        # Submit the app in a ZIP, then staple the app before creating either
-        # distributed container. The disk image is also submitted directly.
-        notary = ['/usr/bin/xcrun', 'notarytool']
-        auth = ['--keychain', keychain, '--keychain-profile', NOTARY_PROFILE]
-        result = subprocess.run([*notary, 'submit', submission, *auth, '--wait', '--output-format', 'json'],
-                                stdout=subprocess.PIPE, text=True)
-        response = json.loads(result.stdout) if result.stdout.strip() else {}
-        if result.returncode or response.get('status') != 'Accepted':
-            if response.get('id'):
-                subprocess.run([*notary, 'log', response['id'], *auth], check=False)
-            raise RuntimeError(f"Notarization failed for {path.name}: {response.get('status', 'no result')}.")
-    subprocess.run(['/usr/bin/xcrun', 'stapler', 'staple', path], check=True)
-    verify_notarized(path, team, app=app)
+
+
+def notarize_dmg(dmg, app, credentials):
+    """Submit the signed DMG once, then attach the tickets to both deliverables."""
+    team, _, keychain = credentials
+    notary = ['/usr/bin/xcrun', 'notarytool']
+    auth = ['--keychain', keychain, '--keychain-profile', NOTARY_PROFILE]
+    result = subprocess.run([*notary, 'submit', dmg, *auth, '--wait', '--output-format', 'json'],
+                            stdout=subprocess.PIPE, text=True)
+    response = json.loads(result.stdout) if result.stdout.strip() else {}
+    if result.returncode or response.get('status') != 'Accepted':
+        if response.get('id'):
+            subprocess.run([*notary, 'log', response['id'], *auth], check=False)
+        raise RuntimeError(f"Notarization failed for {dmg.name}: {response.get('status', 'no result')}.")
+    # Apple issues the nested app's ticket with the DMG's. Staple the
+    # byte-identical app outside the read-only image for the updater archive.
+    for path in (dmg, app):
+        subprocess.run(['/usr/bin/xcrun', 'stapler', 'staple', path], check=True)
+    verify_notarized(dmg, team, app=False)
+    verify_notarized(app, team, app=True)

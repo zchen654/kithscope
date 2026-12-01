@@ -87,9 +87,9 @@ jobs:
           set -euo pipefail
           export RUSTFLAGS="--remap-path-prefix=$GITHUB_WORKSPACE=/src/kithscope --remap-path-prefix=$HOME=/build"
           pkg=native/artifacts/package
-          python3 native/scripts/package-tsx-macos --release --output-dir "$pkg"
+          python3 native/scripts/package-tsx-macos --release --output-dir "$pkg" \
+            --release-dmg "dist/Kithscope-${GITHUB_REF_NAME#v}-macos-arm64.dmg"
           git diff --exit-code -- native/ui
-          native/scripts/package-dmg-macos --package "$pkg" --output "dist/Kithscope-${GITHUB_REF_NAME#v}-macos-arm64.dmg"
       - name: Delete the temporary Apple keychain
         if: ${{ always() && steps.apple.outputs.keychain != '' }}
         env:
@@ -120,6 +120,7 @@ jobs:
           export PATH="$openssl_prefix/bin:$PATH"
           source_commit=$(git rev-parse HEAD)
           native/scripts/audit-package --package native/artifacts/package --commit "$source_commit" \
+            --dmg "dist/Kithscope-${GITHUB_REF_NAME#v}-macos-arm64.dmg" \
             --update-dist native/artifacts/update --receipt native/artifacts/update-audit.json
           umask 022
           cp native/artifacts/update/* dist/

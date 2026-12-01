@@ -171,15 +171,16 @@ the signing key in the release environment and use a disposable `nsh keygen`
 key for local verification.
 
 The macOS tag workflow uses the version in `native/Cargo.toml`. It signs the app
-with Hardened Runtime and a secure timestamp, staples the app before archiving
-it, then signs, notarizes and staples the DMG. The workflow smoke-tests the app
-in the mounted DMG and verifies the app extracted from the updater archive
-before creating the draft with both packages, the signed manifest and
-checksums. Review the complete draft before publishing it as the latest
-release. The signed manifest points to the version-specific archive. To
-verify it with a prior installation’s trust, pass `--bootstrap-app PATH` along
-with `--update-dist PATH` to `native/scripts/audit-package`. The archive audit
-needs OpenSSL 3 or later.
+with Hardened Runtime and a secure timestamp, signs the DMG that contains it,
+and submits the DMG once. Apple issues a ticket for both the image and the
+enclosed app. The workflow staples the image and the identical app used for the
+updater archive. It smoke-tests the mounted DMG and uses `audit-package --dmg
+PATH --update-dist PATH` to verify the staples on the final image and the app
+extracted from the updater archive. The draft contains both packages, the
+signed manifest and checksums. Review the complete draft before publishing
+it as the latest release. The signed manifest points to the version-specific
+archive. To verify it with a prior installation’s trust, add
+`--bootstrap-app PATH` to the audit. The archive audit needs OpenSSL 3 or later.
 
 Normal local packages skip update checks. To verify a disposable upgrade, use
 `package-tsx-macos --update-fixture 90.0.0 http://127.0.0.1:PORT/latest.json`
