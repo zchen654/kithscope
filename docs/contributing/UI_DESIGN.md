@@ -100,8 +100,18 @@ the content panel.
   440pt, and a completed resize is remembered. It is bounded to leave 640pt of
   content where the window allows.
 - Order: Overview, resource groups, All resource types, Helm releases. The
-  footer holds Forwards (only once forwards exist), Settings and, while
-  connected, Open Terminal beside Settings. There are no session entries.
+  footer holds Forwards (only once forwards exist) and Settings. A verified
+  update offer adds one 28pt circular button immediately after Settings and
+  before Open Terminal, which appears while connected. The button stays in
+  place during download and restart. There are no session entries.
+- The available update shows a download arrow on pale accent with the tooltip
+  “Version {version} is available”. Activate it to download. The same button
+  draws a circular progress ring from received bytes and shows “Downloading ·
+  {percent}%” once the total is known. A verified download changes it to a
+  restart arrow on solid accent and shows “Restart to update”. Activate it to
+  install and restart. Hover and keyboard focus show the tooltip. The button
+  is absent while checking and when the app is current. Download and install
+  failures show a dismissible notice with access to the release DMG.
 - Top-level rows (Overview, the groups, All resource types, Settings) are medium
   weight; nested items are regular. An open group's name is semibold, with a
   hairline under its icon that ties its kinds to it. The selected destination is

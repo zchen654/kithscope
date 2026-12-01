@@ -143,6 +143,35 @@ python3 native/scripts/verify-offline --output-dir native/artifacts/NEW-VERIFY -
 - The packaged app uses bundle ID `local.kithscope.tsx-workspace` and its own
   settings folder. Signing is ad-hoc; nothing is notarized.
 
+## macOS releases
+
+The first updater-capable release is reserved as v0.1.2. Install its audited DMG
+once to bootstrap updates. For a manual upgrade or recovery, quit Kithscope,
+mount the current release DMG, and replace Kithscope in Applications. Settings
+remain in Application Support.
+
+The release maintainer sets the repository variable
+`KITHSCOPE_UPDATE_PUBLIC_KEY` to the NSH manifest public key and the `release` environment
+secret `KITHSCOPE_UPDATE_PRIVATE_KEY` to the corresponding NSH signing key.
+Keep the public key fixed across releases installed through this updater. A key
+change requires a new DMG bootstrap for users trusting the previous key. Keep
+the signing key in the release environment and use a disposable `nsh keygen`
+key for local verification.
+
+The macOS tag workflow uses the version in `native/Cargo.toml` and creates a
+draft with the DMG, whole-app tarball, signed manifest and checksums. Review the
+complete draft before publishing it as the latest release. The signed manifest
+points to the version-specific archive. To verify it with a prior installation’s
+trust, pass `--bootstrap-app PATH` along with `--update-dist PATH` to
+`native/scripts/audit-package`. The archive audit needs OpenSSL 3 or later.
+
+Normal local packages skip update checks. To verify a disposable upgrade, use
+`package-tsx-macos --update-fixture 90.0.0 http://127.0.0.1:PORT/latest.json`
+and build a second package with a higher fixture version. Supply the disposable
+public key through `KITHSCOPE_UPDATE_PUBLIC_KEY`. Launch with an explicit
+synthetic `KITHSCOPE_SETTINGS_PATH` and point the loopback feed at the output
+from `package-update-macos`.
+
 ## Connections and safety
 
 - The app never reads a default kubeconfig or `KUBECONFIG`. A saved connection

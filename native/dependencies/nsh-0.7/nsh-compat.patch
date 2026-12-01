@@ -1780,3 +1780,55 @@ index 6472da18a..5a966a6c9 100644
 +    surface.stop();
 +    window.close();
 +}
+diff --git a/crates/nsh-core/src/runtime/updater.rs b/crates/nsh-core/src/runtime/updater.rs
+--- a/crates/nsh-core/src/runtime/updater.rs
++++ b/crates/nsh-core/src/runtime/updater.rs
+@@ -518,6 +518,20 @@
+             *found.0.borrow_mut() = None;
+             return Ok(None);
+         };
++        // Whole-app archives on macOS must carry both integrity fields.
++        #[cfg(target_os = "macos")]
++        if available.size.is_none_or(|size| size == 0)
++            || !available.sha256.as_deref().is_some_and(|hash| {
++                hash.len() == 64
++                    && hash
++                        .bytes()
++                        .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
++            })
++        {
++            return Err(JsError::Error(
++                "the update manifest lacks a valid archive size or SHA-256".into(),
++            ));
++        }
+         // Only the desktops install an update (`can_install` below).
+         #[cfg_attr(
+             not(any(
+@@ -1116,7 +1130,9 @@
+             .delta
+             .clone()
+             .map(|delta| (delta, pending.installation.clone()));
+-        let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
++        // Transfer chunks can arrive faster than the UI can draw. Keep the
++        // latest sample instead of queuing one progress event per chunk.
++        let (tx, mut rx) = tokio::sync::watch::channel((0, size));
+         let mut work = std::pin::pin!(blocking(move || {
+             std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+             let key = part_key(&sha256);
+@@ -1168,10 +1184,14 @@
+         let result = loop {
+             tokio::select! {
+                 result = &mut work => break result,
+-                Some((received, total)) = rx.recv() => post(received, total),
++                Ok(()) = rx.changed() => {
++                    let (received, total) = *rx.borrow_and_update();
++                    post(received, total);
++                },
+             }
+         };
+-        while let Ok((received, total)) = rx.try_recv() {
++        if rx.has_changed().unwrap_or(false) || result.is_ok() {
++            let (received, total) = *rx.borrow_and_update();
+             post(received, total);
+         }
+         let path = result?;

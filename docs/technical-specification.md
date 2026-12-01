@@ -623,7 +623,8 @@ credential store.
   tests. Intel macOS is a separate evaluated artifact.
 - `native/scripts/package-tsx-macos` builds a local, ad-hoc signed development
   app with its own bundle ID. It is not notarized. `native/scripts/audit-package`
-  checks the bundle, ZIP and notices without launching the app.
+  checks the bundle, ZIP and notices without launching the app. For a release
+  it also audits the signed manifest and whole-app update archive.
 - Windows: evaluate x86_64 on supported Windows 11 first. Upstream's lower
   minimum does not set product support.
 - Linux: evaluate x86_64 on GTK 4.14+, both Wayland and X11. Report runtime
@@ -634,8 +635,13 @@ credential store.
   Ship license notices (`native/scripts/collect-release-notices.py`,
   `native/third-party/release-notices`) and a dependency inventory. Never bundle
   a compiler, dev server, Node, Chromium or cloud-provider CLIs.
-- No automatic updates at first; signed downloads and a manual check. No
-  telemetry or cloud crash upload by default. Local opt-in diagnostics exclude
+- The macOS release app quietly checks GitHub once after the workspace starts.
+  A signed newer release appears beside Settings. The user starts the download
+  and, after verification of its signed size and SHA-256, explicitly restarts to
+  install the whole app. Restart uses the normal shutdown path. The DMG
+  bootstraps updating and serves as recovery for read-only installs or failures.
+  See [macOS releases](../native/README.md#macos-releases).
+- No telemetry or cloud crash upload by default. Local opt-in diagnostics exclude
   credentials, resource bodies and session output.
 - At dependency freeze, record a Kubernetes server-version matrix covering the
   supported stable versions and selected managed clusters. Discovery determines

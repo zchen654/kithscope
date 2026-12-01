@@ -1375,6 +1375,8 @@ export interface WorkspaceIconProps extends ComponentHostProps {
   name: string;
   /** Draw in the primary role's foreground, for a glyph on a primary fill. */
   inverse?: boolean | null;
+  /** Draw in the sidebar accent role for a glyph on a pale accent fill. */
+  accent?: boolean | null;
 }
 
 /** A native glyph using shared semantic ink. */

@@ -27,6 +27,10 @@ Choose a package from [GitHub Releases](https://github.com/zchen654/kithscope/re
 | Windows x64 · experimental | Extract the ZIP, then open `Kithscope.exe`. The executable is unsigned. |
 | Ubuntu 24.04 amd64 · experimental | Install the downloaded package with `sudo apt install ./Kithscope-*-ubuntu24.04-amd64.deb`, then launch Kithscope from the applications menu. |
 
+The first updater-capable macOS release requires a DMG installation. From that
+release, a button beside Settings offers signed updates. Download the update and
+choose Restart to update when ready. The DMG is also available for manual recovery.
+
 ### Build from source
 
 Linux and Windows have [experimental source builds](native/README.md#experimental-desktop-source-builds).

@@ -138,6 +138,7 @@ pub fn status_text(label: impl Into<SharedString>, tone: AdaptiveColor) -> impl 
 pub fn icon(name: &'static str) -> nsh_core::element::Svg {
     let source = match name {
         "download" => include_str!("../assets/icons/download.svg"),
+        "rotate-ccw" => include_str!("../assets/icons/rotate-ccw.svg"),
         "pause" => include_str!("../assets/icons/pause.svg"),
         "play" => include_str!("../assets/icons/play.svg"),
         "square" => include_str!("../assets/icons/square.svg"),

@@ -6,7 +6,7 @@ prepared production tree is `.tools/nsh-0.7/nsh/`. [ADR 0013](../../../docs/deci
 
 ## The compatibility patch
 
-`nsh-compat.patch` changes twenty-one files. Each prepared copy starts with the
+`nsh-compat.patch` changes twenty-two files. Each prepared copy starts with the
 modification notice recorded in `manifest.json`.
 
 - **Tables and fields** (`data_table/view.rs`, `resizable/resize_handle.rs`,
@@ -50,6 +50,9 @@ modification notice recorded in `manifest.json`.
   `platform-macos/text_input.rs`): an opt-in `rawKeyRepeat` on native inputs.
   Only native repeat events with no Command, Control or Option modifier and no
   marked text use it; first presses and composition stay with AppKit.
+- **Whole-app updates** (`runtime/updater.rs`): macOS rejects an update offer
+  without a signed archive size and SHA-256. Transfer progress retains only the
+  latest sample while the native engine is busy.
 - **Regression test** (`core/tests.rs`): a paced view whose parent was released,
   or that was detached itself, is dropped rather than looked up. Upstream fixed
   the engine in 0.6; the test stays to hold it.
@@ -57,7 +60,7 @@ modification notice recorded in `manifest.json`.
 ## Preparing and upgrading
 
 `manifest.json` and `base-inventory.json` bind all 3,427 upstream files,
-modes and bytes, the twenty-one patched files and the prepared tree. The
+modes and bytes, the twenty-two patched files and the prepared tree. The
 preparer never downloads, repairs or overwrites a changed destination, and
 every NSH package resolves from this one prepared workspace. Git archive entry
 modes are checked on every host. On POSIX the verifier also checks the installed
