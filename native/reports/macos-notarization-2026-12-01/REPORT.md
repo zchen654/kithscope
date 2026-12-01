@@ -1,7 +1,8 @@
 # macOS release notarization · 2026-12-01
 
-The tag workflow imports the release team's Developer ID identity and App Store
-Connect Team API key into a temporary keychain. The app is signed with Hardened
+The tag workflow imports the release team's Developer ID identity into a
+temporary signing keychain. It passes the App Store Connect Team API key to
+`notarytool` from a private temporary file. The app is signed with Hardened
 Runtime and a secure timestamp. The workflow signs and submits the DMG once.
 Apple issues tickets for the DMG and its enclosed app. The workflow staples the
 DMG and the identical app used for the whole-app update. The release audit
@@ -25,6 +26,8 @@ updater archive.
   smoke check. The final audit verified both staples, on the DMG and on the
   app extracted from the NSH-signed updater archive. The candidate used a
   disposable updater key.
-- Installed Gatekeeper checks, an in-place update and the updated GitHub
-  Actions release workflow remain unverified. The remote `v0.1.2` tag still
-  points to `765dcd0` and the release stays paused.
+- Two hosted macOS 15 runs at `e4b5752` failed with exit 133 from
+  `notarytool store-credentials`. The direct API key removes that step.
+  Simulated responses verified both auth paths, one submission, both staples
+  and rejection handling. Production packages and an in-place update remain
+  unverified.

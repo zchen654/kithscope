@@ -70,6 +70,13 @@ def notarize_dmg(dmg, app, credentials):
     team, _, keychain = credentials
     notary = ['/usr/bin/xcrun', 'notarytool']
     auth = ['--keychain', keychain, '--keychain-profile', NOTARY_PROFILE]
+    key_path = os.environ.get('APPLE_NOTARY_KEY_PATH')
+    if key_path is not None:
+        key_id = os.environ.get('APPLE_NOTARY_KEY_ID')
+        issuer = os.environ.get('APPLE_NOTARY_ISSUER_ID')
+        if not Path(key_path).is_file() or not key_id or not issuer:
+            raise ValueError('Set APPLE_NOTARY_KEY_PATH, APPLE_NOTARY_KEY_ID and APPLE_NOTARY_ISSUER_ID.')
+        auth = ['--key', key_path, '--key-id', key_id, '--issuer', issuer]
     result = subprocess.run([*notary, 'submit', dmg, *auth, '--wait', '--output-format', 'json'],
                             stdout=subprocess.PIPE, text=True)
     response = json.loads(result.stdout) if result.stdout.strip() else {}

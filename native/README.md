@@ -172,9 +172,10 @@ key for local verification.
 
 The macOS tag workflow uses the version in `native/Cargo.toml`. It signs the app
 with Hardened Runtime and a secure timestamp, signs the DMG that contains it,
-and submits the DMG once. Apple issues a ticket for both the image and the
-enclosed app. The workflow staples the image and the identical app used for the
-updater archive. It smoke-tests the mounted DMG and uses `audit-package --dmg
+and submits the DMG once. The runner passes the API key to `notarytool`
+from a private temporary file that it deletes after packaging. Apple issues a
+ticket for both the image and the enclosed app. The workflow staples the image
+and the identical app used for the updater archive. It smoke-tests the mounted DMG and uses `audit-package --dmg
 PATH --update-dist PATH` to verify the staples on the final image and the app
 extracted from the updater archive. The draft contains both packages, the
 signed manifest and checksums. Review the complete draft before publishing
