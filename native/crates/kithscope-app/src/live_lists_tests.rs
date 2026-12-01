@@ -86,12 +86,14 @@ fn both_sidebar_counts_are_live_without_visiting_deployments() {
 }
 
 #[test]
-fn a_namespace_change_starts_both_lists_for_the_new_scope() {
+fn a_namespace_change_starts_both_lists_and_carries_across_resource_kinds() {
     let fixture = legacy_lists();
     let mut app = crate::tsx::tests::start();
     connect(&mut app, &fixture);
     app.press("label:Pods").unwrap();
     app.wait_state("text:live-pod").unwrap();
+    app.press("label:Deployments").unwrap();
+    app.wait_state("text:owned-legacy-resource").unwrap();
     app.clear("label:Namespaces").unwrap();
     app.type_text("label:Namespaces", "other").unwrap();
     app.press_key("enter").unwrap();
@@ -103,15 +105,76 @@ fn a_namespace_change_starts_both_lists_for_the_new_scope() {
         |_| lists(&fixture, pods) == 1 && lists(&fixture, deployments) == 1,
     )
     .unwrap();
+    let scope = |app: &nsh_testing::Headless, label| {
+        app.screen()
+            .accessibility(Some(label))
+            .unwrap()
+            .and_then(|node| node.value)
+    };
     fixture.control("list-delay.json", &json!(3));
-    app.press("label:Deployments").unwrap();
-    shown_at_once(&mut app, "text:owned-legacy-resource");
-    assert_eq!(lists(&fixture, deployments), 1);
+    app.press("label:Pods").unwrap();
+    app.wait_state("label:Namespace scope").unwrap();
     assert_eq!(
-        lists(&fixture, DEPLOYMENTS),
+        scope(&app, "label:Namespace scope").as_deref(),
+        Some("other")
+    );
+    app.wait_state("text:No pods").unwrap();
+    assert_eq!(lists(&fixture, pods), 1);
+    assert_eq!(
+        lists(&fixture, PODS),
         1,
         "the old scope is not listed again"
     );
+    fixture.control("list-delay.json", &json!(0));
+
+    app.press("label:Custom resources").unwrap();
+    app.wait_state("label:Widgets").unwrap();
+    app.press("label:Widgets").unwrap();
+    app.wait_state("label:Resource namespaces").unwrap();
+    assert_eq!(
+        scope(&app, "label:Resource namespace scope").as_deref(),
+        Some("other"),
+    );
+    app.type_text("label:Resource namespaces", "test").unwrap();
+    app.press_key("enter").unwrap();
+    app.wait_state("text:one").unwrap();
+    app.type_text("label:Resource namespaces", "empty").unwrap();
+    app.press("label:Toggle empty").unwrap();
+    app.wait_until(
+        "the custom resource uses both namespaces",
+        Duration::from_secs(10),
+        |screen| {
+            screen
+                .accessibility(Some("label:Resource namespace scope"))
+                .unwrap()
+                .and_then(|node| node.value)
+                .as_deref()
+                == Some("test +1")
+                && lists(&fixture, "/apis/sample.io/v1/namespaces/empty/widgets") > 0
+        },
+    )
+    .unwrap();
+
+    app.press("label:Cluster").unwrap();
+    app.wait_until("Nodes enabled", Duration::from_secs(10), |screen| {
+        screen.enabled("label:Nodes").unwrap_or(false)
+    })
+    .unwrap();
+    app.press("label:Nodes").unwrap();
+    app.wait_state("text:owned-node").unwrap();
+    assert!(
+        !app.screen()
+            .matches("label:Resource namespace scope")
+            .unwrap()
+    );
+
+    app.press("label:Deployments").unwrap();
+    app.wait_state("text:owned-legacy-resource").unwrap();
+    assert_eq!(
+        scope(&app, "label:Namespace scope").as_deref(),
+        Some("test +1")
+    );
+    assert!(lists(&fixture, "/apis/apps/v1/namespaces/empty/deployments") > 0);
 }
 
 #[test]
@@ -164,12 +227,13 @@ fn sidebar_counts_fill_in_after_connecting_without_visiting_each_kind() {
             .filter(|r| {
                 r["path"].as_str().is_some_and(|p| {
                     let (route, query) = p.split_once('?').unwrap_or((p, ""));
-                    route == "/api/v1/secrets" && query.split('&').any(|part| part == limit)
+                    route == "/api/v1/namespaces/test/secrets"
+                        && query.split('&').any(|part| part == limit)
                 })
             })
             .count()
     };
-    // The same scope a visited generic list uses (here all namespaces).
+    // Sidebar counts follow the connection's selected namespace.
     assert_eq!(secrets("limit=1"), 1, "{:?}", fixture.requests());
     assert_eq!(secrets("limit=250"), 0, "no live Secrets list");
     assert!(!app.screen().matches("label:Search secrets").unwrap());

@@ -51,16 +51,28 @@ struct Choice {
     manual: bool,
 }
 
-#[cfg(test)]
-fn choices(query: &str) -> Vec<Choice> {
-    choices_from(query, None)
-}
-
 #[derive(Clone, Copy)]
 pub struct Catalog(pub Signal<Vec<String>>);
 
-fn choices_from(query: &str, catalog: Option<Vec<String>>) -> Vec<Choice> {
+fn choices_from(query: &str, mut names: Vec<String>) -> Vec<Choice> {
     let query = query.trim();
+    let filter = query.to_ascii_lowercase();
+    names.retain(|name| name.contains(&filter));
+    // Reserve room for the exact query whether it's known or entered by name,
+    // so a checkbox edit keeps the row visible even in a shortened list.
+    let exact = valid_namespace(query).then(|| {
+        let known = names.iter().position(|name| name == query);
+        if let Some(index) = known {
+            names.swap_remove(index);
+        }
+        Choice {
+            value: query.into(),
+            title: query.into(),
+            manual: known.is_none(),
+        }
+    });
+    names.sort_unstable();
+
     let mut options = Vec::new();
     if query.is_empty() {
         options.push(Choice {
@@ -69,37 +81,19 @@ fn choices_from(query: &str, catalog: Option<Vec<String>>) -> Vec<Choice> {
             manual: false,
         });
     }
-    let names = if let Some(names) = catalog {
-        let q = query.to_ascii_lowercase();
-        let mut names = names
-            .into_iter()
-            .filter(|n| n.contains(&q))
-            .collect::<Vec<_>>();
-        names.sort_unstable();
-        names
-    } else {
-        ranked(query)
-    };
-    let exact = names.iter().any(|name| name == query);
     options.extend(
         names
             .into_iter()
-            .take(MAX_SUGGESTIONS - options.len())
+            .take(MAX_SUGGESTIONS - options.len() - usize::from(exact.is_some()))
             .map(|name| Choice {
                 title: name.clone(),
                 value: name,
                 manual: false,
             }),
     );
-    if valid_namespace(query) && !exact {
-        // Prefix matches remain the default Enter target. An explicit manual
-        // row is still available even when enumeration is only a fixture set.
-        options.truncate(MAX_SUGGESTIONS - 1);
-        options.push(Choice {
-            value: query.into(),
-            title: query.into(),
-            manual: true,
-        });
+    if let Some(exact) = exact {
+        let index = options.partition_point(|choice| choice.value < exact.value);
+        options.insert(index, exact);
     }
     options
 }
@@ -185,7 +179,7 @@ pub(crate) fn namespace_picker_named(
                 names.push(name.to_string());
             }
         }
-        choices_from(&query.get(), Some(names))
+        choices_from(&query.get(), names)
     });
     let commit = move || {
         if !is_active() || (!all.get() && draft.with(Vec::is_empty)) {
@@ -505,7 +499,11 @@ pub(crate) fn namespace_picker_named(
                     }
                     focused.set(true);
                     query.set(value.to_owned());
-                    highlighted.set(0);
+                    // Keep the first suggestion as the default keyboard
+                    // target when a manually entered name sorts ahead of it.
+                    highlighted.set(options.with(|items| {
+                        items.iter().position(|option| !option.manual).unwrap_or(0)
+                    }));
                     open.set(true);
                     list.scroll_to(Point::new(px(0.), px(0.)), false);
                 })
@@ -1013,6 +1011,33 @@ mod tests {
     }
 
     #[test]
+    fn checking_an_unlisted_namespace_keeps_the_filtered_order() {
+        let mut app = start();
+        app.type_text("label:Namespaces", "team-1999").unwrap();
+        app.press_key("enter").unwrap();
+        app.wait_state("text:Scope: team-1999").unwrap();
+
+        app.type_text("label:Namespaces", "team-199").unwrap();
+        app.wait_state("text:Enter by name").unwrap();
+        let assert_order = |app: &Headless| {
+            let texts = app.screen().texts();
+            let position = |name| texts.iter().position(|text| *text == name).unwrap();
+            assert!(position("team-199") < position("team-1999"), "{texts:?}");
+        };
+        assert_order(&app);
+        app.press("label:Toggle team-199").unwrap();
+        app.wait_state("text:Scope: team-1999 +1").unwrap();
+        assert_order(&app);
+        app.press("label:Toggle team-199").unwrap();
+        app.wait_for_gone(
+            "text:Scope: team-1999 +1",
+            std::time::Duration::from_secs(2),
+        )
+        .unwrap();
+        assert_order(&app);
+    }
+
+    #[test]
     fn keyboard_toggle_stays_open_then_enter_commits_one_scope() {
         let mut app = start();
         app.type_text("label:Namespaces", "pay").unwrap();
@@ -1347,10 +1372,14 @@ mod tests {
         );
     }
     #[test]
-    fn query_ranks_prefixes_and_can_find_the_last_namespace() {
-        assert_eq!(ranked("team-1999"), vec!["team-1999"]);
-        assert_eq!(ranked("pay")[0], "payments");
-        assert_eq!(choices("pay")[0].value, "payments");
+    fn query_sorts_matches_and_searches_the_full_catalog() {
+        let choices = |query| choices_from(query, ranked(""));
+        let payments = choices("pay");
+        assert_eq!(payments[0].value, "pay");
+        assert_eq!(payments[1].value, "payments");
+        let last = choices("team-1999");
+        assert_eq!(last[0].value, "team-1999");
+        assert!(!last[0].manual);
         assert!(
             choices("not-a-known-namespace")
                 .iter()
@@ -1358,6 +1387,24 @@ mod tests {
         );
         assert!(!choices("all").iter().any(|option| option.value.is_empty()));
         assert!(choices("").len() <= MAX_SUGGESTIONS);
+    }
+
+    #[test]
+    fn a_shortened_list_keeps_the_exact_name_with_or_without_a_catalog_match() {
+        let mut names = (0..MAX_SUGGESTIONS)
+            .map(|index| format!("a{index:02}-c2"))
+            .collect::<Vec<_>>();
+        names.push("c2-dev".into());
+        let before = choices_from("c2", names.clone());
+        names.push("c2".into());
+        let after = choices_from("c2", names);
+        assert_eq!(before.len(), MAX_SUGGESTIONS);
+        assert_eq!(before.last().unwrap().value, "c2");
+        assert!(before.last().unwrap().manual);
+        assert_eq!(after.len(), MAX_SUGGESTIONS);
+        assert_eq!(after.last().unwrap().value, "c2");
+        assert!(!after.last().unwrap().manual);
+        assert!(before[..MAX_SUGGESTIONS - 1] == after[..MAX_SUGGESTIONS - 1]);
     }
     #[test]
     fn manual_names_are_dns_labels_not_arbitrary_input() {

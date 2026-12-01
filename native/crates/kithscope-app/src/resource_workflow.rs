@@ -1256,6 +1256,7 @@ struct State {
     catalogue_offset: usize,
     catalogue_search: String,
     selected_type: Option<u32>,
+    /// The browsing connection's namespace selection.
     namespaces: Vec<String>,
     query: api::ResourceQuery,
     generation: u64,
@@ -1382,9 +1383,16 @@ impl State {
         self.generation_counter = self.generation_counter.max(self.generation) + 1;
         self.generation_counter
     }
+    fn list_namespaces(&self, namespaced: bool) -> &[String] {
+        if namespaced { &self.namespaces } else { &[] }
+    }
     /// A list's cache key: its type, scope and query.
     fn list_key(&self, resource: &api::ResourceType) -> String {
-        row_cache_key(resource, &self.namespaces, &self.query)
+        row_cache_key(
+            resource,
+            self.list_namespaces(resource.namespaced),
+            &self.query,
+        )
     }
     /// Printer columns belong to one discovery of one type.
     fn printer_key(&self, resource: &api::ResourceType) -> String {
@@ -2771,6 +2779,10 @@ impl Controller {
                     .flatten()
             });
             let edit = s.edit.as_ref();
+            let selected_type = s
+                .catalogue
+                .iter()
+                .find(|(id, _)| Some(*id) == s.selected_type);
             ResourceWorkflowView {
                 connection: s
                     .connection
@@ -2856,25 +2868,23 @@ impl Controller {
                 catalogue_generation: s.discovery_generation,
                 canonical_event_type: canonical_event_type(&s.catalogue),
                 selected_type: s.selected_type,
-                selected_resource: s
-                    .catalogue
-                    .iter()
-                    .find(|(id, _)| Some(*id) == s.selected_type)
-                    .map(|(id, r)| ResourceTypeView {
-                        id: *id,
-                        group: r.group.clone(),
-                        version: r.version.clone(),
-                        plural: r.plural.clone(),
-                        kind: r.kind.clone(),
-                        namespaced: r.namespaced,
-                        creatable: r.supports("create"),
-                        preferred: s
-                            .discovery
-                            .as_ref()
-                            .and_then(|d| d.preferred_versions.get(&r.group))
-                            == Some(&r.version),
-                    }),
-                namespaces: s.namespaces.clone(),
+                selected_resource: selected_type.map(|(id, r)| ResourceTypeView {
+                    id: *id,
+                    group: r.group.clone(),
+                    version: r.version.clone(),
+                    plural: r.plural.clone(),
+                    kind: r.kind.clone(),
+                    namespaced: r.namespaced,
+                    creatable: r.supports("create"),
+                    preferred: s
+                        .discovery
+                        .as_ref()
+                        .and_then(|d| d.preferred_versions.get(&r.group))
+                        == Some(&r.version),
+                }),
+                namespaces: s
+                    .list_namespaces(selected_type.is_some_and(|(_, resource)| resource.namespaced))
+                    .to_vec(),
                 search: s.query.search.clone(),
                 sort: s.query.sort.clone(),
                 descending: s.query.descending,
@@ -3138,7 +3148,6 @@ impl Controller {
             command.action,
             ShowCatalogue
                 | SelectType
-                | SetNamespaces
                 | SelectRow
                 | ShowList
                 | CloseInspector
@@ -3230,9 +3239,12 @@ impl Controller {
                     {
                         query.sort = sort.into();
                     }
-                    s.namespaces = if r.namespaced { ns } else { vec![] };
                     s.query = query;
-                    s.row_offset = offset;
+                    s.row_offset = if !r.namespaced || ns == s.namespaces {
+                        offset
+                    } else {
+                        0
+                    };
                     s.active_page = None;
                     true
                 });
@@ -3240,14 +3252,7 @@ impl Controller {
                     self.subscribe();
                 }
             }
-            SetNamespaces => {
-                self.data.with(|s| {
-                    s.namespaces = command.namespaces.unwrap_or_default();
-                    s.row_offset = 0;
-                });
-                self.subscribe();
-                self.prefetch_counts();
-            }
+            SetNamespaces => self.set_namespaces(command.namespaces.unwrap_or_default()),
             SetSearch => {
                 self.data.with(|s| {
                     s.query.search = command.text.or(command.value).unwrap_or_default();
@@ -3470,6 +3475,29 @@ impl Controller {
                 }
             }),
         }
+        self.changed();
+    }
+    /// Applies the shared browsing scope to the generic list and its counts.
+    pub(crate) fn set_namespaces(self, namespaces: Vec<String>) {
+        let resubscribe = self.data.with(|s| {
+            if s.namespaces == namespaces {
+                return None;
+            }
+            s.namespaces = namespaces;
+            let namespaced = s.selected_resource().is_some_and(|r| r.namespaced);
+            if namespaced {
+                s.row_offset = 0;
+            }
+            Some(namespaced)
+        });
+        let Some(resubscribe) = resubscribe else {
+            return;
+        };
+        if resubscribe {
+            self.mask_values();
+            self.subscribe();
+        }
+        self.prefetch_counts();
         self.changed();
     }
     fn discover(self) {
@@ -3736,10 +3764,11 @@ impl Controller {
             s.state = "Loading".into();
             s.message.clear();
             let printer_known = s.printer(&resource).is_some();
+            let namespaces = s.list_namespaces(resource.namespaced).to_vec();
             Some((
                 engine,
                 resource,
-                s.namespaces.clone(),
+                namespaces,
                 s.query.clone(),
                 s.generation,
                 printer_known,

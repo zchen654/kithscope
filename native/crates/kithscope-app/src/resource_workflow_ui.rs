@@ -81,7 +81,13 @@ pub fn ResourceWorkflowHost(
         } else {
             None
         };
-        controller.accept_connection(connection);
+        let namespaces = c
+            .spaces
+            .with(|spaces| spaces.iter().map(ToString::to_string).collect());
+        untracked(|| {
+            controller.accept_connection(connection);
+            controller.set_namespaces(namespaces);
+        });
     });
     effect(move || {
         let active = props.active.get() && !c.settings_open.get() && !c.connections_open.get();
@@ -1448,35 +1454,15 @@ pub fn ResourceWorkflowTable() -> impl IntoElement {
         )
 }
 
-/// The generic list's namespace scope, drawn like the Pods namespace picker
-/// inside the joined TSX `ScopeBar`: a field (any permitted namespace, or up to
-/// 32 comma-separated names), an Apply check while the typed scope differs, and
-/// a suggestions chevron. Typing never commits scope; Enter or Apply does.
+/// The shared namespace picker in the generic list's joined scope bar.
 #[component]
 pub fn ResourceWorkflowScope() -> impl IntoElement {
     let c = use_context::<workflow::Controller>().expect("workflow host");
     let widgets = use_context::<Widgets>().expect("workflow widgets");
-    let spaces = signal(Vec::<SharedString>::new());
-    effect(move || {
-        let scope = c
-            .view()
-            .namespaces
-            .into_iter()
-            .map(SharedString::from)
-            .collect::<Vec<_>>();
-        if spaces.get_untracked() != scope {
-            spaces.set(scope);
-        }
-    });
+    let workspace = use_context::<workspace::State>().expect("workspace scope");
     crate::namespace::namespace_picker_named(
-        spaces,
-        move || {
-            c.native_command(workflow::ResourceWorkflowCommand {
-                action: workflow::ResourceWorkflowAction::SetNamespaces,
-                namespaces: Some(spaces.get().iter().map(ToString::to_string).collect()),
-                ..Default::default()
-            })
-        },
+        workspace.spaces,
+        move || workspace.query(),
         || {},
         move || {
             let v = c.view();
