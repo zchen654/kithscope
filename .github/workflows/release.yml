@@ -67,6 +67,17 @@ jobs:
           security import "$work/signing.p12" -f pkcs12 -k "$keychain" \
             -P "$APPLE_DEVELOPER_ID_P12_PASSWORD" -T /usr/bin/codesign
           security set-key-partition-list -S apple-tool:,apple: -s -k "$password" "$keychain" >/dev/null
+          # codesign needs the temporary keychain in the user search list,
+          # even with an explicit --keychain. Cleanup deletes this entry.
+          python3 - "$keychain" <<'PY'
+          import shlex
+          import subprocess
+          import sys
+
+          command = ['security', 'list-keychains', '-d', 'user']
+          current = shlex.split(subprocess.check_output(command, text=True))
+          subprocess.run([*command, '-s', sys.argv[1], *current], check=True)
+          PY
           identity=$(security find-identity -v -p codesigning "$keychain" |
             awk -v suffix="($APPLE_TEAM_ID)\"" '/"Developer ID Application: / && $NF == suffix {print $2}')
           if [[ ! "$identity" =~ ^[A-Fa-f0-9]{40}$ ]]; then
