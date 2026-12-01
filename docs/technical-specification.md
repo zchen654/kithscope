@@ -587,8 +587,9 @@ Namespace selection supports typing, filtered suggestions and multiple selection
 - Empty selection means all namespaces. The field shows the first name and +N.
 - A Namespace column appears whenever scope is not exactly one namespace.
 - Long suggestion lists stay bounded and virtualized.
-- Selection is remembered per context. Unknown namespace-list access is not proof
-  that a selected namespace is absent.
+- Namespaced lists follow the current connection's selection across kind and tab
+  switches. Selection is remembered per context. Unknown namespace-list access
+  is not proof that a selected namespace is absent.
 
 Keyboard behaviour:
 

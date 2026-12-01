@@ -1287,7 +1287,7 @@ export declare const ResourceWorkflowInspector: ((props: ResourceWorkflowInspect
 export interface ResourceWorkflowScopeProps extends ComponentHostProps {
 }
 
-/** The generic list's namespace scope, drawn like the Pods namespace picker inside the joined TSX `ScopeBar`: a field (any permitted namespace, or up to 32 comma-separated names), an Apply check while the typed scope differs, and a suggestions chevron. Typing never commits scope; Enter or Apply does. */
+/** The shared namespace picker in the generic list's joined scope bar. */
 export declare const ResourceWorkflowScope: ((props: ResourceWorkflowScopeProps) => JSX.Element);
 
 export interface ResourceWorkflowSearchProps extends ComponentHostProps {

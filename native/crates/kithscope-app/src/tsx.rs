@@ -281,8 +281,8 @@ struct ListState {
     first: u32,
     inspector: bool,
 }
-/// Switches the Pods/Deployments browser to `kind`, keeping each list's own
-/// scope, search, sort and position.
+/// Switches the Pods/Deployments browser to `kind` within the current namespace
+/// scope, retaining search, sort and position for the kind.
 fn switch_list_kind(
     c: crate::workspace::State,
     lists: Stored<[Option<ListState>; 2]>,
@@ -305,32 +305,22 @@ fn switch_list_kind(
     lists.with(|lists| lists[list_index(c.resource_kind.get_untracked())] = Some(previous));
     let mut saved = lists
         .with(|lists| lists[list_index(kind)].clone())
-        .unwrap_or_else(|| {
-            let mut state = ListState::default();
-            state.worker.query.namespaces = c
-                .spaces
-                .get_untracked()
-                .iter()
-                .map(ToString::to_string)
-                .collect();
-            state
-        });
+        .unwrap_or_default();
+    let namespaces = c
+        .spaces
+        .with_untracked(|spaces| spaces.iter().map(ToString::to_string).collect::<Vec<_>>());
+    if saved.worker.query.namespaces != namespaces {
+        saved.worker.query.namespaces = namespaces;
+        saved.worker.selected = None;
+        saved.first = 0;
+        saved.inspector = false;
+    }
     if attention_only {
         saved.worker.query.attention_only = true;
     }
     c.resource_kind.set(kind);
     c.query_text.set(saved.worker.query.text.clone());
     c.status_filter.set(saved.worker.query.status.clone());
-    c.spaces.set(
-        saved
-            .worker
-            .query
-            .namespaces
-            .iter()
-            .cloned()
-            .map(SharedString::from)
-            .collect(),
-    );
     c.attention.set(saved.worker.query.attention_only);
     c.sort.set(saved.sort.clone());
     c.query();

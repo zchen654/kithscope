@@ -94,8 +94,8 @@ function App() {
   const workflowCommand = signal<ResourceWorkflowCommand>({sequence:0,action:"refreshCatalogue"});
   const generic = signal(false);
   // Generic list tabs, one per kind (`id` null: Resource types), each a work tab
-  // like Pods and Deployments. Switching between them restores each kind's
-  // scope, query and offset (the workflow keeps them).
+  // like Pods and Deployments. Each kind keeps its query and scroll position
+  // within the connection's current namespace scope.
   const listTabs = signal<{id:number|null;title:string}[]>([]);
   // Help › Kithscope Help (⌘/) opens Settings at Help: task guides and shortcuts.
   const helpRequest = signal(0);

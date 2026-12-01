@@ -181,8 +181,9 @@ the content panel.
   tab ends its session only.
 - Every list kind has a tab of its own (Pods, Deployments and each generic
   kind; Resource types is one more). Opening a kind that has a tab selects it;
-  returning restores the kind's namespace scope, query and position. A new
-  connection closes the generic kinds' tabs, whose kinds belong to the old one.
+  returning keeps its query and its position in the current namespace scope.
+  A scope change resets the list position. A new connection closes the generic
+  kinds' tabs, whose kinds belong to the old one.
 - Tabs stay in the order they opened; a new one joins at the end. Closing the
   selected tab selects its right-hand neighbour, or the left one when it was
   last: the neighbour shows first, then the tab closes.
@@ -502,14 +503,17 @@ rules below unless stated.
 - Healthy progress has no list footer. Connection state is in the sidebar's connection card,
   loading in the header, errors and stale-data notices above the list.
 
-**Namespace picker.** All namespaced lists share one bounded, searchable,
-multi-selection picker. Cluster-scoped lists show a static scope.
+**Namespace picker.** All namespaced lists follow the same selection for the
+connection, using one bounded, searchable multi-selection picker. Cluster-scoped
+lists show a static scope. The latest selection is remembered per context.
 - A click, the chevron, typing or ↓ opens it; focus alone (Tab, ⌘K, a restored
   focus) never does. Typing filters. Enter commits one, Space toggles, Escape
   dismisses.
 - Checkbox edits apply after a 150ms quiet period, coalescing quick changes.
   Checkmarks respond at once; choosing a name selects only it at once. There is no
   Apply or Cancel.
+- Namespace names stay in alphabetical order, including an exact name entered
+  manually. Checking or unchecking a name keeps its row in place.
 - Dismissal flushes the latest choice and releases focus without clearing the
   resource search.
 - All checks every namespace. Explicit selections are bounded to 32.
