@@ -17,6 +17,14 @@ updater archive.
   smoke check and unmounted. The preceding development build verified the
   temporary keychain and reached the first snapshot under Hardened Runtime
   with the sole QuickJS JIT entitlement.
-- Real Developer ID signing, Apple notarization, installed Gatekeeper checks and
-  a Developer ID-signed update remain unverified. The remote `v0.1.2` tag still
+- The first live build exposed a signing-keychain lookup failure. Registering
+  the temporary keychain in the user search list let the signing probe pass.
+  The workflow now registers it and removes it during cleanup.
+- Apple accepted one DMG submission from the local `2798fea` build signed by
+  Neutron's Developer ID Application identity. The mounted app passed its
+  smoke check. The final audit verified both staples, on the DMG and on the
+  app extracted from the NSH-signed updater archive. The candidate used a
+  disposable updater key.
+- Installed Gatekeeper checks, an in-place update and the updated GitHub
+  Actions release workflow remain unverified. The remote `v0.1.2` tag still
   points to `765dcd0` and the release stays paused.
