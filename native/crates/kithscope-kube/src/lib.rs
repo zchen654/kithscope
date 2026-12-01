@@ -243,8 +243,8 @@ pub enum Kind {
 }
 #[derive(Clone, Debug)]
 pub enum Object {
-    Pod(Box<Pod>),
-    Deployment(Box<Deployment>),
+    Pod(Arc<Pod>),
+    Deployment(Arc<Deployment>),
 }
 impl Object {
     pub fn metadata(&self) -> &ObjectMeta {
@@ -902,6 +902,16 @@ impl Connection {
         }
     }
     pub fn subscribe(&self, kind: Kind, namespaces: Vec<String>, generation: u64) -> Subscription {
+        self.subscribe_projected(kind, namespaces, generation)
+    }
+    /// Retain only the representation the subscriber needs, from the first page
+    /// through subsequent watch events. The wire-object budget applies before projection.
+    pub fn subscribe_projected<T: ListProjection>(
+        &self,
+        kind: Kind,
+        namespaces: Vec<String>,
+        generation: u64,
+    ) -> Subscription<T> {
         let stamp = self.stamp(generation);
         let initial = Snapshot {
             stamp: stamp.clone(),
@@ -930,8 +940,10 @@ impl Connection {
                 return;
             };
             match kind {
-                Kind::Pods => run::<Pod>(conn, namespaces, stamp, tx, revision).await,
-                Kind::Deployments => run::<Deployment>(conn, namespaces, stamp, tx, revision).await,
+                Kind::Pods => run::<Pod, T>(conn, namespaces, stamp, tx, revision).await,
+                Kind::Deployments => {
+                    run::<Deployment, T>(conn, namespaces, stamp, tx, revision).await
+                }
             }
         });
         Subscription {
@@ -1056,10 +1068,10 @@ impl Connection {
             )
         };
         let object = match target.kind {
-            Kind::Pods => Object::Pod(Box::new(
+            Kind::Pods => Object::Pod(Arc::new(
                 serde_json::from_value(original.clone()).map_err(|_| decode_error())?,
             )),
-            Kind::Deployments => Object::Deployment(Box::new(
+            Kind::Deployments => Object::Deployment(Arc::new(
                 serde_json::from_value(original.clone()).map_err(|_| decode_error())?,
             )),
         };
@@ -1617,21 +1629,21 @@ pub enum State {
     Capacity(Error),
 }
 #[derive(Clone, Debug)]
-pub struct Snapshot {
+pub struct Snapshot<T = Object> {
     pub stamp: Stamp,
     pub state: State,
-    pub objects: Arc<Vec<Object>>,
+    pub objects: Arc<Vec<T>>,
     pub revision: u64,
 }
-pub struct Subscription {
-    pub receiver: watch::Receiver<Snapshot>,
+pub struct Subscription<T = Object> {
+    pub receiver: watch::Receiver<Snapshot<T>>,
     task: JoinHandle<()>,
     retained: Arc<Retained>,
     /// Freed when the subscription is dropped, not when its task next runs,
     /// so a caller can replace a dropped subscription at once.
     _permit: Option<tokio::sync::OwnedSemaphorePermit>,
 }
-impl Drop for Subscription {
+impl<T> Drop for Subscription<T> {
     fn drop(&mut self) {
         self.task.abort();
         self.retained.release();
@@ -1713,16 +1725,16 @@ trait Listed:
     + Sync
     + 'static
 {
-    fn object(self) -> Object;
+    fn object(self: Arc<Self>) -> Object;
 }
 impl Listed for Pod {
-    fn object(self) -> Object {
-        Object::Pod(Box::new(self))
+    fn object(self: Arc<Self>) -> Object {
+        Object::Pod(self)
     }
 }
 impl Listed for Deployment {
-    fn object(self) -> Object {
-        Object::Deployment(Box::new(self))
+    fn object(self: Arc<Self>) -> Object {
+        Object::Deployment(self)
     }
 }
 fn encoded_size(value: &impl Serialize) -> Result<usize, Error> {
@@ -1733,35 +1745,48 @@ fn encoded_size(value: &impl Serialize) -> Result<usize, Error> {
         )
     })
 }
-struct Cache<K> {
-    objects: BTreeMap<(String, String), K>,
+pub trait ListProjection: Clone + Send + Sync + 'static {
+    fn from_object(object: Object) -> Self;
+}
+impl ListProjection for Object {
+    fn from_object(object: Object) -> Self {
+        object
+    }
+}
+struct CachedObject<T> {
+    uid: String,
+    bytes: usize,
+    value: T,
+}
+struct Cache<T> {
+    objects: BTreeMap<(String, String), CachedObject<T>>,
     bytes: usize,
 }
-impl<K: Listed> Cache<K> {
+impl<T: ListProjection> Cache<T> {
     fn new() -> Self {
         Self {
             objects: BTreeMap::new(),
             bytes: 0,
         }
     }
-    fn upsert(&mut self, mut object: K) -> Result<(), Error> {
+    fn upsert<K: Listed>(&mut self, mut object: K) -> Result<(), Error> {
         let meta = object.meta_mut();
         meta.managed_fields = None;
         meta.annotations = None;
-        if meta.uid.as_deref().is_none_or(str::is_empty) {
-            return Err(err(
-                ErrorKind::Offline,
-                "Server returned a resource without a UID.",
-            ));
-        }
+        let uid = meta
+            .uid
+            .as_ref()
+            .filter(|s| !s.is_empty())
+            .ok_or_else(|| {
+                err(
+                    ErrorKind::Offline,
+                    "Server returned a resource without a UID.",
+                )
+            })?
+            .clone();
         let key = (object.namespace().unwrap_or_default(), object.name_any());
-        let before = self
-            .objects
-            .get(&key)
-            .map(encoded_size)
-            .transpose()?
-            .unwrap_or(0);
         let size = encoded_size(&object)?;
+        let before = self.objects.get(&key).map_or(0, |old| old.bytes);
         let bytes = self.bytes - before + size;
         if bytes > MAX_CACHE_BYTES
             || (!self.objects.contains_key(&key) && self.objects.len() >= MAX_OBJECTS)
@@ -1771,29 +1796,40 @@ impl<K: Listed> Cache<K> {
                 "Resource scope exceeds 10,000 objects or 32 MiB. Choose fewer namespaces; this collection is incomplete.",
             ));
         }
-        self.objects.insert(key, object);
+        self.objects.insert(
+            key,
+            CachedObject {
+                uid,
+                bytes: size,
+                value: T::from_object(Arc::new(object).object()),
+            },
+        );
         self.bytes = bytes;
         Ok(())
     }
-    fn delete(&mut self, object: &K) {
+    fn delete<K: Listed>(&mut self, object: &K) {
         let key = (object.namespace().unwrap_or_default(), object.name_any());
-        if let Some(old) = self.objects.get(&key)
-            && old.uid() == object.uid()
+        if let Some(entry) = self.objects.get(&key)
+            && Some(&entry.uid) == object.meta().uid.as_ref()
         {
-            let size = encoded_size(old).unwrap_or(0);
+            self.bytes -= entry.bytes;
             self.objects.remove(&key);
-            self.bytes = self.bytes.saturating_sub(size);
         }
     }
-    fn snapshot(&self) -> Arc<Vec<Object>> {
-        Arc::new(self.objects.values().cloned().map(Listed::object).collect())
+    fn snapshot(&self) -> Arc<Vec<T>> {
+        Arc::new(
+            self.objects
+                .values()
+                .map(|entry| entry.value.clone())
+                .collect(),
+        )
     }
 }
-fn publish(
-    tx: &watch::Sender<Snapshot>,
+fn publish<T>(
+    tx: &watch::Sender<Snapshot<T>>,
     stamp: &Stamp,
     state: State,
-    cache: &Arc<Vec<Object>>,
+    cache: &Arc<Vec<T>>,
     revision: &mut Revision,
 ) {
     let revision = revision.next(cache.len());
@@ -1804,11 +1840,11 @@ fn publish(
         revision,
     });
 }
-async fn run<K: Listed>(
+async fn run<K: Listed, T: ListProjection>(
     conn: Connection,
     mut namespaces: Vec<String>,
     stamp: Stamp,
-    tx: watch::Sender<Snapshot>,
+    tx: watch::Sender<Snapshot<T>>,
     mut revision: Revision,
 ) {
     namespaces.sort();
@@ -1909,14 +1945,14 @@ async fn run<K: Listed>(
         tokio::select! {_=tx.closed()=>return,_=tokio::time::sleep(delay)=>{}}
     }
 }
-// None identifies one namespace's normal EOF in the merged watch stream.
-type WatchItem<K> = Option<Result<WatchEvent<K>, kube::Error>>;
-async fn cycle<K: Listed>(
+// Each stream has its own opaque resource version, even in a multi-namespace list.
+type WatchItem<K> = (usize, Option<Result<WatchEvent<K>, kube::Error>>);
+async fn cycle<K: Listed, T: ListProjection>(
     conn: &Connection,
     apis: &[Api<K>],
     stamp: &Stamp,
-    tx: &watch::Sender<Snapshot>,
-    last: &mut Arc<Vec<Object>>,
+    tx: &watch::Sender<Snapshot<T>>,
+    last: &mut Arc<Vec<T>>,
     revision: &mut Revision,
     watch_denied: &mut Option<Error>,
 ) -> Result<(), Error> {
@@ -1989,64 +2025,89 @@ async fn cycle<K: Listed>(
         return Err(denied.clone());
     }
     publish(tx, stamp, State::Ready, last, revision);
-    let mut watches: Vec<BoxStream<'static, WatchItem<K>>> = Vec::new();
-    let watch_deadline = tokio::time::Instant::now() + WATCH_TIMEOUT;
-    for (api, version) in apis.iter().zip(versions) {
-        let stream =
-            match tokio::time::timeout_at(watch_deadline, api.watch(&WatchParams::default().timeout(25), &version)).await
-                .map_err(|_| err(ErrorKind::Timeout, "Kubernetes watch setup timed out. Rebuilding the complete list; retained data is stale."))? {
-                Ok(stream) => stream,
-                Err(error) => {
+    loop {
+        let mut watches: Vec<BoxStream<'static, WatchItem<K>>> = Vec::new();
+        let started = tokio::time::Instant::now();
+        let watch_deadline = started + WATCH_TIMEOUT;
+        for (scope, (api, version)) in apis.iter().zip(&versions).enumerate() {
+            let params = WatchParams::default().timeout(25);
+            let stream = tokio::time::timeout_at(watch_deadline, api.watch(&params, version))
+                .await
+                .map_err(|_| err(ErrorKind::Timeout,
+                    "Kubernetes watch setup timed out. Rebuilding the complete list; retained data is stale."))?
+                .map_err(|error| {
                     let error = operation_error(error, "watch", api.resource_url());
                     if error.kind == ErrorKind::Forbidden {
                         *watch_denied = Some(error.clone());
                     }
-                    return Err(error);
-                }
-            };
-        // One ended namespace must refresh the entire set. Preserve normal EOF
-        // as a healthy completion instead of inventing an API error, which would
-        // otherwise make routine watch timeouts accumulate reconnect backoff.
-        watches.push(stream.map(Some).chain(stream::once(async { None })).boxed());
-    }
-    let mut watches = stream::select_all(watches);
-    let mut dirty = false;
-    let mut interval = tokio::time::interval(Duration::from_millis(100));
-    // A server/proxy may ignore timeoutSeconds or trickle an incomplete event.
-    // Bound the whole watch lifetime, independently of socket read activity.
-    let deadline = tokio::time::sleep_until(watch_deadline);
-    tokio::pin!(deadline);
-    let outcome = loop {
-        tokio::select! {
-            _=&mut deadline=>break Err(err(ErrorKind::Timeout, "Kubernetes watch timed out without completing its requested lifetime. Rebuilding the complete list; retained data is stale.")),
-            _=tx.closed()=>break Ok(()),
-            _=interval.tick(),if dirty=>{*last=cache.snapshot();publish(tx,stamp,State::Ready,last,revision);dirty=false;},
-            event=watches.next()=>match event {
-                Some(Some(Ok(WatchEvent::Added(object)|WatchEvent::Modified(object))))=>{
-                    if let Err(error)=cache.upsert(object) {break Err(error);}
-                    dirty=true;
-                },
-                Some(Some(Ok(WatchEvent::Deleted(object))))=>{cache.delete(&object);dirty=true;},
-                Some(Some(Ok(WatchEvent::Bookmark(_))))=>{},
-                Some(Some(Ok(WatchEvent::Error(error))))=>break Err(api_error(kube::Error::Api(error))),
-                Some(Some(Err(error)))=>break Err(api_error(error)),
-                Some(None)|None=>break Ok(()),
-            }
+                    error
+                })?;
+            // Resume each scope at its own cursor when a stream expires normally.
+            watches.push(
+                stream
+                    .map(Some)
+                    .chain(stream::once(async { None }))
+                    .map(move |event| (scope, event))
+                    .boxed(),
+            );
         }
-    };
-    // Every applied watch event is part of the last consistent known set, even
-    // when EOF/error races the coalescing timer. Retain that set for run() to
-    // publish as Loading on normal EOF or Stale/Degraded/Capacity on errors;
-    // do not mark a set awaiting relist Ready.
-    if dirty {
-        *last = cache.snapshot();
+        let mut watches = stream::select_all(watches);
+        let mut dirty = false;
+        let mut interval = tokio::time::interval(Duration::from_millis(100));
+        // A server/proxy may ignore timeoutSeconds or trickle an incomplete event.
+        // Bound the whole watch lifetime, independently of socket read activity.
+        let deadline = tokio::time::sleep_until(watch_deadline);
+        tokio::pin!(deadline);
+        let outcome = loop {
+            tokio::select! {
+                _=&mut deadline=>break Err(err(ErrorKind::Timeout, "Kubernetes watch timed out without completing its requested lifetime. Rebuilding the complete list; retained data is stale.")),
+                _=tx.closed()=>break Ok(()),
+                _=interval.tick(),if dirty=>{*last=cache.snapshot();publish(tx,stamp,State::Ready,last,revision);dirty=false;},
+                event=watches.next()=>match event {
+                    Some((scope, Some(Ok(WatchEvent::Added(object) | WatchEvent::Modified(object))))) => {
+                        versions[scope] = object.resource_version().unwrap_or_default();
+                        if let Err(error) = cache.upsert(object) { break Err(error); }
+                        dirty = true;
+                    }
+                    Some((scope, Some(Ok(WatchEvent::Deleted(object))))) => {
+                        versions[scope] = object.resource_version().unwrap_or_default();
+                        cache.delete(&object);
+                        dirty = true;
+                    }
+                    Some((scope, Some(Ok(WatchEvent::Bookmark(bookmark))))) => {
+                        versions[scope] = bookmark.metadata.resource_version;
+                    }
+                    Some((_, Some(Ok(WatchEvent::Error(error))))) => break Err(api_error(kube::Error::Api(error))),
+                    Some((_, Some(Err(error)))) => break Err(api_error(error)),
+                    Some((_, None)) | None => break Ok(()),
+                }
+            }
+        };
+        // Every applied watch event is part of the last consistent known set, even
+        // when EOF/error races the coalescing timer. Retain that set for run() to
+        // publish as Loading on normal EOF or Stale/Degraded/Capacity on errors;
+        // do not mark a set awaiting relist Ready.
+        if dirty {
+            *last = cache.snapshot();
+        }
+        if let Err(error) = &outcome
+            && error.kind == ErrorKind::Forbidden
+        {
+            *watch_denied = Some(error.clone());
+        }
+        // A finite watch that served its requested lifetime can resume from its
+        // last applied event or bookmark. Early EOF, missing cursors and errors
+        // take the full recovery path, including an expired cursor on reconnect.
+        if outcome.is_ok()
+            && !tx.is_closed()
+            && started.elapsed() >= Duration::from_secs(25)
+            && versions.iter().all(|version| !version.is_empty())
+        {
+            publish(tx, stamp, State::Ready, last, revision);
+            continue;
+        }
+        return outcome;
     }
-    if let Err(error) = &outcome
-        && error.kind == ErrorKind::Forbidden
-    {
-        *watch_denied = Some(error.clone());
-    }
-    outcome
 }
 
 /// Stop a malformed or ever-extending pagination sequence even when pages repeat objects.

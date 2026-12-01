@@ -135,6 +135,8 @@ pub struct State {
     pub clock: crate::clock::Clock,
     /// The Pods or Deployments list is on screen (its tab is the active one).
     pub list_shown: Signal<bool>,
+    /// The standalone live list receives worker publications without the workspace timer.
+    pub list_events: Signal<bool>,
 }
 impl State {
     pub(crate) fn export_logs(self) {

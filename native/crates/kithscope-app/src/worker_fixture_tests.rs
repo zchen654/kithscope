@@ -53,6 +53,32 @@ fn large_table_pages_remain_bounded_and_correct() {
 }
 
 #[test]
+fn filtered_page_reorders_when_new_usage_replaces_rows_in_the_same_scope() {
+    let mut rows = kithscope_core::fixtures(8, 1, worker::now());
+    let worker = worker::Worker::with_rows(rows.clone());
+    worker.change(|r| {
+        r.query.sort = "cpu".into();
+        r.query.descending = true;
+        r.query.text = "checkout".into();
+    });
+    let before = wait(&worker, |s| s.query.sort == "cpu");
+    assert_eq!(before.page[0].uid, rows[6].uid);
+    rows[0].cpu_milli = 500;
+    let first = rows[0].uid.clone();
+    worker.replace_rows(
+        before.source_epoch,
+        std::sync::Arc::new(rows),
+        worker::RowFacts::default(),
+    );
+    let after = wait(&worker, |s| s.source_revision != before.source_revision);
+    assert_eq!(after.page[0].uid, first);
+    assert_eq!((after.scope_total, after.count), (8, 4));
+    worker.change(|r| r.query.descending = false);
+    let ascending = wait(&worker, |s| !s.query.descending);
+    assert_eq!(ascending.page.last().unwrap().uid, first);
+}
+
+#[test]
 fn empty_live_fixture_and_worker_shutdown_do_not_panic_or_wait_for_idle_timeout() {
     let worker = worker::Worker::new(0);
     worker.change(|r| {

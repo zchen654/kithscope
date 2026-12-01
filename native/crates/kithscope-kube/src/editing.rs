@@ -368,8 +368,8 @@ impl Connection {
             ));
         }
         let object = match preview.locked_target.kind {
-            Kind::Pods => Object::Pod(Box::new(serde_json::from_value(result.clone()).map_err(|_| validation("The update succeeded but its response could not be decoded. Refresh before any retry."))?)),
-            Kind::Deployments => Object::Deployment(Box::new(serde_json::from_value(result.clone()).map_err(|_| validation("The update succeeded but its response could not be decoded. Refresh before any retry."))?)),
+            Kind::Pods => Object::Pod(Arc::new(serde_json::from_value(result.clone()).map_err(|_| validation("The update succeeded but its response could not be decoded. Refresh before any retry."))?)),
+            Kind::Deployments => Object::Deployment(Arc::new(serde_json::from_value(result.clone()).map_err(|_| validation("The update succeeded but its response could not be decoded. Refresh before any retry."))?)),
         };
         Ok(Detail {
             stamp: preview.locked_target.stamp.clone(),

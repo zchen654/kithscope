@@ -104,22 +104,18 @@ fn usage(value: &Value) -> Usage {
         memory_bytes: value["memory"].as_str().and_then(quantity),
     }
 }
-fn sum(values: impl Iterator<Item = Option<f64>>) -> Option<f64> {
-    let values: Vec<_> = values.collect();
-    if values.is_empty() || values.iter().any(Option::is_none) {
-        None
-    } else {
-        Some(values.into_iter().flatten().sum())
-    }
-}
 fn aggregate(values: impl Iterator<Item = Usage>) -> Usage {
-    let values: Vec<_> = values.collect();
-    Usage {
-        cpu_cores: sum(values.iter().map(|v| v.cpu_cores)),
-        memory_bytes: sum(values.iter().map(|v| v.memory_bytes)),
-    }
+    values
+        .reduce(|total, next| Usage {
+            cpu_cores: total.cpu_cores.zip(next.cpu_cores).map(|(a, b)| a + b),
+            memory_bytes: total
+                .memory_bytes
+                .zip(next.memory_bytes)
+                .map(|(a, b)| a + b),
+        })
+        .unwrap_or_else(none_usage)
 }
-fn metric(value: Value, node: bool, now: i64, max_age_secs: u64) -> ResourceMetric {
+fn metric(value: &Value, node: bool, now: i64, max_age_secs: u64) -> ResourceMetric {
     let timestamp = value["timestamp"].as_str().map(str::to_owned);
     let age = timestamp
         .as_deref()
@@ -319,7 +315,7 @@ impl Connection {
                         "Metrics collection exceeds its bound; choose a narrower namespace.",
                     ));
                 }
-                resources.push(metric(value.clone(), nodes, now, max_age_secs));
+                resources.push(metric(value, nodes, now, max_age_secs));
             }
             token = pagination.next(
                 page.pointer("/metadata/continue")
@@ -376,33 +372,65 @@ pub(crate) fn pod_budgets(pod: &Pod) -> Vec<ResourceBudget> {
         })
         .collect()
 }
-pub(crate) fn workload_metrics(pods: &[Pod], metrics: &[ResourceMetric]) -> WorkloadMetrics {
-    let observed: Vec<_> = pods
-        .iter()
-        .filter_map(|pod| {
-            metrics.iter().find(|m| {
-                m.name == pod.name_any()
-                    && m.namespace == pod.namespace()
-                    && m.state == MetricState::Available
-                    && metric_matches_pod(m, pod)
-            })
-        })
-        .collect();
-    let complete = !pods.is_empty() && observed.len() == pods.len();
+/// Pairs each Pod with its first named sample for the detail row. Aggregate
+/// totals use its first available sample from the current incarnation.
+pub(crate) fn workload_metrics<'m>(
+    pods: &[Pod],
+    metrics: &'m [ResourceMetric],
+) -> (WorkloadMetrics, Vec<Option<&'m ResourceMetric>>) {
+    let mut targets = std::collections::HashMap::new();
+    for (index, pod) in pods.iter().enumerate() {
+        let name = pod
+            .metadata
+            .name
+            .as_deref()
+            .or(pod.metadata.generate_name.as_deref())
+            .unwrap_or_default();
+        targets
+            .entry((pod.metadata.namespace.as_deref(), name))
+            .or_insert_with(Vec::new)
+            .push(index);
+    }
+    let mut first = vec![None; pods.len()];
+    let mut current = vec![None; pods.len()];
+    let mut observed = 0;
+    for metric in metrics {
+        if observed == pods.len() {
+            break;
+        }
+        let Some(indices) = targets.get(&(metric.namespace.as_deref(), metric.name.as_str()))
+        else {
+            continue;
+        };
+        for &index in indices {
+            first[index].get_or_insert(metric);
+            if current[index].is_none()
+                && metric.state == MetricState::Available
+                && metric_matches_pod(metric, &pods[index])
+            {
+                current[index] = Some(metric);
+                observed += 1;
+            }
+        }
+    }
+    let complete = !pods.is_empty() && observed == pods.len();
     let usage = if complete {
-        aggregate(observed.iter().map(|m| m.usage.clone()))
+        aggregate(current.into_iter().flatten().map(|m| m.usage.clone()))
     } else {
         none_usage()
     };
     let budgets: Vec<_> = pods.iter().map(effective_pod_budget).collect();
-    WorkloadMetrics {
-        pod_count: pods.len(),
-        observed_pods: observed.len(),
-        usage,
-        requests: aggregate(budgets.iter().map(|b| b.0.clone())),
-        limits: aggregate(budgets.iter().map(|b| b.1.clone())),
-        complete,
-    }
+    (
+        WorkloadMetrics {
+            pod_count: pods.len(),
+            observed_pods: observed,
+            usage,
+            requests: aggregate(budgets.iter().map(|b| b.0.clone())),
+            limits: aggregate(budgets.iter().map(|b| b.1.clone())),
+            complete,
+        },
+        first,
+    )
 }
 
 fn metric_matches_pod(metric: &ResourceMetric, pod: &Pod) -> bool {
@@ -1002,10 +1030,86 @@ mod tests {
         );
     }
     #[test]
+    fn container_totals_distinguish_empty_unknown_and_reported_zero() {
+        let total = |containers: Value| {
+            metric(&serde_json::json!({"containers": containers}), false, 0, 60).usage
+        };
+        let empty = total(serde_json::json!([]));
+        assert_eq!((empty.cpu_cores, empty.memory_bytes), (None, None));
+        let partial = total(serde_json::json!([
+            {"usage":{"cpu":"0","memory":"1Mi"}},
+            {"usage":{"cpu":"0"}}
+        ]));
+        assert_eq!((partial.cpu_cores, partial.memory_bytes), (Some(0.), None));
+        let partial = total(serde_json::json!([
+            {"usage":{"memory":"1Mi"}},
+            {"usage":{"cpu":"0","memory":"2Mi"}}
+        ]));
+        assert_eq!(
+            (partial.cpu_cores, partial.memory_bytes),
+            (None, Some(3145728.))
+        );
+    }
+    #[test]
+    fn workload_rows_and_totals_preserve_sample_order_and_pod_identity() {
+        let pod = |namespace: &str, name: &str, uid: &str| Pod {
+            metadata: ObjectMeta {
+                namespace: Some(namespace.into()),
+                name: Some(name.into()),
+                uid: Some(uid.into()),
+                ..Default::default()
+            },
+            ..Default::default()
+        };
+        let sample = |namespace: &str, name: &str, uid: &str, cpu: u32| {
+            metric(
+                &serde_json::json!({
+                    "metadata": {"namespace": namespace, "name": name, "uid": uid},
+                    "timestamp":"1970-01-01T00:00:00Z",
+                    "containers":[{"name":"a","usage":{"cpu":cpu.to_string(),"memory":"1Mi"}}]
+                }),
+                false,
+                0,
+                120,
+            )
+        };
+        let pods = [
+            pod("a", "p", "new"),
+            pod("b", "p", "other"),
+            pod("a", "p", "old"),
+        ];
+        let mut stale = sample("a", "p", "new", 100);
+        stale.state = MetricState::Stale;
+        let metrics = [
+            sample("b", "p", "other", 2),
+            sample("a", "p", "old", 3),
+            stale,
+            sample("a", "p", "new", 5),
+            sample("a", "p", "new", 7),
+        ];
+        let (total, first) = workload_metrics(&pods, &metrics);
+        assert!(total.complete);
+        assert_eq!(total.usage.cpu_cores, Some(10.));
+        assert_eq!(
+            first
+                .iter()
+                .map(|s| s.unwrap().uid.as_deref())
+                .collect::<Vec<_>>(),
+            [Some("old"), Some("other"), Some("old")]
+        );
+        let missing = [pod("a", "p", "replacement"), pod("c", "p", "other")];
+        let (total, first) = workload_metrics(&missing, &metrics);
+        assert_eq!(total.observed_pods, 0);
+        assert!(!total.complete);
+        assert_eq!(total.usage.cpu_cores, None);
+        assert!(first[0].is_some_and(|m| !metric_matches_pod(m, &missing[0])));
+        assert!(first[1].is_none());
+    }
+    #[test]
     fn stale_and_nan_are_never_zero() {
         let value = serde_json::json!({"metadata":{"name":"p"},"timestamp":"2000-01-01T00:00:00Z","containers":[{"name":"c","usage":{"cpu":"0","memory":"1Mi"}}]});
         assert_eq!(
-            metric(value, false, 2000000000, 60).state,
+            metric(&value, false, 2000000000, 60).state,
             MetricState::Stale
         );
         let history=parse_history(br#"{"status":"success","data":{"resultType":"matrix","result":[{"metric":{"pod":"p"},"values":[[1,"NaN"],[2,"0"]]}]}}"#).unwrap();
@@ -1134,11 +1238,17 @@ mod protocol_tests {
             labels: Default::default(),
         };
         assert!(
-            !workload_metrics(std::slice::from_ref(&pod), std::slice::from_ref(&metric)).complete
+            !workload_metrics(std::slice::from_ref(&pod), std::slice::from_ref(&metric))
+                .0
+                .complete
         );
         let mut current = metric;
         current.timestamp = Some("2026-11-06T00:01:10Z".into());
-        assert!(workload_metrics(std::slice::from_ref(&pod), &[current]).complete);
+        assert!(
+            workload_metrics(std::slice::from_ref(&pod), &[current])
+                .0
+                .complete
+        );
         let (requests, limits) = effective_pod_budget(&pod);
         assert_eq!(requests.cpu_cores, Some(2.25));
         assert_eq!(limits.cpu_cores, Some(4.05));
@@ -1395,16 +1505,31 @@ impl Connection {
         let snapshot = self.metrics(false, Some(namespace), generation, 120).await;
         // Revalidate the workload identity after the independent metrics request.
         self.resource_get(target).await?;
-        let aggregate = workload_metrics(&pods, &snapshot.resources);
-        let usage=pods.iter().map(|pod|{
-            let candidate=snapshot.resources.iter().find(|metric|metric.name==pod.name_any()&&metric.namespace==pod.namespace());
-            let (state,metric,reason)=match candidate{
-                Some(metric) if !metric_matches_pod(metric,pod)=>(MetricState::Stale,None,Some("Metric identity/sample window does not match the current Pod incarnation.".into())),
-                Some(metric)=>(metric.state.clone(),Some(metric.clone()),None),
-                None=>(if snapshot.state==MetricState::Available||snapshot.state==MetricState::Stale{MetricState::Missing}else{snapshot.state.clone()},None,snapshot.error.as_ref().map(|e|e.message.clone())),
+        let (aggregate, candidates) = workload_metrics(&pods, &snapshot.resources);
+        let usage = pods.iter().zip(candidates).map(|(pod, candidate)| {
+            let (state, metric, reason) = match candidate {
+                Some(metric) if !metric_matches_pod(metric, pod) => (
+                    MetricState::Stale,
+                    None,
+                    Some("Metric identity/sample window does not match the current Pod incarnation.".into()),
+                ),
+                Some(metric) => (metric.state.clone(), Some(metric.clone()), None),
+                None => (
+                    if matches!(snapshot.state, MetricState::Available | MetricState::Stale) {
+                        MetricState::Missing
+                    } else {
+                        snapshot.state.clone()
+                    },
+                    None,
+                    snapshot.error.as_ref().map(|e| e.message.clone()),
+                ),
             };
-            let (requests,limits)=effective_pod_budget(pod);
-            PodUsage{namespace:pod.namespace().unwrap_or_default(),name:pod.name_any(),uid:pod.uid().unwrap_or_default(),state,metric,containers:pod_budgets(pod),requests,limits,reason}
+            let (requests, limits) = effective_pod_budget(pod);
+            PodUsage {
+                namespace: pod.namespace().unwrap_or_default(), name: pod.name_any(),
+                uid: pod.uid().unwrap_or_default(), state, metric, containers: pod_budgets(pod),
+                requests, limits, reason,
+            }
         }).collect();
         Ok(WorkloadUsage {
             connection: self.id.to_string(),

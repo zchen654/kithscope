@@ -1,5 +1,7 @@
 //! Explicit connection service. All configuration, API, normalization and text work
 //! runs on this owned runtime; the native thread only exchanges bounded snapshots.
+use crate::overview_metrics::PodName;
+use crate::worker::SharedRows;
 use crate::workload_logs::Restarts;
 use kithscope_core::{
     PodRow,
@@ -282,7 +284,7 @@ pub struct View {
     pub selectors: Arc<std::collections::HashMap<String, Vec<(String, String)>>>,
     pub namespaces: Vec<String>,
     pub namespace_error: String,
-    pub rows: Arc<Vec<PodRow>>,
+    pub rows: SharedRows,
     pub targets: Arc<Vec<Target>>,
     pub container_choices: Arc<std::collections::BTreeMap<String, Vec<String>>>,
     pub readiness: Arc<std::collections::BTreeMap<String, String>>,
@@ -452,6 +454,8 @@ struct Shared {
     export: Mutex<Option<(u64, ExportReply)>>,
     /// Wakes the worker after a scope change instead of at its next tick.
     wake: tokio::sync::Notify,
+    /// The current scope, connection or published resource snapshot changed.
+    presentation_wake: Arc<tokio::sync::Notify>,
 }
 #[derive(Clone, Default, PartialEq)]
 pub struct LogView {
@@ -539,6 +543,7 @@ impl Service {
             log_view: Mutex::new(Vec::new()),
             export: Mutex::new(None),
             wake: tokio::sync::Notify::new(),
+            presentation_wake: Arc::default(),
         });
         let service = shared.clone();
         let runtime = tokio::runtime::Builder::new_multi_thread()
@@ -663,6 +668,8 @@ impl Service {
         r.generation += 1;
         r.detail = None;
         r.detail_generation += 1;
+        self.shared.presentation_wake.notify_one();
+        self.shared.wake.notify_one();
     }
     /// Opens only a target from the currently published connection and scope.
     /// Existing sessions use `change_log_source` and retain their original target.
@@ -1058,6 +1065,9 @@ impl Service {
         r.generation += 1;
         r.lists += 1;
         r.detail_generation += 1;
+
+        self.shared.presentation_wake.notify_one();
+        self.shared.wake.notify_one();
         true
     }
     pub fn disconnect(&self) {
@@ -1067,6 +1077,8 @@ impl Service {
         r.detail = None;
         r.detail_generation += 1;
         r.generation += 1;
+        self.shared.presentation_wake.notify_one();
+        self.shared.wake.notify_one();
     }
     pub fn scope(&self, kind: Kind, namespaces: Vec<String>) {
         let mut r = self.shared.request.lock().unwrap();
@@ -1080,6 +1092,7 @@ impl Service {
             r.detail = None;
             r.detail_generation += 1;
             drop(r);
+            self.shared.presentation_wake.notify_one();
             self.shared.wake.notify_one();
         }
     }
@@ -1104,12 +1117,18 @@ impl Service {
             return false;
         }
         request.detail_generation += 1;
+
+        self.shared.wake.notify_one();
         true
     }
     pub fn inspect(&self, target: Option<Target>) {
         let mut r = self.shared.request.lock().unwrap();
         r.detail = target;
         r.detail_generation += 1;
+        self.shared.wake.notify_one();
+    }
+    pub(crate) fn presentation_wake(&self) -> Arc<tokio::sync::Notify> {
+        self.shared.presentation_wake.clone()
     }
     pub fn view(&self) -> Arc<View> {
         let request = self.shared.request.lock().unwrap();
@@ -1156,6 +1175,7 @@ impl Service {
 impl Drop for Service {
     fn drop(&mut self) {
         self.shared.request.lock().unwrap().quit = true;
+        self.shared.wake.notify_one();
         if let Some(t) = self.thread.take() {
             let _ = t.join();
         }
@@ -1190,14 +1210,23 @@ fn publish(shared: &Shared, view: &mut View) {
     }
     view.revision += 1;
     *shared.view.lock().unwrap() = Arc::new(view.clone());
+    shared.presentation_wake.notify_one();
 }
 
 /// Copies reported usage into Pod rows, so cells and sorting see it. A sample
 /// naming another UID belongs to a replaced Pod and is not applied.
 fn apply_usage(view: &mut View, kind: Kind) {
-    let usage = view.pod_usage.clone();
+    let usage = &view.pod_usage;
+    if usage.is_empty()
+        && view
+            .rows
+            .iter()
+            .all(|row| !row.cpu_reported && !row.memory_reported)
+    {
+        return;
+    }
     let computed: Vec<(Option<u32>, Option<u32>)> = match kind {
-        Kind::Pods => view.rows.iter().map(|row| row_usage(&usage, row)).collect(),
+        Kind::Pods => view.rows.iter().map(|row| row_usage(usage, row)).collect(),
         Kind::Deployments => {
             // Index samples by namespace once; each Deployment sums the Pods
             // its matchLabels select, as `kubectl top` does.
@@ -1236,14 +1265,26 @@ fn apply_usage(view: &mut View, kind: Kind) {
         .rows
         .iter()
         .zip(&computed)
-        .all(|(row, &(cpu, memory))| {
-            row.cpu_reported.then_some(row.cpu_milli) == cpu
-                && row.memory_reported.then_some(row.memory_mib) == memory
-        });
+        .all(|(row, &usage)| displayed_usage(row) == usage);
     if unchanged {
         return;
     }
-    for (row, (cpu, memory)) in Arc::make_mut(&mut view.rows).iter_mut().zip(computed) {
+    for (row, usage) in Arc::make_mut(&mut view.rows).iter_mut().zip(computed) {
+        update_row_usage(row, usage);
+    }
+}
+
+fn displayed_usage(row: &PodRow) -> (Option<u32>, Option<u32>) {
+    (
+        row.cpu_reported.then_some(row.cpu_milli),
+        row.memory_reported.then_some(row.memory_mib),
+    )
+}
+
+fn update_row_usage(row: &mut Arc<PodRow>, usage: (Option<u32>, Option<u32>)) {
+    if displayed_usage(row) != usage {
+        let row = Arc::make_mut(row);
+        let (cpu, memory) = usage;
         (row.cpu_milli, row.cpu_reported) = (cpu.unwrap_or_default(), cpu.is_some());
         (row.memory_mib, row.memory_reported) = (memory.unwrap_or_default(), memory.is_some());
     }
@@ -1260,7 +1301,7 @@ fn row_usage(
     row: &PodRow,
 ) -> (Option<u32>, Option<u32>) {
     usage
-        .get(&(row.namespace.clone(), row.name.clone()))
+        .get(&PodName(&row.namespace, &row.name))
         .filter(|s| s.identity.matches(Some(&row.uid), row.created_at_ns))
         .map_or((None, None), |s| {
             rounded_usage((s.cpu_cores, s.memory_bytes))
@@ -1381,12 +1422,132 @@ fn finish_export(shared: &Shared, selected: Option<(u64, u64, Option<String>)>) 
     let _ = send.send(result);
 }
 
+#[derive(Debug, Clone)]
+struct ListRow(Option<Arc<RowData>>);
+#[derive(Debug)]
+struct RowData {
+    row: Arc<PodRow>,
+    readiness: String,
+    containers: Option<Vec<String>>,
+    replicas: Option<ReplicaCounts>,
+    selector: Option<Vec<(String, String)>>,
+}
+impl ListRow {
+    // Targets are stamped per list. Within that stamp these are all fields
+    // consumed by the action targets, container choices and native cell facts.
+    fn same_target_and_facts(&self, other: &Self) -> bool {
+        match (&self.0, &other.0) {
+            (Some(a), Some(b)) => {
+                Arc::ptr_eq(a, b)
+                    || (a.row.uid == b.row.uid
+                        && a.row.name == b.row.name
+                        && a.row.namespace == b.row.namespace
+                        && a.readiness == b.readiness
+                        && a.containers == b.containers
+                        && a.replicas == b.replicas
+                        && a.selector == b.selector)
+            }
+            (None, None) => true,
+            _ => false,
+        }
+    }
+}
+impl kithscope_kube::ListProjection for ListRow {
+    fn from_object(object: Object) -> Self {
+        Self(RowData::from_object(&object).map(Arc::new))
+    }
+}
+impl RowData {
+    fn from_object(object: &Object) -> Option<Self> {
+        let row = normalize_row(object)?;
+        let fraction = match object {
+            Object::Pod(pod) => pod.spec.as_ref().and_then(|spec| {
+                let statuses = pod.status.as_ref()?.container_statuses.as_ref()?;
+                let ready = spec
+                    .containers
+                    .iter()
+                    .filter(|container| {
+                        statuses
+                            .iter()
+                            .any(|status| status.name == container.name && status.ready)
+                    })
+                    .count();
+                Some(format!("{ready}/{}", spec.containers.len()))
+            }),
+            Object::Deployment(deployment) => {
+                deployment.status.as_ref().and_then(|status| {
+                    if status.ready_replicas.is_none()
+                        && status.observed_generation.is_none()
+                        && status.replicas.is_none()
+                    {
+                        return None;
+                    }
+                    // Kubernetes omits zero-valued status counts. A reported/observed
+                    // status makes that zero distinct from a wholly missing status.
+                    let ready = status.ready_replicas.unwrap_or(0);
+                    let desired = deployment.spec.as_ref()?.replicas.unwrap_or(1);
+                    Some(format!("{ready}/{desired}"))
+                })
+            }
+        }
+        .unwrap_or_else(|| "—".into());
+
+        let (containers, replicas, selector) = match object {
+            Object::Pod(pod) => (
+                pod.spec.as_ref().map(|spec| {
+                    spec.containers
+                        .iter()
+                        .chain(spec.init_containers.iter().flatten())
+                        .map(|c| c.name.clone())
+                        .chain(
+                            spec.ephemeral_containers
+                                .iter()
+                                .flatten()
+                                .map(|c| c.name.clone()),
+                        )
+                        .take(64)
+                        .collect()
+                }),
+                None,
+                None,
+            ),
+            Object::Deployment(deployment) => {
+                let selector = deployment
+                    .spec
+                    .as_ref()
+                    .map(|s| &s.selector)
+                    .filter(|s| s.match_expressions.as_ref().is_none_or(Vec::is_empty))
+                    .and_then(|s| s.match_labels.as_ref())
+                    .filter(|labels| !labels.is_empty())
+                    .map(|labels| labels.iter().map(|(k, v)| (k.clone(), v.clone())).collect());
+                (
+                    None,
+                    Some(ReplicaCounts {
+                        updated: deployment.status.as_ref().and_then(|s| s.updated_replicas),
+                        available: deployment
+                            .status
+                            .as_ref()
+                            .and_then(|s| s.available_replicas),
+                    }),
+                    selector,
+                )
+            }
+        };
+        Some(Self {
+            row: Arc::new(row),
+            readiness: fraction,
+            containers,
+            replicas,
+            selector,
+        })
+    }
+}
 // Status-only list progress retains the complete collection's Arc. Reuse its
 // projection too, so every new page does not re-normalize/re-sort old rows.
 struct ResourceProjection {
     stamp: Stamp,
     kind: Kind,
-    objects: Arc<Vec<Object>>,
+    objects: Arc<Vec<ListRow>>,
 }
 
 /// The last complete rows of a few kind/scope pairs on the current
@@ -1396,7 +1557,7 @@ struct ResourceProjection {
 struct CachedRows {
     kind: Kind,
     namespaces: Vec<String>,
-    rows: Arc<Vec<PodRow>>,
+    rows: SharedRows,
     targets: Arc<Vec<Target>>,
     container_choices: Arc<std::collections::BTreeMap<String, Vec<String>>>,
     readiness: Arc<std::collections::BTreeMap<String, String>>,
@@ -1448,12 +1609,14 @@ fn capitalized(text: &str) -> String {
         .unwrap_or_default()
 }
 
+/// Returns whether subscribers need a new view. A quiet renewal only changes
+/// the time a later stale-data notice reports as the last confirmation.
 fn apply_resource_snapshot(
     view: &mut View,
     projected: &mut Option<ResourceProjection>,
-    snapshot: &kithscope_kube::Snapshot,
+    snapshot: &kithscope_kube::Snapshot<ListRow>,
     kind: Kind,
-) {
+) -> bool {
     let same_objects = projected.as_ref().is_some_and(|previous| {
         previous.stamp == snapshot.stamp
             && previous.kind == kind
@@ -1470,113 +1633,87 @@ fn apply_resource_snapshot(
         && matches!(snapshot.state, State::Loading | State::Listing { .. });
     if matches!(snapshot.state, State::Ready) {
         view.list_confirmed_at = Some(crate::worker::now());
+        if same_objects && matches!(view.resource_state, Some(State::Ready)) {
+            return false;
+        }
     } else if !same_scope {
         view.list_confirmed_at = None;
     }
     if !same_objects && !keep_restored {
-        let mut rows = Vec::with_capacity(snapshot.objects.len());
-        let mut targets = Vec::with_capacity(snapshot.objects.len());
-        let mut containers = std::collections::BTreeMap::new();
-        let mut readiness = std::collections::BTreeMap::new();
-        let mut deployment_replicas = std::collections::BTreeMap::new();
-        let mut selectors = std::collections::HashMap::new();
-        for object in snapshot.objects.iter() {
-            if let Some((row, target)) = normalize(object, &snapshot.stamp, kind) {
-                // matchLabels only: a selector with expressions is not summed
-                // rather than guessed.
-                if let Object::Deployment(deployment) = object
-                    && let Some(selector) = deployment.spec.as_ref().map(|s| &s.selector)
-                    && selector
-                        .match_expressions
-                        .as_ref()
-                        .is_none_or(Vec::is_empty)
-                    && let Some(labels) = selector.match_labels.as_ref().filter(|l| !l.is_empty())
-                {
-                    selectors.insert(
-                        row.uid.clone(),
-                        labels
-                            .iter()
-                            .map(|(k, v)| (k.clone(), v.clone()))
-                            .collect::<Vec<_>>(),
-                    );
+        let entries = || {
+            snapshot
+                .objects
+                .iter()
+                .filter_map(|entry| entry.0.as_deref())
+        };
+        let same_facts = same_scope
+            && projected.as_ref().is_some_and(|previous| {
+                previous.objects.len() == snapshot.objects.len()
+                    && previous
+                        .objects
+                        .iter()
+                        .zip(snapshot.objects.iter())
+                        .all(|(a, b)| a.same_target_and_facts(b))
+            });
+        if !same_facts {
+            let mut targets = Vec::with_capacity(snapshot.objects.len());
+            let mut containers = std::collections::BTreeMap::new();
+            let mut readiness = std::collections::BTreeMap::new();
+            let mut deployment_replicas = std::collections::BTreeMap::new();
+            let mut selectors = std::collections::HashMap::new();
+            for entry in entries() {
+                let row = &entry.row;
+                targets.push(row_target(row, &snapshot.stamp, kind));
+                if let Some(selector) = &entry.selector {
+                    selectors.insert(row.uid.clone(), selector.clone());
                 }
-                let fraction = match object {
-                    Object::Pod(pod) => pod.spec.as_ref().and_then(|spec| {
-                        let statuses = pod.status.as_ref()?.container_statuses.as_ref()?;
-                        let ready = spec
-                            .containers
-                            .iter()
-                            .filter(|container| {
-                                statuses
-                                    .iter()
-                                    .any(|status| status.name == container.name && status.ready)
-                            })
-                            .count();
-                        Some(format!("{ready}/{}", spec.containers.len()))
-                    }),
-                    Object::Deployment(deployment) => {
-                        deployment.status.as_ref().and_then(|status| {
-                            if status.ready_replicas.is_none()
-                                && status.observed_generation.is_none()
-                                && status.replicas.is_none()
-                            {
-                                return None;
-                            }
-                            // Kubernetes omits zero-valued status counts. A reported/observed
-                            // status makes that zero distinct from a wholly missing status.
-                            let ready = status.ready_replicas.unwrap_or(0);
-                            let desired = deployment.spec.as_ref()?.replicas.unwrap_or(1);
-                            Some(format!("{ready}/{desired}"))
-                        })
-                    }
+                if let Some(names) = &entry.containers {
+                    containers.insert(row.uid.clone(), names.clone());
                 }
-                .unwrap_or_else(|| "—".into());
-                readiness.insert(row.uid.clone(), fraction);
-                if let Object::Deployment(deployment) = object {
-                    deployment_replicas.insert(
-                        row.uid.clone(),
-                        ReplicaCounts {
-                            updated: deployment
-                                .status
-                                .as_ref()
-                                .and_then(|status| status.updated_replicas),
-                            available: deployment
-                                .status
-                                .as_ref()
-                                .and_then(|status| status.available_replicas),
-                        },
-                    );
+                if let Some(counts) = &entry.replicas {
+                    deployment_replicas.insert(row.uid.clone(), counts.clone());
                 }
-                if let Object::Pod(p) = object
-                    && let Some(spec) = &p.spec
-                {
-                    containers.insert(
-                        row.uid.clone(),
-                        spec.containers
-                            .iter()
-                            .chain(spec.init_containers.iter().flatten())
-                            .map(|c| c.name.clone())
-                            .chain(
-                                spec.ephemeral_containers
-                                    .iter()
-                                    .flatten()
-                                    .map(|c| c.name.clone()),
-                            )
-                            .take(64)
-                            .collect(),
-                    );
-                }
-                rows.push(row);
-                targets.push(target);
+                readiness.insert(row.uid.clone(), entry.readiness.clone());
             }
+            view.targets = Arc::new(targets);
+            view.container_choices = Arc::new(containers);
+            view.readiness = Arc::new(readiness);
+            view.deployment_replicas = Arc::new(deployment_replicas);
+            view.selectors = Arc::new(selectors);
         }
-        view.rows = Arc::new(rows);
-        view.selectors = Arc::new(selectors);
-        apply_usage(view, kind);
-        view.targets = Arc::new(targets);
-        view.container_choices = Arc::new(containers);
-        view.readiness = Arc::new(readiness);
-        view.deployment_replicas = Arc::new(deployment_replicas);
+        // The published row may carry newer metrics than its source. Retain it
+        // only for the same object in this scope. A moved/replaced row starts
+        // from its current source and gets the same identity-checked metrics.
+        let mut prior = projected
+            .iter()
+            .filter(|_| same_scope)
+            .flat_map(|previous| {
+                previous
+                    .objects
+                    .iter()
+                    .filter_map(|entry| entry.0.as_deref())
+            })
+            .zip(view.rows.iter());
+        view.rows = Arc::new(
+            entries()
+                .map(|entry| {
+                    if let Some((old, shown)) = prior.next()
+                        && std::ptr::eq(old, entry)
+                    {
+                        return shown.clone();
+                    }
+                    let mut row = entry.row.clone();
+                    if kind == Kind::Pods && !view.pod_usage.is_empty() {
+                        let usage = row_usage(&view.pod_usage, &row);
+                        update_row_usage(&mut row, usage);
+                    }
+                    row
+                })
+                .collect(),
+        );
+        if kind == Kind::Deployments {
+            apply_usage(view, kind);
+        }
         *projected = Some(ResourceProjection {
             stamp: snapshot.stamp.clone(),
             kind,
@@ -1620,12 +1757,13 @@ fn apply_resource_snapshot(
         State::Degraded(e) => format!("Access/error · {}", e.message),
         State::Capacity(e) => format!("Capacity limit · {}", e.message),
     };
+    true
 }
 
 /// Pods and Deployments stay live together on the current connection and
 /// namespace scope, so a kind switch shows the other list at once.
 struct LiveList {
-    subscription: Subscription,
+    subscription: Subscription<ListRow>,
     /// The generation it was subscribed under; its snapshots carry it.
     generation: u64,
     /// The last snapshot revision applied to the view or to the hidden count.
@@ -1645,7 +1783,7 @@ fn other_kind(kind: Kind) -> Kind {
 }
 fn live_list(conn: &Connection, kind: Kind, namespaces: &[String], generation: u64) -> LiveList {
     LiveList {
-        subscription: conn.subscribe(kind, namespaces.to_vec(), generation),
+        subscription: conn.subscribe_projected(kind, namespaces.to_vec(), generation),
         generation,
         seen: u64::MAX,
     }
@@ -1656,7 +1794,7 @@ fn current_snapshot(
     list: &mut LiveList,
     conn: &Connection,
     generation: u64,
-) -> Option<kithscope_kube::Snapshot> {
+) -> Option<kithscope_kube::Snapshot<ListRow>> {
     let snapshot = list.subscription.receiver.borrow_and_update().clone();
     list.seen = snapshot.revision;
     // Only a kind switch moved the generation on since it subscribed: the
@@ -1685,7 +1823,7 @@ impl HiddenRows {
     /// live. Its complete rows join the row cache.
     fn update(
         &mut self,
-        snapshot: &kithscope_kube::Snapshot,
+        snapshot: &kithscope_kube::Snapshot<ListRow>,
         kind: Kind,
         namespaces: &[String],
         row_cache: &mut Vec<CachedRows>,
@@ -1808,6 +1946,16 @@ fn row_version<'a>(view: &'a View, uid: &str) -> Option<&'a str> {
         .iter()
         .find(|row| row.uid == uid)
         .and_then(|row| row.resource_version.as_deref())
+}
+
+async fn next_list_change(list: &mut Option<LiveList>, throttled: bool) {
+    if let Some(list) = list
+        && !throttled
+        && list.subscription.receiver.changed().await.is_ok()
+    {
+        return;
+    }
+    std::future::pending::<()>().await;
 }
 
 async fn run(shared: Arc<Shared>) {
@@ -2013,7 +2161,7 @@ async fn run(shared: Arc<Shared>) {
                 && list.subscription.receiver.borrow().revision != list.seen
                 && let Some(snapshot) = current_snapshot(list, conn, request.generation)
             {
-                apply_resource_snapshot(
+                changed |= apply_resource_snapshot(
                     &mut view,
                     &mut projected_resources,
                     &snapshot,
@@ -2026,7 +2174,6 @@ async fn run(shared: Arc<Shared>) {
                 if let Some(target) = &request.detail {
                     follow.observe(&target.uid, row_version(&view, &target.uid));
                 }
-                changed = true;
             }
             if let Some(list) = live[live_slot(hidden_kind)].as_mut() {
                 let listed = !list.subscription.receiver.borrow().objects.is_empty();
@@ -2196,9 +2343,41 @@ async fn run(shared: Arc<Shared>) {
             };
             worker.poll(&shared, log, resolution, selected == Some(log.id));
         }
+        // While streams or short-lived tasks need servicing, retain their bounded
+        // poll cadence. A quiet workspace waits for the actual list or user event.
+        let now = tokio::time::Instant::now();
+        let pending = loading.is_some()
+            || namespace_task.is_some()
+            || metrics_task.is_some()
+            || detail_task.is_some()
+            || follow.waiting
+            || !request.logs.is_empty();
+        let mut delay = if pending {
+            Duration::from_millis(25)
+        } else if connection.is_some() {
+            metrics_due.saturating_duration_since(now)
+        } else {
+            Duration::from_secs(60)
+        };
+        if let Some(retry) = &namespace_retry
+            && reads
+            && namespace_task.is_none()
+        {
+            delay = delay.min(retry.due.saturating_duration_since(now));
+        }
+        let hidden_slot = live_slot(other_kind(request.kind));
+        let hidden_pending = live[hidden_slot]
+            .as_ref()
+            .is_some_and(|list| list.subscription.receiver.borrow().revision != list.seen);
+        if hidden_pending {
+            delay = delay.min(hidden.due.saturating_duration_since(now));
+        }
+        let [pods, deployments] = &mut live;
         tokio::select! {
-            _ = tokio::time::sleep(Duration::from_millis(25)) => {}
+            _ = tokio::time::sleep(delay) => {}
             _ = shared.wake.notified() => {}
+            _ = next_list_change(pods, hidden_pending && hidden_slot == 0) => {}
+            _ = next_list_change(deployments, hidden_pending && hidden_slot == 1) => {}
         }
     }
     if let Some(t) = loading {
@@ -3483,7 +3662,7 @@ pub(crate) async fn inspect_page(
                         })
                         .unwrap_or_default();
                     if let Some((_, related)) =
-                        normalize(&Object::Pod(Box::new(pod)), &target.stamp, Kind::Pods)
+                        normalize(&Object::Pod(Arc::new(pod)), &target.stamp, Kind::Pods)
                     {
                         inspection
                             .related_summaries
@@ -3504,17 +3683,24 @@ pub(crate) async fn inspect_page(
 }
 
 fn normalize(object: &Object, stamp: &Stamp, kind: Kind) -> Option<(PodRow, Target)> {
+    let row = normalize_row(object)?;
+    let target = row_target(&row, stamp, kind);
+    Some((row, target))
+}
+fn row_target(row: &PodRow, stamp: &Stamp, kind: Kind) -> Target {
+    Target {
+        stamp: stamp.clone(),
+        kind,
+        namespace: row.namespace.clone(),
+        name: row.name.clone(),
+        uid: row.uid.clone(),
+    }
+}
+fn normalize_row(object: &Object) -> Option<PodRow> {
     let meta = object.metadata();
     let uid = meta.uid.clone()?;
     let name = meta.name.clone()?;
     let namespace = meta.namespace.clone()?;
-    let target = Target {
-        stamp: stamp.clone(),
-        kind,
-        namespace: namespace.clone(),
-        name: name.clone(),
-        uid: uid.clone(),
-    };
     let mut row = PodRow {
         uid,
         name,
@@ -3642,7 +3828,7 @@ fn normalize(object: &Object, stamp: &Stamp, kind: Kind) -> Option<(PodRow, Targ
             .into();
         }
     }
-    Some((row, target))
+    Some(row)
 }
 
 #[cfg(test)]
@@ -3656,7 +3842,7 @@ mod stale_log_action_tests;
 #[cfg(test)]
 mod pod_sample_tests {
     use super::*;
-    use crate::overview_metrics::{PodUsage, UsageMap, sum_usage};
+    use crate::overview_metrics::{PodUsage, sum_usage};
     #[test]
     fn sample_window_and_dimensions_follow_the_list_row() {
         let mut view = View::default();
@@ -3666,17 +3852,23 @@ mod pod_sample_tests {
         let mut sample = PodUsage::default();
         sample.identity.window_start_ns = Some(100_000_000_000);
         sample.cpu_cores = Some(0.);
-        view.rows = Arc::new(vec![row]);
-        view.pod_usage = Arc::new(UsageMap::from([(key.clone(), sample.clone())]));
+        view.rows = crate::worker::share_rows(vec![row]);
+        view.pod_usage = Arc::new([(key.clone(), sample.clone())].into_iter().collect());
         apply_usage(&mut view, Kind::Pods);
         assert!(!view.rows[0].cpu_reported);
         sample.identity.window_start_ns = view.rows[0].created_at_ns;
-        view.pod_usage = Arc::new(UsageMap::from([(key.clone(), sample.clone())]));
+        view.pod_usage = Arc::new([(key.clone(), sample.clone())].into_iter().collect());
         apply_usage(&mut view, Kind::Pods);
         assert!(view.rows[0].cpu_reported && !view.rows[0].memory_reported);
         assert_eq!(view.rows[0].cpu_milli, 0);
+        view.pod_usage = Arc::default();
+        apply_usage(&mut view, Kind::Pods);
+        assert!(!view.rows[0].cpu_reported && !view.rows[0].memory_reported);
+        let unchanged = view.rows.clone();
+        apply_usage(&mut view, Kind::Pods);
+        assert!(Arc::ptr_eq(&unchanged, &view.rows));
         sample.identity.uid = Some("previous-uid".into());
-        view.pod_usage = Arc::new(UsageMap::from([(key, sample)]));
+        view.pod_usage = Arc::new([(key, sample)].into_iter().collect());
         apply_usage(&mut view, Kind::Pods);
         assert!(!view.rows[0].cpu_reported);
         assert_eq!(

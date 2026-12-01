@@ -70,11 +70,17 @@ pub struct RowFacts {
     pub readiness: Arc<std::collections::BTreeMap<String, String>>,
     pub replicas: Arc<std::collections::BTreeMap<String, crate::live::ReplicaCounts>>,
 }
+pub type SharedRows = Arc<Vec<Arc<PodRow>>>;
+
+pub(crate) fn share_rows(rows: Vec<PodRow>) -> SharedRows {
+    Arc::new(rows.into_iter().map(Arc::new).collect())
+}
+
 #[derive(Clone, Default)]
 pub struct Request {
     pub source_epoch: u64,
     external_revision: u64,
-    external_rows: Option<Arc<Vec<PodRow>>>,
+    external_rows: Option<SharedRows>,
     external_facts: RowFacts,
     pub generation: u64,
     pub query: Query,
@@ -147,7 +153,7 @@ type ExportReply =
 struct Shared {
     request: Mutex<Request>,
     wake: Condvar,
-    snapshot: Mutex<Arc<Snapshot>>,
+    snapshot: tokio::sync::watch::Sender<Arc<Snapshot>>,
     export: Mutex<Option<(u64, ExportReply)>>,
 }
 #[derive(Clone, Default)]
@@ -182,7 +188,7 @@ impl Worker {
         let shared = Arc::new(Shared {
             request: Mutex::new(Request::default()),
             wake: Condvar::new(),
-            snapshot: Mutex::new(Arc::new(Snapshot::default())),
+            snapshot: tokio::sync::watch::Sender::new(Arc::new(Snapshot::default())),
             export: Mutex::new(None),
         });
         let worker = shared.clone();
@@ -212,6 +218,9 @@ impl Worker {
         });
     }
     pub fn replace_rows(&self, epoch: u64, rows: Arc<Vec<PodRow>>, facts: RowFacts) {
+        self.replace_shared_rows(epoch, share_rows(Arc::unwrap_or_clone(rows)), facts);
+    }
+    pub fn replace_shared_rows(&self, epoch: u64, rows: SharedRows, facts: RowFacts) {
         self.change(|r| {
             if r.source_epoch != epoch {
                 r.selected = None;
@@ -261,7 +270,7 @@ impl Worker {
             let retained = uid.as_ref().is_some_and(|uid| {
                 req.external_rows.as_ref().is_some_and(|rows| {
                     rows.iter().find(|row| &row.uid == uid).is_some_and(|row| {
-                        !query(std::slice::from_ref(row), &req.query, now()).is_empty()
+                        !query(std::slice::from_ref(row.as_ref()), &req.query, now()).is_empty()
                     })
                 })
             });
@@ -326,9 +335,12 @@ impl Worker {
     pub fn log_epoch(&self) -> u64 {
         self.shared.request.lock().unwrap().log_epoch
     }
+    pub(crate) fn publications(&self) -> tokio::sync::watch::Receiver<Arc<Snapshot>> {
+        self.shared.snapshot.subscribe()
+    }
     pub fn snapshot(&self) -> Option<Arc<Snapshot>> {
         let req = self.shared.request.lock().unwrap();
-        let snapshot = self.shared.snapshot.lock().unwrap().clone();
+        let snapshot = self.shared.snapshot.borrow().clone();
         (snapshot.generation == req.generation).then_some(snapshot)
     }
 }
@@ -384,7 +396,7 @@ fn run(
     load: FixtureLoad,
     initial: Option<Vec<PodRow>>,
 ) {
-    let mut rows = initial.unwrap_or_else(|| fixtures(count, namespace_count, now()));
+    let mut rows = share_rows(initial.unwrap_or_else(|| fixtures(count, namespace_count, now())));
     let mut facts = RowFacts::default();
     let mut logs: Vec<_> = (0..4)
         .map(|_| LogBuffer::new(20_000, 8 * 1024 * 1024))
@@ -403,6 +415,8 @@ fn run(
     let mut oversized_fixture_lines = 0u64;
     let mut next_health_refresh = now();
     let mut external_revision = 0;
+    let mut previous_sort = None;
+    let mut scoped = Vec::new();
     let mut displayed_log = String::new();
     let mut displayed_search = String::new();
     loop {
@@ -427,9 +441,10 @@ fn run(
             shared.export.lock().unwrap().take();
             break;
         }
-        if request.external_revision != external_revision {
+        let rows_changed = request.external_revision != external_revision;
+        if rows_changed {
             if let Some(next) = &request.external_rows {
-                rows = next.as_ref().clone();
+                rows = next.clone();
             }
             facts = request.external_facts.clone();
             external_revision = request.external_revision;
@@ -488,9 +503,11 @@ fn run(
         }
         for _ in 0..ticks {
             if request.live && !rows.is_empty() {
+                let rows = Arc::make_mut(&mut rows);
                 for _ in 0..load.row_updates(fixture_ticks) {
                     let i = sequence % rows.len();
-                    rows[i].cpu_milli = (rows[i].cpu_milli + 7) % 250;
+                    let row = Arc::make_mut(&mut rows[i]);
+                    row.cpu_milli = (row.cpu_milli + 7) % 250;
                     sequence += 1;
                 }
             }
@@ -524,13 +541,39 @@ fn run(
             fixture_ticks += 1;
         }
         let begin = Instant::now();
-        let indices = query(&rows, &request.query, now);
+        // Text, status, scrolling and selection preserve the order of the
+        // namespace scope. Only new rows, a new scope or a new sort replace it.
+        let sort = Query {
+            namespaces: request.query.namespaces.clone(),
+            sort: request.query.sort.clone(),
+            descending: request.query.descending,
+            ..Query::default()
+        };
+        if rows_changed || (ticks > 0 && request.live) || previous_sort.as_ref() != Some(&sort) {
+            scoped = kithscope_core::query_rows(&rows, &sort, now);
+            previous_sort = Some(sort);
+        }
+        let filtered: Vec<usize>;
+        let indices: &[usize] = if request.query.text.is_empty()
+            && !request.query.attention_only
+            && request.query.status.is_empty()
+        {
+            &scoped
+        } else {
+            let matches = request.query.row_filter(now);
+            filtered = scoped
+                .iter()
+                .copied()
+                .filter(|&i| matches(&rows[i]))
+                .collect();
+            &filtered
+        };
         let start = request.start.min(indices.len().saturating_sub(1));
         let page = indices
             .iter()
             .skip(start)
             .take(200)
-            .map(|&i| rows[i].clone())
+            .map(|&i| rows[i].as_ref().clone())
             .collect();
         let selected_index = request
             .pending_index
@@ -541,17 +584,13 @@ fn run(
                     .as_ref()
                     .and_then(|uid| indices.iter().position(|&i| &rows[i].uid == uid))
             });
-        let selected = selected_index.map(|i| rows[indices[i]].clone());
-        let mut scope = request.query.clone();
-        scope.attention_only = false;
-        scope.text.clear();
-        let scoped = query(&rows, &scope, now);
+        let selected = selected_index.map(|i| rows[indices[i]].as_ref().clone());
         let mut ready_count = 0;
         let mut active_issues = 0;
         let mut recovered = 0;
         let mut active_rows = Vec::new();
         let mut recovered_rows = Vec::new();
-        for &index in &indices {
+        for &index in indices {
             let row = &rows[index];
             ready_count += usize::from(row.ready);
             match row.attention(now) {
@@ -571,19 +610,19 @@ fn run(
             }
         }
         let breakdown = |namespace: bool| {
-            let mut counts = std::collections::BTreeMap::<String, usize>::new();
-            for &index in &indices {
+            let mut counts = std::collections::BTreeMap::<&str, usize>::new();
+            for &index in indices {
                 let row = &rows[index];
                 *counts
                     .entry(if namespace {
-                        row.namespace.clone()
+                        row.namespace.as_str()
                     } else {
-                        row.status.clone()
+                        row.status.as_str()
                     })
                     .or_default() += 1;
             }
             let mut counts: Vec<_> = counts.into_iter().collect();
-            counts.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(&b.0)));
+            counts.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(b.0)));
             if counts.len() > 6 {
                 let other = counts[5..].iter().map(|v| v.1).sum();
                 counts.truncate(5);
@@ -592,37 +631,40 @@ fn run(
                         "Other namespaces"
                     } else {
                         "Other statuses"
-                    }
-                    .into(),
+                    },
                     other,
                 ));
             }
             counts
+                .into_iter()
+                .map(|(name, count)| (name.to_owned(), count))
+                .collect()
         };
         let overview_status_counts = breakdown(false);
         let namespace_counts = breakdown(true);
         let issues = active_rows
             .into_iter()
-            .map(|i| (rows[i].clone(), kithscope_core::Attention::Active))
-            .chain(
-                recovered_rows
-                    .into_iter()
-                    .map(|i| (rows[i].clone(), kithscope_core::Attention::Recovered)),
-            )
+            .map(|i| (rows[i].as_ref().clone(), kithscope_core::Attention::Active))
+            .chain(recovered_rows.into_iter().map(|i| {
+                (
+                    rows[i].as_ref().clone(),
+                    kithscope_core::Attention::Recovered,
+                )
+            }))
             .take(5)
             .collect();
-        let attention = scoped
-            .iter()
-            .filter(|&&i| rows[i].attention(now).is_some())
-            .count();
-        let mut unfiltered = scope.clone();
-        unfiltered.status.clear();
         let mut status_counts: Vec<(String, usize)> = Vec::new();
-        let (mut scope_total, mut scope_issues) = (0, 0);
-        for index in query(&rows, &unfiltered, now) {
-            scope_total += 1;
-            scope_issues += usize::from(rows[index].attention(now).is_some());
-            let status = &rows[index].status;
+        let scope_total = scoped.len();
+        let (mut scope_issues, mut attention) = (0, 0);
+        for &index in scoped.iter() {
+            let row = &rows[index];
+            let status = &row.status;
+            if row.attention(now).is_some() {
+                scope_issues += 1;
+                if request.query.status.is_empty() || status == &request.query.status {
+                    attention += 1;
+                }
+            }
             if let Some(found) = status_counts.iter().position(|(name, _)| name == status) {
                 status_counts[found].1 += 1;
             } else if status_counts.len() < 64 {
@@ -699,9 +741,11 @@ fn run(
         if guard.generation == request.generation {
             guard.selected = snapshot.selected.as_ref().map(|p| p.uid.clone());
             guard.pending_index = None;
-            *shared.snapshot.lock().unwrap() = Arc::new(snapshot);
+            shared.snapshot.send_replace(Arc::new(snapshot));
         }
-        next_health_refresh = attention_deadline(&rows, now);
+        if rows_changed || health_due {
+            next_health_refresh = attention_deadline(&rows, now);
+        }
         last_generation = request.generation;
     }
 }
@@ -715,7 +759,7 @@ fn snapshot_current(request: &Request, shown: &Snapshot) -> bool {
 
 // Quiet fixtures need no periodic projection or UI publication. Wake only when
 // time can change a classification, or immediately when a request arrives.
-fn attention_deadline(rows: &[PodRow], now: u64) -> u64 {
+fn attention_deadline(rows: &[Arc<PodRow>], now: u64) -> u64 {
     rows.iter()
         .filter_map(|row| {
             let at = match row.status.as_str() {
@@ -847,13 +891,13 @@ mod tests {
     #[test]
     fn attention_clock_wakes_at_exact_expiry_without_repeated_idle_queries() {
         let mut row = fixtures(4, 1, 10_000).pop().unwrap();
-        assert_eq!(attention_deadline(&[row.clone()], 10_000), 11_681);
+        assert_eq!(attention_deadline(&[Arc::new(row.clone())], 10_000), 11_681);
         row.status = "ContainerCreating".into();
         row.created_at = 9_400;
-        assert_eq!(attention_deadline(&[row.clone()], 10_000), 10_001);
+        assert_eq!(attention_deadline(&[Arc::new(row.clone())], 10_000), 10_001);
         row.status = "Terminating".into();
         row.deleting_since = Some(9_700);
-        assert_eq!(attention_deadline(&[row], 10_000), 10_001);
+        assert_eq!(attention_deadline(&[Arc::new(row)], 10_000), 10_001);
     }
 }
 

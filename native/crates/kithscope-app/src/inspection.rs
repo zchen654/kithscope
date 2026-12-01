@@ -624,8 +624,8 @@ pub fn from_detail(detail: &Detail) -> Overview {
         }
     };
     let object = match &detail.object {
-        Object::Pod(pod) => serde_json::to_value(pod),
-        Object::Deployment(deployment) => serde_json::to_value(deployment),
+        Object::Pod(pod) => serde_json::to_value(pod.as_ref()),
+        Object::Deployment(deployment) => serde_json::to_value(deployment.as_ref()),
     };
     if let Ok(value) = object {
         (overview.detail, overview.protected) = crate::detail_model::project_protected(&value);
@@ -656,11 +656,12 @@ mod tests {
     use super::*;
     use kithscope_kube::Stamp;
     use serde_json::{Value, json};
+    use std::sync::Arc;
     fn detail(value: Value, deployment: bool) -> Detail {
         let object = if deployment {
-            Object::Deployment(Box::new(serde_json::from_value(value).unwrap()))
+            Object::Deployment(Arc::new(serde_json::from_value(value).unwrap()))
         } else {
-            Object::Pod(Box::new(serde_json::from_value(value).unwrap()))
+            Object::Pod(Arc::new(serde_json::from_value(value).unwrap()))
         };
         Detail {
             stamp: Stamp {

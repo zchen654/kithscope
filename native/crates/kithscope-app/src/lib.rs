@@ -335,8 +335,9 @@ fn create_state(demo_mode: bool, developer_fixtures: bool) -> workspace::State {
     });
     provide_context(namespace::Catalog(namespace_catalog));
     let kube_revision = stored(0u64);
-    let kube_rows = stored(Arc::new(Vec::<kithscope_core::PodRow>::new()));
-    set_interval(Duration::from_millis(25), move || {
+    let kube_rows = stored(worker::SharedRows::default());
+    // Publish rows, namespaces and the connection together on the UI owner.
+    let apply_live_snapshot = move || {
         if log_live.get() {
             log_view.set(kube_service.with(|s| s.log_view()));
         }
@@ -349,7 +350,7 @@ fn create_state(demo_mode: bool, developer_fixtures: bool) -> workspace::State {
                 kube_revision.replace(next.revision);
                 if !Arc::ptr_eq(&next.rows, &kube_rows.get()) {
                     service.with(|s| {
-                        s.replace_rows(
+                        s.replace_shared_rows(
                             next.epoch,
                             next.rows.clone(),
                             worker::RowFacts {
@@ -364,8 +365,7 @@ fn create_state(demo_mode: bool, developer_fixtures: bool) -> workspace::State {
                 kube_view.set(next);
             }
         }
-    });
-
+    };
     let query_text = signal(String::new());
     let status_filter = signal(String::new());
     let search_ref = element_ref();
@@ -630,48 +630,54 @@ fn create_state(demo_mode: bool, developer_fixtures: bool) -> workspace::State {
         eprintln!("KITHSCOPE workload={workload_name}");
     }
     let diagnostic_name = stored(workload_name);
-    set_interval(Duration::from_millis(16), move || {
-        if let Some(next) = service.with(|s| s.snapshot())
-            && next.revision != snapshot.with(|s| s.revision)
-        {
-            if (initial_updates || initial_logs)
-                && (diagnostic_tick.with(|t| t.elapsed() >= diagnostic_period)
-                    || diagnostic_phase.get() != load.phase(next.fixture_ticks))
+    let mut publications = service.with(|worker| worker.publications());
+    spawn(async move {
+        loop {
+            if let Some(next) = service.with(|s| s.snapshot())
+                && next.revision != snapshot.with(|s| s.revision)
             {
-                eprintln!(
-                    "KITHSCOPE workload={} elapsed_ms={} log_lines={} log_bytes={} log_evicted={} updated_rows={} revision={} skipped_fixture_ticks={} profile={} phase={} fixture_ticks={} stream0_lines={} stream1_lines={} stream2_lines={} stream3_lines={} burst_extra_lines={} log_truncated={} oversized_fixture_lines={}",
-                    diagnostic_name.get(),
-                    start.elapsed().as_millis(),
-                    next.log_lines,
-                    next.log_bytes,
-                    next.log_evicted,
-                    next.updated_rows,
-                    next.revision,
-                    next.skipped_fixture_ticks,
-                    load.name(),
-                    load.phase(next.fixture_ticks),
-                    next.fixture_ticks,
-                    next.generated_lines[0],
-                    next.generated_lines[1],
-                    next.generated_lines[2],
-                    next.generated_lines[3],
-                    next.burst_extra_lines,
-                    next.log_truncated,
-                    next.oversized_fixture_lines
-                );
-                diagnostic_tick.replace(Instant::now());
-                diagnostic_phase.replace(load.phase(next.fixture_ticks));
-            }
-            snapshot.set(next);
-            first.with(|done| {
-                if !*done {
+                if (initial_updates || initial_logs)
+                    && (diagnostic_tick.with(|t| t.elapsed() >= diagnostic_period)
+                        || diagnostic_phase.get() != load.phase(next.fixture_ticks))
+                {
                     eprintln!(
-                        "KITHSCOPE first_snapshot_ms={:.3}",
-                        start.elapsed().as_secs_f64() * 1000.
+                        "KITHSCOPE workload={} elapsed_ms={} log_lines={} log_bytes={} log_evicted={} updated_rows={} revision={} skipped_fixture_ticks={} profile={} phase={} fixture_ticks={} stream0_lines={} stream1_lines={} stream2_lines={} stream3_lines={} burst_extra_lines={} log_truncated={} oversized_fixture_lines={}",
+                        diagnostic_name.get(),
+                        start.elapsed().as_millis(),
+                        next.log_lines,
+                        next.log_bytes,
+                        next.log_evicted,
+                        next.updated_rows,
+                        next.revision,
+                        next.skipped_fixture_ticks,
+                        load.name(),
+                        load.phase(next.fixture_ticks),
+                        next.fixture_ticks,
+                        next.generated_lines[0],
+                        next.generated_lines[1],
+                        next.generated_lines[2],
+                        next.generated_lines[3],
+                        next.burst_extra_lines,
+                        next.log_truncated,
+                        next.oversized_fixture_lines
                     );
-                    *done = true;
+                    diagnostic_tick.replace(Instant::now());
+                    diagnostic_phase.replace(load.phase(next.fixture_ticks));
                 }
-            });
+                snapshot.set(next);
+                first.with(|done| {
+                    if !*done {
+                        eprintln!(
+                            "KITHSCOPE first_snapshot_ms={:.3}",
+                            start.elapsed().as_secs_f64() * 1000.
+                        );
+                        *done = true;
+                    }
+                });
+            }
+            if publications.changed().await.is_err() {
+                break;
+            }
         }
     });
     let catalog = connections::Catalog::load();
@@ -747,6 +753,7 @@ fn create_state(demo_mode: bool, developer_fixtures: bool) -> workspace::State {
         clock: clock::Clock::new(),
         // The TSX workspace follows its active tab; alone, the list is shown.
         list_shown: signal(true),
+        list_events: signal(false),
     };
     #[cfg(test)]
     provide_context(state);
@@ -755,6 +762,26 @@ fn create_state(demo_mode: bool, developer_fixtures: bool) -> workspace::State {
             log_request.set(None);
             state.open_logs(pod);
         }
+    });
+    // The effect owns one task; switching routes cancels that task before
+    // starting its replacement. Session controls keep their original interval.
+    let period = Duration::from_millis(25);
+    effect(move || {
+        if !state.list_events.get() {
+            set_interval(period, apply_live_snapshot);
+            return;
+        }
+        let wake = kube_service.with(|s| s.presentation_wake());
+        let owner = Owner::current();
+        spawn(async move {
+            let mut next = nsh_core::time::now() + period;
+            loop {
+                timer_until(next).await;
+                owner.run(apply_live_snapshot);
+                next = nsh_core::time::now() + period;
+                wake.notified().await;
+            }
+        });
     });
     state
 }

@@ -76,7 +76,7 @@ fn seeded_service(rows: Arc<Vec<PodRow>>) -> Service {
                 connected: true,
                 context: String::from("synthetic-pre-poll"),
                 endpoint: String::from("synthetic-no-transport"),
-                rows,
+                rows: worker::share_rows(Arc::unwrap_or_clone(rows)),
                 targets: Arc::new(targets),
                 container_choices: Arc::new(containers),
                 ..Default::default()
@@ -85,6 +85,7 @@ fn seeded_service(rows: Arc<Vec<PodRow>>) -> Service {
             log_view: Mutex::new(Vec::new()),
             export: Mutex::new(None),
             wake: tokio::sync::Notify::new(),
+            presentation_wake: Arc::default(),
         }),
         thread: None,
     }
@@ -183,6 +184,7 @@ fn component_state(worker: Worker, service: Service, shown: Arc<Snapshot>) -> St
         history,
         clock: crate::clock::Clock::new(),
         list_shown: signal(true),
+        list_events: signal(false),
     }
 }
 

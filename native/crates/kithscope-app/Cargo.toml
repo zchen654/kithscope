@@ -11,6 +11,7 @@ kithscope-kube = { path = "../kithscope-kube" }
 nsh-core = { git = "https://github.com/longbridge/nsh", rev = "3f8ecd8b3c55ad6274c6babbf7ee55c4cd4ae359" }
 nsh-base = { git = "https://github.com/longbridge/nsh", rev = "3f8ecd8b3c55ad6274c6babbf7ee55c4cd4ae359", default-features = false, features = ["editor", "highlight", "plot", "term"] }
 nsh-engine = { git = "https://github.com/longbridge/nsh", rev = "3f8ecd8b3c55ad6274c6babbf7ee55c4cd4ae359", default-features = false, features = ["js-core"] }
+hashbrown = { version = "=0.17.1", default-features = false, features = ["equivalent"] }
 serde_json = "1"
 serde-saphyr = "=0.0.29"
 log = "0.4"

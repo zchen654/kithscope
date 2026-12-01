@@ -34,10 +34,21 @@ pub struct ResourceWorkflowHostProps {
     /// Presentation children inheriting the original resource owner.
     pub children: Prop<Children>,
 }
+#[expect(
+    clippy::large_enum_variant,
+    reason = "NSH derives the event's TypeScript interface from its payloads and has no JsValue implementation for Box<T>"
+)]
 #[derive(Clone, Debug, PartialEq, Event)]
 pub enum ResourceWorkflowHostEvent {
     /// Bounded catalogue, facts and workflow state for presentation.
     Change(workflow::ResourceWorkflowView),
+    /// Latest background totals and observation times for the sidebar.
+    Counts(Vec<workflow::TypeCountView>),
+    /// One completed count. An absent value removes the previous badge.
+    Count {
+        id: u32,
+        count: Option<workflow::TypeCountView>,
+    },
 }
 
 /// Owns accepted connections, retained investigations and native editor identity.
@@ -108,6 +119,25 @@ pub fn ResourceWorkflowHost(
             .get()
             .then(|| controller.history_request())
             .flatten()
+    });
+    let previous_counts = stored(None::<u64>);
+    effect(move || {
+        let (revision, kind) = controller.count_revision();
+        let previous = previous_counts.replace(Some(revision));
+        if let Some(id) = kind
+            && previous == Some(revision.wrapping_sub(1))
+        {
+            cx.emit(ResourceWorkflowHostEvent::Count {
+                id,
+                count: controller.sidebar_count(id),
+            });
+        } else {
+            // A newly mounted host, a scope reset or batched changes need the
+            // current snapshot. Single completions only update their own badge.
+            cx.emit(ResourceWorkflowHostEvent::Counts(
+                controller.sidebar_counts(),
+            ));
+        }
     });
     effect(move || {
         let mut model = controller.view();

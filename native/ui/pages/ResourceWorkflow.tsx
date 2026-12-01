@@ -4,10 +4,10 @@ import { DetailSections } from "../components/DetailSections";
 import { effect, Scroll, signal, Text, View, untracked, type JSX } from "nsh";
 
 import { Button, Collapsible, Progress, Select } from "nsh/base";
-import { NodeUsage, WorkflowForwardPorts, WorkspaceSearch, ResourceWorkflowSearch, ResourceWorkflowScope, ResourceWorkflowTable, ResourceWorkflowInspector, ResourceWorkflowDocument, ResourceDataCopy, ResourceDataValue, ResourceWorkflowEditor, ResourceWorkflowDiff, type ResourceWorkflowView, type ResourceWorkflowAction, type ResourceWorkflowCommand, type ResourceTypeView, WorkspaceIcon } from "kithscope/workspace";
+import { NodeUsage, WorkflowForwardPorts, WorkspaceSearch, ResourceWorkflowSearch, ResourceWorkflowScope, ResourceWorkflowTable, ResourceWorkflowInspector, ResourceWorkflowDocument, ResourceDataCopy, ResourceDataValue, ResourceWorkflowEditor, ResourceWorkflowDiff, type ResourceWorkflowView, type TypeCountView, type ResourceWorkflowAction, type ResourceWorkflowCommand, type ResourceTypeView, WorkspaceIcon } from "kithscope/workspace";
 import { Control, DocumentPager, FormatChoice, MENU_ITEM, PopupLabel, Disclosure, Solid, popupSurface, popupGlass, Empty, IconButton, Inert, InertWhen, ListCount, Motion, Notice, ScopeBar, ScopeHeader, Section, SectionTabs, StatusText, font } from "../components/Controls";
 
-export const emptyWorkflow:ResourceWorkflowView = {connection:"Disconnected",state:"Disconnected",message:"",listTrust:"",catalogue:[],navigationTypes:[],catalogueOffset:0,catalogueSearch:"",catalogueResults:[],catalogueMatches:0,catalogueTotal:0,canonicalEventType:null,selectedType:null,selectedResource:null,namespaces:[],search:"",sort:"",descending:false,rowTotal:0,knownTotal:null,rowOffset:0,loading:false,refreshing:false,selectedRow:null,inspector:false,inspectorWidth:0,pages:[],activePage:null,resource:null,draftTarget:null,section:"overview",facts:[],detail:{sections:[],status:"",tone:"",limited:false,ports:[],links:[],owners:[]},references:[],managed:[],managedTotal:0,sectionState:"",sectionMessage:"",documentFailure:"",events:[],eventCount:null,valuesHidden:true,dataSupported:false,dataKeys:[],selectedDataKey:null,dataKeyVisible:false,schema:{kind:"",version:"",versions:[],nodes:[],limited:false,message:""},instancesType:null,canEdit:false,editing:false,review:false,editState:"draft",editDirty:false,observationRequired:false,busy:false,editMessage:"",reviewSummary:"",documentFormat:"yaml",documentOffset:0,documentTotal:0,documentNextOffset:null,recent:[],creating:false,serverDefaults:"",summary:{state:""},warnings:{state:"",message:"",total:0,named:0,items:[]},attention:{total:0,items:[],page:0},typeCounts:[],reveal:0,logs:0};
+export const emptyWorkflow:ResourceWorkflowView = {connection:"Disconnected",state:"Disconnected",message:"",listTrust:"",catalogue:[],navigationTypes:[],catalogueOffset:0,catalogueSearch:"",catalogueResults:[],catalogueMatches:0,catalogueTotal:0,catalogueGeneration:0,canonicalEventType:null,selectedType:null,selectedResource:null,namespaces:[],search:"",sort:"",descending:false,rowTotal:0,knownTotal:null,rowOffset:0,loading:false,refreshing:false,selectedRow:null,inspector:false,inspectorWidth:0,pages:[],activePage:null,resource:null,draftTarget:null,section:"overview",facts:[],detail:{sections:[],status:"",tone:"",limited:false,ports:[],links:[],owners:[]},references:[],managed:[],managedTotal:0,sectionState:"",sectionMessage:"",documentFailure:"",events:[],eventCount:null,valuesHidden:true,dataSupported:false,dataKeys:[],selectedDataKey:null,dataKeyVisible:false,schema:{kind:"",version:"",versions:[],nodes:[],limited:false,message:""},instancesType:null,canEdit:false,editing:false,review:false,editState:"draft",editDirty:false,observationRequired:false,busy:false,editMessage:"",reviewSummary:"",documentFormat:"yaml",documentOffset:0,documentTotal:0,documentNextOffset:null,recent:[],creating:false,serverDefaults:"",summary:{state:""},warnings:{state:"",message:"",total:0,named:0,items:[]},attention:{total:0,items:[],page:0},reveal:0,logs:0};
 export type SendWorkflow = (action:ResourceWorkflowAction, fields?:Partial<ResourceWorkflowCommand>)=>void;
 const groups = [
   {label:"Cluster",icon:"server",kinds:["Node","Namespace","Event","PriorityClass","RuntimeClass","APIService","CertificateSigningRequest","MutatingWebhookConfiguration","ValidatingWebhookConfiguration","ValidatingAdmissionPolicy","ValidatingAdmissionPolicyBinding"]},
@@ -30,7 +30,7 @@ export const apiVersion = (type:ResourceTypeView) => type.group?`${type.group}/$
 
 type SidebarCount={total:number;issues?:number};
 /** The sidebar's kinds by purpose. Standard destinations stay visible; only kinds the cluster serves enable them. */
-export function ResourceNavigation(props:{model:ResourceWorkflowView;active:boolean;nativeRoute:string;podCount?:SidebarCount|null;deploymentCount?:SidebarCount|null;connected:boolean;select:(type:ResourceTypeView)=>void;discover:()=>void;nativeGo:(route:"pods"|"deployments")=>void;send:SendWorkflow}) {
+export function ResourceNavigation(props:{countForKind:(id:number)=>TypeCountView|null;model:ResourceWorkflowView;active:boolean;nativeRoute:string;podCount?:SidebarCount|null;deploymentCount?:SidebarCount|null;connected:boolean;select:(type:ResourceTypeView)=>void;discover:()=>void;nativeGo:(route:"pods"|"deployments")=>void;send:SendWorkflow}) {
   // Workloads opens once a cluster is connected (closed before), and never
   // closes on its own: a reconnect or a brief state change does not flicker it.
   const expanded=signal<string[]>(untracked(()=>props.connected)?["Workloads"]:[]);
@@ -44,8 +44,13 @@ export function ResourceNavigation(props:{model:ResourceWorkflowView;active:bool
   // another's count is its last known or background count.
   const scopeKey=()=>`${props.model.connection}|${props.model.namespaces.join(",")}`;
   const seen=signal<Record<number,{total:number;seenAt:number;key:string}>>({});
+  let seenGeneration=untracked(()=>props.model.catalogueGeneration);
   effect(()=>{
     const m=props.model, id=m.selectedType;
+    if(seenGeneration!==m.catalogueGeneration) {
+      seenGeneration=m.catalogueGeneration;
+      seen.set({});
+    }
     if(id==null||m.state!=="Ready"||m.loading||m.refreshing||m.search) return;
     const key=scopeKey(), all=untracked(()=>seen()), prior=all[id];
     if(prior&&prior.total===m.rowTotal&&prior.key===key) return;
@@ -65,7 +70,7 @@ export function ResourceNavigation(props:{model:ResourceWorkflowView;active:bool
     // The newer of the last loaded list and the background count: opening a
     // kind keeps its count on screen while its list loads.
     const s=seen()[id], c=s&&s.key===scopeKey()?s:null;
-    const p=props.model.typeCounts.find(t=>t.id===id);
+    const p=props.countForKind(id);
     const best=c&&(!p||c.seenAt>=p.seenAt)?c:p;
     return best?{total:best.total}:null;
   };

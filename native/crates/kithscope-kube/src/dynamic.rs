@@ -758,9 +758,17 @@ impl Connection {
             remaining_item_count: Option<i64>,
         }
         let api = resource.api(self, namespace)?;
-        let request = kube::core::Request::new(api.resource_url())
+        let mut request = kube::core::Request::new(api.resource_url())
             .list(&ListParams::default().limit(1))
             .map_err(|_| err(ErrorKind::Validation, "Invalid API route."))?;
+        // Only the number of items and list metadata matter. Aggregated APIs
+        // that serve full objects can return ordinary JSON in the same request.
+        request.headers_mut().insert(
+            http::header::ACCEPT,
+            http::HeaderValue::from_static(
+                "application/json;as=PartialObjectMetadataList;g=meta.k8s.io;v=v1,application/json;q=0.9",
+            ),
+        );
         let _permit = self
             .requests
             .acquire()

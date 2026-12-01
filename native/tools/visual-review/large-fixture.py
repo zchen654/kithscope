@@ -176,7 +176,8 @@ insert = '''        large=LARGE
                 self.send_response(200);self.send_header('Content-Type','application/json');self.send_header('Transfer-Encoding','chunked');self.end_headers()
                 rate=large['updates'];started=time.monotonic();sent=0;churned=0;settled=True;version=int(query.get('resourceVersion',['100'])[0] or 100)
                 try:
-                    while time.monotonic()-started<240 and items:
+                    lifetime = min(240, int(query.get('timeoutSeconds', ['240'])[0]))
+                    while time.monotonic() - started < lifetime and items:
                         due=int((time.monotonic()-started)*rate)
                         while sent<due:
                             p=json.loads(json.dumps(items[(sent*7919)%len(items)]));version+=1;sent+=1
@@ -199,7 +200,8 @@ insert = '''        large=LARGE
                     self.wfile.write(b'0\\r\\n\\r\\n');self.wfile.flush()
                 except (BrokenPipeError,ConnectionResetError,ssl.SSLError): pass
                 return
-            limit=int(query.get('limit',['500'])[0] or 500);start=int(query.get('continue',['0'])[0] or 0)
+            limit = int(query.get('limit', ['0'])[0]) or len(items)
+            start = int(query.get('continue', ['0'])[0])
             page=items[start:start+limit];more=start+limit<len(items)
             body=dict(apiVersion='v1',kind='PodList',metadata=dict(resourceVersion='100'),items=page)
             if more:body['metadata']['continue']=str(start+limit);body['metadata']['remainingItemCount']=len(items)-start-limit

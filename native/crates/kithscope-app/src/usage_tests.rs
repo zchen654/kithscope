@@ -37,6 +37,23 @@ fn pods(app: &mut nsh_testing::Headless) {
 }
 
 #[test]
+fn reopening_overview_uses_the_metrics_received_on_the_pods_list() {
+    let fixture = fixture("320Mi");
+    fixture.control("metrics.json", &sample(None, "125m", "64Mi"));
+    let mut app = crate::tsx::tests::start();
+    connect(&mut app, &fixture);
+    app.press("label:Overview").unwrap();
+    app.wait_state("text:CPU · 125m").unwrap();
+    pods(&mut app);
+    app.wait_state("label:Pods >> text:1").unwrap();
+    fixture.control("metrics.json", &sample(None, "250m", "128Mi"));
+    app.wait_state("text:250m").unwrap();
+    app.press("label:Overview").unwrap();
+    app.wait_state("text:CPU · 250m").unwrap();
+    app.wait_state("text:Memory · 128.0 MiB").unwrap();
+}
+
+#[test]
 fn live_pod_rows_show_reported_usage_and_the_inspector_compares_it_to_limits() {
     let fixture = fixture("320Mi");
     fixture.control("metrics.json", &sample(None, "250m", "300Mi"));

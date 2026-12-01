@@ -1731,7 +1731,7 @@ async fn non_ui_current_metrics_provider() {
     // provider emitted these stale/mismatched bytes in this live environment.
     let mut stale = sample.clone();
     stale.state = MetricState::Stale;
-    let projected = workload_metrics(std::slice::from_ref(&pod), std::slice::from_ref(&stale));
+    let (projected, _) = workload_metrics(std::slice::from_ref(&pod), std::slice::from_ref(&stale));
     assert!(!projected.complete);
     assert!(projected.usage.cpu_cores.is_none() && projected.usage.memory_bytes.is_none());
     let mut wrong_uid = sample.clone();

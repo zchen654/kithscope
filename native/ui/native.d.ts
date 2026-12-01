@@ -644,6 +644,8 @@ export interface ResourceWorkflowView {
   catalogueResults: (ResourceTypeView)[];
   catalogueMatches: number;
   catalogueTotal: number;
+  /** Changes when discovery invalidates resource-type IDs. */
+  catalogueGeneration: number;
   canonicalEventType?: number | null;
   selectedType?: number | null;
   selectedResource?: ResourceTypeView | null;
@@ -715,8 +717,6 @@ export interface ResourceWorkflowView {
   warnings: WarningsView;
   /** What Needs attention names besides Pods, on the browsing cluster. */
   attention: AttentionListView;
-  /** Background sidebar counts for the current connection and namespaces. */
-  typeCounts: (TypeCountView)[];
   /** Counts resources a native inspector opened in a tab; a change shows it. */
   reveal: number;
   /** Counts workload logs this browser opened; a change shows their tab. */
@@ -1267,6 +1267,10 @@ export interface ResourceWorkflowHostProps extends ComponentHostProps {
   children?: JSX.Element;
   /** Bounded catalogue, facts and workflow state for presentation. */
   onChange?: (event: { value: ResourceWorkflowView }) => void;
+  /** Latest background totals and observation times for the sidebar. */
+  onCounts?: (event: { value: (TypeCountView)[] }) => void;
+  /** One completed count. An absent value removes the previous badge. */
+  onCount?: (event: { id: number; count: TypeCountView | null }) => void;
 }
 
 /** Owns accepted connections, retained investigations and native editor identity. */
@@ -1349,6 +1353,8 @@ export declare const WorkloadLogsAction: ((props: WorkloadLogsActionProps) => JS
 export interface WorkspaceProps extends ComponentHostProps {
   /** Ordered UI intent; repeated sequences and unknown tab keys are rejected. */
   command?: WorkspaceCommand | null;
+  /** A TSX page or command palette covers the native work area. */
+  workAreaCovered: boolean;
   /** TSX composes the shell and places retained native widgets below this owner. */
   children?: JSX.Element;
   /** Small accepted read model; excludes credentials, resource bodies and log buffers. */
