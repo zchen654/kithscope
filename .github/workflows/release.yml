@@ -34,19 +34,15 @@ jobs:
             https://github.com/longbridge/nsh/releases/download/v0.7.0/nsh-macos-arm64.tar.gz
           echo '5b2e5385e09a65ed63b178a8dd9cef03a9dcab204d2efc942300e0c5baea3853  nsh-release.tar.gz' | shasum -a 256 -c -
           tar -xzf nsh-release.tar.gz nsh/bin/nsh
-      - name: Prepare Neutron Developer ID and notarization credentials
+      - name: Prepare the Neutron Developer ID signing identity
         id: apple
         env:
           APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
           APPLE_DEVELOPER_ID_P12_BASE64: ${{ secrets.APPLE_DEVELOPER_ID_P12_BASE64 }}
           APPLE_DEVELOPER_ID_P12_PASSWORD: ${{ secrets.APPLE_DEVELOPER_ID_P12_PASSWORD }}
-          APPLE_NOTARY_KEY_ID: ${{ vars.APPLE_NOTARY_KEY_ID }}
-          APPLE_NOTARY_ISSUER_ID: ${{ vars.APPLE_NOTARY_ISSUER_ID }}
-          APPLE_NOTARY_PRIVATE_KEY: ${{ secrets.APPLE_NOTARY_PRIVATE_KEY }}
         run: |
           set -euo pipefail
-          for name in APPLE_TEAM_ID APPLE_DEVELOPER_ID_P12_BASE64 APPLE_DEVELOPER_ID_P12_PASSWORD \
-                      APPLE_NOTARY_KEY_ID APPLE_NOTARY_ISSUER_ID APPLE_NOTARY_PRIVATE_KEY; do
+          for name in APPLE_TEAM_ID APPLE_DEVELOPER_ID_P12_BASE64 APPLE_DEVELOPER_ID_P12_PASSWORD; do
             if [[ -z "${!name}" ]]; then
               echo "::error::Configure $name in the release environment."
               exit 1
@@ -56,9 +52,8 @@ jobs:
           work=$(mktemp -d "$RUNNER_TEMP/kithscope-apple.XXXXXXXX")
           keychain="$work/release.keychain-db"
           echo "keychain=$keychain" >> "$GITHUB_OUTPUT"
-          trap 'rm -f "$work/signing.p12" "$work/notary.p8"' EXIT
+          trap 'rm -f "$work/signing.p12"' EXIT
           printf '%s' "$APPLE_DEVELOPER_ID_P12_BASE64" | base64 -D > "$work/signing.p12"
-          printf '%s\n' "$APPLE_NOTARY_PRIVATE_KEY" > "$work/notary.p8"
           password=$(openssl rand -hex 32)
           echo "::add-mask::$password"
           security create-keychain -p "$password" "$keychain"
@@ -85,8 +80,6 @@ jobs:
             exit 1
           fi
           echo "identity=$identity" >> "$GITHUB_OUTPUT"
-          xcrun notarytool store-credentials kithscope-release --keychain "$keychain" \
-            --key "$work/notary.p8" --key-id "$APPLE_NOTARY_KEY_ID" --issuer "$APPLE_NOTARY_ISSUER_ID"
       - name: Sign, notarize and verify the app and installer
         env:
           CARGO_NET_OFFLINE: 'true'
@@ -94,8 +87,23 @@ jobs:
           APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
           APPLE_SIGNING_KEYCHAIN: ${{ steps.apple.outputs.keychain }}
           APPLE_SIGNING_IDENTITY: ${{ steps.apple.outputs.identity }}
+          APPLE_NOTARY_KEY_ID: ${{ vars.APPLE_NOTARY_KEY_ID }}
+          APPLE_NOTARY_ISSUER_ID: ${{ vars.APPLE_NOTARY_ISSUER_ID }}
+          APPLE_NOTARY_PRIVATE_KEY: ${{ secrets.APPLE_NOTARY_PRIVATE_KEY }}
         run: |
           set -euo pipefail
+          for name in APPLE_NOTARY_KEY_ID APPLE_NOTARY_ISSUER_ID APPLE_NOTARY_PRIVATE_KEY; do
+            if [[ -z "${!name}" ]]; then
+              echo "::error::Configure $name in the release environment."
+              exit 1
+            fi
+          done
+          work=$(mktemp -d "$RUNNER_TEMP/kithscope-notary.XXXXXXXX")
+          key="$work/auth.p8"
+          trap 'rm -f "$key"; rmdir "$work"' EXIT
+          (umask 077; printf '%s\n' "$APPLE_NOTARY_PRIVATE_KEY" > "$key")
+          unset APPLE_NOTARY_PRIVATE_KEY
+          export APPLE_NOTARY_KEY_PATH="$key"
           export RUSTFLAGS="--remap-path-prefix=$GITHUB_WORKSPACE=/src/kithscope --remap-path-prefix=$HOME=/build"
           pkg=native/artifacts/package
           python3 native/scripts/package-tsx-macos --release --output-dir "$pkg" \
