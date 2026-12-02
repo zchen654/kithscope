@@ -1,4 +1,4 @@
-import { computed, effect, platform, signal, Scroll, Text, View } from "nsh";
+import { computed, effect, openUrl, platform, signal, Scroll, Text, View } from "nsh";
 import { WorkspaceSearch, SettingsPane, type WorkspaceAction, type WorkspaceView } from "kithscope/workspace";
 import { Control, Empty, IconButton, Inert, PageHeader, Section, font } from "../components/Controls";
 import { ConnectionsPage, type SendConnections } from "../components/Connections";
@@ -87,14 +87,14 @@ function Row(props:{label:string;detail?:string;last?:boolean;children:any}) {
 
 /** Settings is a page in the workspace: it replaces the content while open,
  *  keeps its section and any unsaved form, and adds no work tab. */
-export function SettingsPage(props:{model:WorkspaceView;navigate:(action:WorkspaceAction)=>void;helpRequest?:number;connections:ConnectionsView;sendConnections:SendConnections}) {
+export function SettingsPage(props:{model:WorkspaceView;navigate:(action:WorkspaceAction)=>void;settingsRequest?:{section:"about"|"help"}|null;connections:ConnectionsView;sendConnections:SendConnections}) {
   const inert=Inert();
   const section = signal<string>("appearance");
   const search = signal("");
   const matches=(text:string)=>search().toLowerCase().trim().split(/\s+/).every(word=>text.toLowerCase().includes(word));
   const matchingGuides=()=>guides.filter(g=>matches([g.title,...g.steps].join(" ")));
   const matchingShortcuts=()=>shortcuts.filter(s=>matches(s.join(" ")));
-  effect(()=>{if((props.helpRequest??0)>0)section.set("help");});
+  effect(()=>{const request=props.settingsRequest; if(request)section.set(request.section);});
   const route = computed(()=>props.model.route);
   effect(()=>{if(route()==="connections")section.set("connections");});
   effect(()=>{if(section()==="connections")props.sendConnections("refresh");});
@@ -111,16 +111,19 @@ export function SettingsPage(props:{model:WorkspaceView;navigate:(action:Workspa
       <View class="flex-1 min-h-0">
         <View class={`flex-1 min-w-0 ${section()==="about"||section()==="help"||section()==="connections"?"hidden":""}`}><SettingsPane connections={false} shell={section()==="shell"} class="flex-1 min-w-0" /></View>
         <View accessibilityElementsHidden={section()!=="connections"} class={`absolute inset-0 bg-background ${section()==="connections"?"":"hidden"}`}><ConnectionsPage model={props.connections} send={props.sendConnections}/></View>
-        <If when={section()==="about"}><View class="absolute inset-0 px-7 pb-7 bg-background"><View class="max-w-[600px] gap-5">
+        <If when={section()==="about"}><Scroll class="absolute inset-0 bg-background"><View class="px-7 pb-7 max-w-[656px] gap-5">
           <View class="gap-[2px] px-[2px]">
             <Text class="text-[17px] leading-[22px] font-semibold text-foreground">Kithscope</Text>
+            <Text class={`${font.body} text-foreground`}>Native Kubernetes desktop client</Text>
             <Text class={`${font.caption} tabular-nums text-muted-foreground`}>Version {props.model.version}</Text>
           </View>
           <View class="rounded-[11px] bg-raised border border-line">
+            <Row label="Author" detail="zchen654 and Kithscope contributors"><Control outlined compact label="GitHub repository" onPress={()=>{void openUrl("https://github.com/zchen654/kithscope");}}/></Row>
+            <Row label="License" detail="Apache License 2.0"><Control outlined compact label="View license" onPress={()=>{void openUrl("https://github.com/zchen654/kithscope/blob/main/LICENSE");}}/></Row>
             <Row label="Keyboard shortcuts and task guides"><Control outlined compact icon="circle-help" label="Open Help" onPress={()=>section.set("help")}/></Row>
             <Row label="Saved connections" last><Control outlined compact icon="server" label="Manage connections" onPress={()=>section.set("connections")}/></Row>
           </View>
-        </View></View></If>
+        </View></Scroll></If>
         <If when={section()==="help"}><Scroll class="absolute inset-0 bg-background"><View class="px-7 gap-6 pb-8 max-w-[656px]">
           <View class="flex gap-2 items-center"><WorkspaceSearch disabled={inert()} label="Search Help" placeholder="Search tasks and keyboard shortcuts" value={search()} onChange={({value})=>search.set(value)} class="flex-1 min-w-0"/><If when={search()}><Control compact label="Clear search" onPress={()=>search.set("")}/></If></View>
           <If when={!matchingGuides().length&&!matchingShortcuts().length}><Empty message="No matching help"/></If>

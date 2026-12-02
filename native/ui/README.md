@@ -26,7 +26,7 @@ Build with `native/scripts/build-ui`, then `native/scripts/cargo-local build
 --release --locked -p kithscope-app`. Package in a new directory using
 `python3 native/scripts/package-tsx-macos --output-dir native/artifacts/NEW-NAME`.
 The candidate uses bundle ID `local.kithscope.tsx-workspace` and its own
-`Library/Application Support/Kithscope TSX Workspace/settings.json`. No preferences
+`Library/Application Support/Kithscope/settings.json`. No preferences
 or connection references are automatically migrated and Connect stays explicit.
 
 `pages/ResourceWorkflow.tsx` composes bounded facts and commands under a retained

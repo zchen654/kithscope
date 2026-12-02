@@ -120,6 +120,10 @@ Run from the repository root. `cargo-local` uses the pinned toolchain
 verifies the pinned NSH 0.7 tree plus its reviewed patch, offline.
 
 ```sh
+# Prepare the macOS disk image builder before the offline build.
+python3 -m venv .tools/dmg
+.tools/dmg/bin/pip install --only-binary=:all: --require-hashes -r native/assets/macos/dmg-requirements.txt
+export PATH="$PWD/.tools/dmg/bin:$PATH"
 export CARGO_NET_OFFLINE=true
 native/scripts/build-ui
 native/scripts/cargo-local test --workspace --locked --offline

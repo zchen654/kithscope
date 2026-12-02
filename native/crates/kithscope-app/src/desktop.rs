@@ -43,7 +43,7 @@ pub(super) fn run(trace: bool) -> Result<(), Box<dyn std::error::Error>> {
             .unwrap_or_else(|| crate::APP_ID.into()),
         #[cfg(target_os = "macos")]
         asset_base,
-        title: "Kithscope · TSX workspace".into(),
+        title: "Kithscope".into(),
         size: (1440, 900),
         trace,
         #[cfg(target_os = "macos")]

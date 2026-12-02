@@ -60,6 +60,7 @@ def expected_source_inputs():
     paths.update(native / 'dependencies/nsh-0.7' / name for name in
                  ('manifest.json', 'base-inventory.json', 'nsh-compat.patch'))
     paths.add(ROOT / APP_ICON)
+    paths.update(native / 'assets/macos' / name for name in ('Credits.html', 'installer.tiff', 'dmg-requirements.txt'))
     paths.add(native / 'ui/.nsh/native-description.json')
     require(not any(path.is_symlink() for path in paths), 'source symlink refused')
     return {str(path.relative_to(ROOT)) for path in paths}
@@ -253,6 +254,8 @@ def main():
         require(plist['LSMinimumSystemVersion'] == '14.0' and plist['CFBundleName'] == ('Kithscope Backend Development' if backend else 'Kithscope'), 'development bundle metadata differs')
         require(sha(app / 'Contents/Resources/Kithscope-LICENSE.txt') == build['source_inputs']['LICENSE'],
                 'bundled Kithscope license differs from source')
+        require(sha(app / 'Contents/Resources/Credits.html') == build['source_inputs']['native/assets/macos/Credits.html'],
+                'native About credits differ from source')
         icon = verify_app_icon(app, build)
         team = manifest.get('apple_team_id')
         if mode == 'release':

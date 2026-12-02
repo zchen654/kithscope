@@ -97,8 +97,7 @@ function App() {
   // like Pods and Deployments. Each kind keeps its query and scroll position
   // within the connection's current namespace scope.
   const listTabs = signal<{id:number|null;title:string}[]>([]);
-  // Help › Kithscope Help (⌘/) opens Settings at Help: task guides and shortcuts.
-  const helpRequest = signal(0);
+  const settingsRequest = signal<{section:"help"|"about"} | null>(null);
   // Settings is a page, not a tab. It stays mounted once opened, so a section
   // and an unsaved connection form survive a trip to a list and back.
   const settingsMounted = signal(false);
@@ -117,7 +116,7 @@ function App() {
   const sendHelm:SendHelm = (action,fields={})=>helmCommand.set({...fields,sequence:helmCommand().sequence+1,action});
   function showHelm() { go("closeUtility"); helmOpen.set(true); }
   effect(() => { if(model().settings) settingsMounted.set(true); });
-  function showHelp() { go("settings"); helpRequest.set(helpRequest()+1); }
+  function showSection(section:"help"|"about") { go("settings"); settingsRequest.set({section}); }
   const send:SendWorkflow = (action,fields={})=>{ if(action!=="listRecent"&&goToOpen()) goToOpen.set(false); workflowCommand.set({...fields,sequence:workflowCommand().sequence+1,action}); };
   // Pods and Deployments are native lists, not generic ones.
   function nativeGo(action:"pods"|"deployments") { generic.set(false); go(action); }
@@ -347,7 +346,8 @@ function App() {
     {label:"File",submenu:[{label:"Go to",shortcut:"mod+p",onSelect:openGoTo},{label:"New Resource",shortcut:"mod+n",onSelect:()=>newResource()},...(platform.os==="macos"?[{label:"Open Terminal",shortcut:"ctrl+`",onSelect:()=>openTerminal()}]:[]),{type:"separator"},{label:"Close Tab",shortcut:"mod+w",onSelect:closeActive}]},
     {label:"Edit",submenu:[{role:"undo"},{role:"redo"},{type:"separator"},{role:"cut"},{role:"copy"},{role:"paste"},{role:"selectAll"}]},
     {label:"Window",submenu:[{role:"minimize"},{role:"zoom"},{role:"toggleFullScreen"},{type:"separator"},{label:"Close Window",role:"close",shortcut:"mod+shift+w"}]},
-    {label:"Help",submenu:[{label:"Kithscope Help",shortcut:"mod+/",onSelect:showHelp}]},
+    {label:"Help",submenu:[{label:"Kithscope Help",shortcut:"mod+/",onSelect:()=>showSection("help")},
+      ...(platform.os==="macos"?[]:[{label:"About Kithscope",onSelect:()=>showSection("about")}])]},
   ]);
 
   function closeResourceTab(id:number) {
@@ -503,7 +503,7 @@ function App() {
           <Text class={`${font.section} text-foreground pt-2`}>No log sessions</Text>
           <View class="pt-2"><Control label="Open Pods" icon="box" onPress={()=>go("pods")}/></View>
         </View></If>
-        <If when={settingsMounted()}><InertWhen when={!model().settings}><View accessibilityElementsHidden={!model().settings} class={`absolute inset-0 bg-background ${layer(model().settings)}`}><SettingsPage model={model()} navigate={go} helpRequest={helpRequest()} connections={connections.model()} sendConnections={connections.send} /></View></InertWhen></If>
+        <If when={settingsMounted()}><InertWhen when={!model().settings}><View accessibilityElementsHidden={!model().settings} class={`absolute inset-0 bg-background ${layer(model().settings)}`}><SettingsPage model={model()} navigate={go} settingsRequest={settingsRequest()} connections={connections.model()} sendConnections={connections.send} /></View></InertWhen></If>
         <If when={model().route==="overview"&&!generic()&&!model().settings&&!model().editing}>
           <View class="absolute inset-0 bg-background"><Overview chooseFile={()=>{go("connections");connections.send("addFiles");}} pageIssues={step=>send("pageAttention",{value:String(step)})} model={model()} cluster={workflow().summary} warnings={workflow().warnings} attention={workflow().attention} inspect={uid=>{go("closeUtility");generic.set(true);send("openAttention",{value:uid});}} openEvents={workflow().canonicalEventType!=null?()=>{const t=servedTypes(workflow()).find(t=>t.id===workflow().canonicalEventType);if(t)openType(t);}:undefined} navigate={go} /></View>
         </If>

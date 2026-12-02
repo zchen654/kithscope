@@ -27,6 +27,11 @@ jobs:
       - uses: ./.github/actions/prepare
         with:
           ui-tools: 'true'
+      - name: Prepare the Finder disk image builder
+        run: |
+          python3 -m venv "$RUNNER_TEMP/dmg-tools"
+          "$RUNNER_TEMP/dmg-tools/bin/pip" install --only-binary=:all: --require-hashes -r native/assets/macos/dmg-requirements.txt
+          echo "$RUNNER_TEMP/dmg-tools/bin" >> "$GITHUB_PATH"
       - name: Prepare the pinned NSH manifest tool
         run: |
           set -euo pipefail
