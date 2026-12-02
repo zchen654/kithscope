@@ -47,7 +47,8 @@ with tempfile.TemporaryDirectory(dir=dest.parent, prefix='.kithscope-dmg-') as t
     artwork = root / 'native/assets/macos/installer.tiff'
     layout = {
         'title': 'Kithscope', 'background': str(artwork), 'icon-size': 72,
-        'window': {'size': {'width': 640, 'height': 374}},
+        # Finder includes the title bar in these bounds. Leave the artwork's full height for the icons.
+        'window': {'size': {'width': 640, 'height': 406}},
         'contents': [
             {'path': str(source_app), 'name': 'Kithscope.app', 'x': 175, 'y': 287},
             {'path': '/Applications', 'type': 'link', 'x': 465, 'y': 287},
