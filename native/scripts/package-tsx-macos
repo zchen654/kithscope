@@ -79,7 +79,7 @@ def source_inputs():
             relative = path.relative_to(native)
             if any(part in {'target', '.nsh', '__pycache__', 'node_modules'} for part in relative.parts):
                 continue
-            if path.is_file() and (path.suffix in {'.rs', '.toml', '.lock', '.tsx', '.ts', '.json', '.svg', '.jpg', '.qbc'} or path.name == 'LICENSE'):
+            if path.is_file() and (path.suffix in {'.rs', '.toml', '.lock', '.tsx', '.ts', '.json', '.svg', '.qbc'} or path.name == 'LICENSE'):
                 paths.add(path)
     paths.update(native / name for name in ['Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml'])
     paths.add(root / 'LICENSE')

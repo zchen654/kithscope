@@ -1620,18 +1620,6 @@ fn icon_name(name: &str) -> &'static str {
     }
 }
 
-/// An engraved detail from the installer, embedded for offline use on every desktop.
-#[component]
-pub fn AboutHarbor() -> impl IntoElement {
-    image(nsh_core::platform::clipboard::data_uri(
-        "image/jpeg",
-        include_bytes!("../assets/about-harbor.jpg"),
-    ))
-    .w_full()
-    .h_full()
-    .object_fit(nsh_core::ResizeMode::Cover)
-}
-
 /// Icons drawn natively, sharing the workspace's semantic ink.
 #[derive(Debug, Clone, PartialEq, Props)]
 pub struct WorkspaceIconProps {
@@ -1709,7 +1697,6 @@ pub fn registry() -> Registry {
         .register::<crate::helm_ui::HelmReviewDiff>()
         .register::<crate::helm_ui::HelmValues>()
         .register::<crate::helm_ui::HelmRegistryPassword>()
-        .register::<AboutHarbor>()
         .register::<WorkspaceIcon>()
         .register::<WorkspaceSearch>();
     registry
@@ -2030,9 +2017,10 @@ pub(crate) mod tests {
         app.press("label:Clear search").unwrap();
         app.wait_state("text:Connect to a cluster").unwrap();
         app.press("label:Settings About").unwrap();
+        app.wait_state("role:heading[About Kithscope]").unwrap();
         app.wait_state("text:By zchen654 and contributors").unwrap();
-        app.wait_state("label:GitHub").unwrap();
-        app.wait_state("label:Apache 2.0").unwrap();
+        app.wait_state("role:link[GitHub repository]").unwrap();
+        app.wait_state("role:link[Apache 2.0 license]").unwrap();
         app.press("label:Settings Help").unwrap();
         app.wait_state("label:Search Help").unwrap();
     }
@@ -2062,7 +2050,7 @@ pub(crate) mod tests {
         );
         app.wait_state("label:Appearance System").unwrap();
         app.press("label:Settings About").unwrap();
-        app.wait_state("label:GitHub").unwrap();
+        app.wait_state("role:link[GitHub repository]").unwrap();
         app.press("label:Settings Connections").unwrap();
         assert_eq!(
             app.screen().input_text("label:Kubeconfig path").unwrap(),

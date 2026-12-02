@@ -1,5 +1,7 @@
-import { computed, effect, openUrl, platform, signal, Scroll, Text, View } from "nsh";
-import { AboutHarbor, WorkspaceSearch, SettingsPane, type WorkspaceAction, type WorkspaceView } from "kithscope/workspace";
+import { computed, effect, platform, signal, Scroll, Text, View } from "nsh";
+import { Link } from "nsh/base";
+import { updateActionLabel, type useAppUpdate } from "../components/AppUpdate";
+import { WorkspaceSearch, SettingsPane, type WorkspaceAction, type WorkspaceView } from "kithscope/workspace";
 import { Control, Empty, IconButton, Inert, PageHeader, Section, font } from "../components/Controls";
 import { ConnectionsPage, type SendConnections } from "../components/Connections";
 import type { ConnectionsView } from "kithscope/workspace";
@@ -76,7 +78,7 @@ const sections=[
 
 /** Settings is a page in the workspace: it replaces the content while open,
  *  keeps its section and any unsaved form, and adds no work tab. */
-export function SettingsPage(props:{model:WorkspaceView;navigate:(action:WorkspaceAction)=>void;helpRequest?:number;connections:ConnectionsView;sendConnections:SendConnections}) {
+export function SettingsPage(props:{update:ReturnType<typeof useAppUpdate>;model:WorkspaceView;navigate:(action:WorkspaceAction)=>void;helpRequest?:number;connections:ConnectionsView;sendConnections:SendConnections}) {
   const inert=Inert();
   const section = signal<string>("appearance");
   const search = signal("");
@@ -94,29 +96,28 @@ export function SettingsPage(props:{model:WorkspaceView;navigate:(action:Workspa
         <Control align="start" label={s().title} accessibilityLabel={s().label} icon={s().icon} weight="medium" selected={section()===s().id} onPress={()=>section.set(s().id)} />}</Each>
     </View>
     <View class="flex-1 min-w-0">
-      <PageHeader title={title()}>
+      <PageHeader title={section()==="about"?"About Kithscope":title()}>
         <IconButton label="Close settings" tooltip="Close settings (⌘W)" icon="x" regular onPress={()=>props.navigate("closeUtility")} />
       </PageHeader>
       <View class="flex-1 min-h-0">
         <View class={`flex-1 min-w-0 ${section()==="about"||section()==="help"||section()==="connections"?"hidden":""}`}><SettingsPane connections={false} shell={section()==="shell"} class="flex-1 min-w-0" /></View>
         <View accessibilityElementsHidden={section()!=="connections"} class={`absolute inset-0 bg-background ${section()==="connections"?"":"hidden"}`}><ConnectionsPage model={props.connections} send={props.sendConnections}/></View>
-        <If when={section()==="about"}><Scroll class="absolute inset-0 bg-background"><View class="px-7 pb-7 pt-1">
-          <View class="w-full max-w-[548px] flex-row rounded-[11px] overflow-hidden border border-line bg-card">
-            <View class="flex-1 min-w-0 p-5 gap-4">
-              <View class="gap-1">
-                <Text role="header" class="text-[30px] leading-[36px] font-semibold text-foreground">Kithscope</Text>
-                <Text class={`${font.caption} tabular-nums text-muted-foreground`}>Version {props.model.version}</Text>
-              </View>
-              <View class="gap-2 items-start">
-                <Text class={`${font.body} text-foreground`}>By zchen654 and contributors</Text>
-                <View class="flex-row flex-wrap gap-2">
-                  <Control compact outlined label="GitHub" icon="arrow-right" onPress={()=>{void openUrl("https://github.com/zchen654/kithscope");}}/>
-                  <Control compact outlined label="Apache 2.0" icon="file-text" onPress={()=>{void openUrl("https://github.com/zchen654/kithscope/blob/main/LICENSE");}}/>
-                </View>
-              </View>
-            </View>
-            <View accessibilityElementsHidden class="w-1/3 overflow-hidden"><AboutHarbor class="absolute inset-0"/></View>
+        <If when={section()==="about"}><Scroll class="absolute inset-0 bg-background"><View class="px-7 pb-7 gap-4 items-start">
+          <View class="gap-1">
+            <Text class={`${font.body} tabular-nums text-foreground`}>Version {props.model.version}</Text>
+            <Text class={`${font.caption} text-muted-foreground`}>By zchen654 and contributors</Text>
           </View>
+          <View class="flex-row flex-wrap items-center gap-4">
+            <AboutLink label="GitHub repository" href="https://github.com/zchen654/kithscope"/>
+            <AboutLink label="Apache 2.0 license" href="https://github.com/zchen654/kithscope/blob/main/LICENSE"/>
+          </View>
+          <If when={props.update.supported}><View class="items-start gap-2">
+            <If when={props.update.state()} else={<Control compact outlined label={props.update.checking() ? "Checking for updates…" : "Check for updates"}
+              disabled={props.update.checking()} onPress={()=>{void props.update.check(true);}}/>}>{state=>
+              <Control compact outlined label={updateActionLabel(state())} disabled={state().phase==="downloading" || state().phase==="restarting"}
+                onPress={()=>{void props.update.activate();}}/>}</If>
+            <If when={props.update.checkStatus()}>{message=><Text accessibilityLiveRegion="polite" class={`${font.caption} text-muted-foreground`}>{message()}</Text>}</If>
+          </View></If>
         </View></Scroll></If>
         <If when={section()==="help"}><Scroll class="absolute inset-0 bg-background"><View class="px-7 gap-6 pb-8 max-w-[656px]">
           <View class="flex gap-2 items-center"><WorkspaceSearch disabled={inert()} label="Search Help" placeholder="Search tasks and keyboard shortcuts" value={search()} onChange={({value})=>search.set(value)} class="flex-1 min-w-0"/><If when={search()}><Control compact label="Clear search" onPress={()=>search.set("")}/></If></View>
@@ -138,4 +139,12 @@ export function SettingsPage(props:{model:WorkspaceView;navigate:(action:Workspa
       </View>
     </View>
   </View>;
+}
+
+function AboutLink(props:{label:string;href:string}) {
+  const inert=Inert();
+  return <Link href={props.href} accessibilityLabel={props.label} disabled={inert()}
+    class="min-h-[24px] justify-center rounded-sm focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2">
+    <Text class={`${font.body} underline text-primary`}>{props.label}</Text>
+  </Link>;
 }

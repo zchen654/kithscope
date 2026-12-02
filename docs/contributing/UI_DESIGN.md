@@ -1901,10 +1901,10 @@ Automatic.
   result state.
 - Help distinguishes local drafts, server dry-run validation and Apply.
 
-**About.** Use Kithscope as the desktop application name. Settings › About shows
-a compact, left-aligned product card. The name, installed version, author credit and
-outlined GitHub and Apache 2.0 controls sit beside an engraved detail of the
-installer lighthouse. The illustration is decorative and excluded from accessibility.
+**About.** Use Kithscope as the desktop application name. Settings › About uses a single
+“About Kithscope” heading, installed version, author credit, and underlined
+repository and license links. Mac builds with a configured updater also show
+a manual check and share the title bar’s download and restart state.
 The macOS application menu opens the standard About panel with the same credits.
 On Linux and Windows, open About from the Settings sidebar.
 
