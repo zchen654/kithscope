@@ -2002,7 +2002,7 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn help_search_filters_tasks_and_shortcuts_and_about_opens_help() {
+    fn help_search_filters_and_about_shows_project_links() {
         let mut app = start();
         app.press("label:Settings").unwrap();
         app.press("label:Settings Help").unwrap();
@@ -2017,11 +2017,10 @@ pub(crate) mod tests {
         app.press("label:Clear search").unwrap();
         app.wait_state("text:Connect to a cluster").unwrap();
         app.press("label:Settings About").unwrap();
-        app.wait_state("text:zchen654 and Kithscope contributors")
-            .unwrap();
-        app.wait_state("label:GitHub repository").unwrap();
-        app.wait_state("label:View license").unwrap();
-        app.press("label:Open Help").unwrap();
+        app.wait_state("text:By zchen654 and contributors").unwrap();
+        app.wait_state("label:GitHub").unwrap();
+        app.wait_state("label:Apache 2.0").unwrap();
+        app.press("label:Settings Help").unwrap();
         app.wait_state("label:Search Help").unwrap();
     }
 
@@ -2050,7 +2049,7 @@ pub(crate) mod tests {
         );
         app.wait_state("label:Appearance System").unwrap();
         app.press("label:Settings About").unwrap();
-        app.wait_state("label:Open Help").unwrap();
+        app.wait_state("label:GitHub").unwrap();
         app.press("label:Settings Connections").unwrap();
         assert_eq!(
             app.screen().input_text("label:Kubeconfig path").unwrap(),

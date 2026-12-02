@@ -50,8 +50,8 @@ with tempfile.TemporaryDirectory(dir=dest.parent, prefix='.kithscope-dmg-') as t
         # Finder includes the title bar in these bounds. Leave the artwork's full height for the icons.
         'window': {'size': {'width': 640, 'height': 406}},
         'contents': [
-            {'path': str(source_app), 'name': 'Kithscope.app', 'x': 175, 'y': 287},
-            {'path': '/Applications', 'type': 'link', 'x': 465, 'y': 287},
+            {'path': str(source_app), 'name': 'Kithscope.app', 'x': 165, 'y': 265},
+            {'path': '/Applications', 'type': 'link', 'x': 471, 'y': 265},
         ],
     }
     settings = work / 'layout.json'

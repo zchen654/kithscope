@@ -74,17 +74,6 @@ const sections=[
   {id:"about",title:"About",icon:"info",label:"Settings About"},
 ] as const;
 
-/** A row in a grouped Settings list: label on the left, its control on the right. */
-function Row(props:{label:string;detail?:string;last?:boolean;children:any}) {
-  return <View class="min-h-[46px] px-[14px] py-2 flex-row items-center gap-4" classList={{"border-b border-line":!props.last}}>
-    <View class="flex-1 min-w-0 gap-[1px]">
-      <Text class={`${font.body} text-foreground`}>{props.label}</Text>
-      <If when={props.detail}><Text class={`${font.caption} text-muted-foreground`}>{props.detail}</Text></If>
-    </View>
-    {props.children}
-  </View>;
-}
-
 /** Settings is a page in the workspace: it replaces the content while open,
  *  keeps its section and any unsaved form, and adds no work tab. */
 export function SettingsPage(props:{model:WorkspaceView;navigate:(action:WorkspaceAction)=>void;helpRequest?:number;connections:ConnectionsView;sendConnections:SendConnections}) {
@@ -111,17 +100,15 @@ export function SettingsPage(props:{model:WorkspaceView;navigate:(action:Workspa
       <View class="flex-1 min-h-0">
         <View class={`flex-1 min-w-0 ${section()==="about"||section()==="help"||section()==="connections"?"hidden":""}`}><SettingsPane connections={false} shell={section()==="shell"} class="flex-1 min-w-0" /></View>
         <View accessibilityElementsHidden={section()!=="connections"} class={`absolute inset-0 bg-background ${section()==="connections"?"":"hidden"}`}><ConnectionsPage model={props.connections} send={props.sendConnections}/></View>
-        <If when={section()==="about"}><Scroll class="absolute inset-0 bg-background"><View class="px-7 pb-7 max-w-[656px] gap-5">
-          <View class="gap-[2px] px-[2px]">
+        <If when={section()==="about"}><Scroll class="absolute inset-0 bg-background"><View class="px-7 pb-7 gap-3 items-start">
+          <View class="gap-1">
             <Text class="text-[17px] leading-[22px] font-semibold text-foreground">Kithscope</Text>
-            <Text class={`${font.body} text-foreground`}>Native Kubernetes desktop client</Text>
             <Text class={`${font.caption} tabular-nums text-muted-foreground`}>Version {props.model.version}</Text>
           </View>
-          <View class="rounded-[11px] bg-raised border border-line">
-            <Row label="Author" detail="zchen654 and Kithscope contributors"><Control outlined compact label="GitHub repository" onPress={()=>{void openUrl("https://github.com/zchen654/kithscope");}}/></Row>
-            <Row label="License" detail="Apache License 2.0"><Control outlined compact label="View license" onPress={()=>{void openUrl("https://github.com/zchen654/kithscope/blob/main/LICENSE");}}/></Row>
-            <Row label="Keyboard shortcuts and task guides"><Control outlined compact icon="circle-help" label="Open Help" onPress={()=>section.set("help")}/></Row>
-            <Row label="Saved connections" last><Control outlined compact icon="server" label="Manage connections" onPress={()=>section.set("connections")}/></Row>
+          <Text class={`${font.body} text-foreground`}>By zchen654 and contributors</Text>
+          <View class="flex-row flex-wrap items-center gap-2">
+            <Control compact label="GitHub" onPress={()=>{void openUrl("https://github.com/zchen654/kithscope");}}/>
+            <Control compact label="Apache 2.0" onPress={()=>{void openUrl("https://github.com/zchen654/kithscope/blob/main/LICENSE");}}/>
           </View>
         </View></Scroll></If>
         <If when={section()==="help"}><Scroll class="absolute inset-0 bg-background"><View class="px-7 gap-6 pb-8 max-w-[656px]">

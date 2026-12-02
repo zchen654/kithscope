@@ -1902,13 +1902,13 @@ Automatic.
 - Help distinguishes local drafts, server dry-run validation and Apply.
 
 **About.** Use Kithscope as the desktop application name. Settings › About shows
-the version, author, repository and license, with Open Help and Manage connections.
+the version, author credit, and two links, GitHub and Apache 2.0.
 The macOS application menu opens the standard About panel with the same credits.
 On Linux and Windows, open About from the Settings sidebar.
 
-**Mac installer.** The Finder window shows the Night Watch lighthouse above a
-single drag instruction. The app sits on the left and Applications on the right,
-with an arrow between them. Both are ordinary Finder items with readable names.
+**Mac installer.** An engraved lighthouse and nautical chart fill the Finder window.
+Beneath the drag instruction, a dashed red route points from the app on the left
+to Applications on the right. Both are ordinary Finder items with readable names.
 
 ## Keyboard and accessibility
 
