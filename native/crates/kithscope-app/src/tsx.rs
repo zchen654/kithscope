@@ -2017,7 +2017,7 @@ pub(crate) mod tests {
         app.press("label:Clear search").unwrap();
         app.wait_state("text:Connect to a cluster").unwrap();
         app.press("label:Settings About").unwrap();
-        app.wait_state("role:heading[About Kithscope]").unwrap();
+        app.wait_state("role:header[About Kithscope]").unwrap();
         app.wait_state("text:By zchen654 and contributors").unwrap();
         app.wait_state("role:link[GitHub repository]").unwrap();
         app.wait_state("role:link[Apache 2.0 license]").unwrap();
