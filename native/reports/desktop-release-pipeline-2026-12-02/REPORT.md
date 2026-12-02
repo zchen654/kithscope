@@ -1,0 +1,7 @@
+# Windows and Ubuntu release packaging · 2 December 2026
+
+Release tags now run the existing Windows x64 ZIP and Ubuntu 24.04 amd64 Debian package jobs alongside macOS. Each native runner builds the tagged source with target-specific notices and records its package checksum. Fresh runners verify the checksum, extract or install the package, and launch a synthetic workspace. The release draft waits for every platform and includes a single SHA256SUMS file. Windows and Ubuntu remain experimental manual downloads.
+
+The previously shipped v0.1.0 ZIP and Debian package from [the successful hosted packaging run](https://github.com/zchen654/kithscope/actions/runs/46245613322) matched their published checksums. A local Ubuntu 24.04 rehearsal ran the workflow’s checksum and draft shell steps with those two artifacts, synthetic macOS inputs, and a recording substitute for the GitHub CLI. It assembled all seven attachments and rejected a modified ZIP and a missing Debian package. Notice collection for the current source resolved all texts for 427 Windows and 445 Linux packages. Actionlint and ShellCheck passed with the existing custom macOS runner label allowed.
+
+The combined workflow awaits its first hosted tag run. The [v0.1.2 macOS job](https://github.com/zchen654/kithscope/actions/runs/46677206487) previously failed to acquire its runner. The manual Windows and Ubuntu packaging workflow remains available independently.

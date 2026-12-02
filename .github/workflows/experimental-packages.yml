@@ -1,5 +1,11 @@
 name: Experimental desktop packages
 on:
+  workflow_call:
+    inputs:
+      tag:
+        description: Release tag to package
+        required: true
+        type: string
   workflow_dispatch:
     inputs:
       tag:
@@ -37,7 +43,8 @@ jobs:
         run: git config --global core.autocrlf false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          ref: refs/tags/${{ env.TAG }}
+          # Tag pushes build the triggering commit even if the ref moves while jobs queue.
+          ref: ${{ github.event_name == 'push' && github.sha || format('refs/tags/{0}', env.TAG) }}
           fetch-depth: 0
           persist-credentials: false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -64,6 +71,11 @@ jobs:
           py=python3
           if [[ "$RUNNER_OS" == Windows ]]; then py=python; fi
           "$py" .packaging/native/scripts/package-experimental-desktop --tag "$TAG" --notices notices --output dist
+      - name: Record the package checksum
+        working-directory: dist
+        run: |
+          set -euo pipefail
+          sha256sum --binary Kithscope-* > "$TARGET.sha256"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: experimental-${{ matrix.os }}
@@ -91,6 +103,7 @@ jobs:
           KUBECONFIG: ${{ runner.temp }}/unused-kubeconfig
         run: |
           set -euo pipefail
+          (cd dist && sha256sum --check ./*.sha256)
           if [[ "$RUNNER_OS" == Linux ]]; then
             sudo apt-get update -qq
             sudo apt-get install -y ./dist/*.deb xvfb xauth dbus-daemon
