@@ -1,6 +1,6 @@
 import { Canvas, cleanup, effect, openUrl, platform, signal, Text, token, View } from "nsh";
 import { Button, Tooltip } from "nsh/base";
-import { checkForUpdate, downloadUpdate, installAndRestart, type AppUpdate } from "nsh/updater";
+import { checkForUpdate, downloadUpdate, installAndRestart, shellInfo, type AppUpdate } from "nsh/updater";
 import { WorkspaceIcon } from "kithscope/workspace";
 import { Control, font, IconButton, Motion } from "./Controls";
 
@@ -16,13 +16,31 @@ export function useAppUpdate(workspaceReady: () => boolean) {
   let generation = 0;
   cleanup(() => { generation++; });
 
-  effect(() => {
-    if (platform.os !== "macos" || checked || !workspaceReady()) return;
-    checked = true;
+  const supported = platform.os === "macos" && shellInfo().version != null;
+  const checking = signal(false);
+  const checkStatus = signal("");
+
+  async function check(manual: boolean) {
+    if (!supported || checking() || state()) return;
     const request = ++generation;
-    void checkForUpdate().then(offer => {
-      if (request === generation && offer) state.set({phase:"available", offer});
-    }).catch(() => {});
+    checking.set(true);
+    checkStatus.set("");
+    try {
+      const offer = await checkForUpdate();
+      if (request !== generation) return;
+      if (offer) state.set({phase:"available", offer});
+      else if (manual) checkStatus.set("Kithscope is up to date.");
+    } catch {
+      if (manual && request === generation) checkStatus.set("Couldn’t check for updates. Try again.");
+    } finally {
+      if (request === generation) checking.set(false);
+    }
+  }
+
+  effect(() => {
+    if (!supported || checked || !workspaceReady()) return;
+    checked = true;
+    void check(false);
   });
 
   async function activate() {
@@ -68,7 +86,20 @@ export function useAppUpdate(workspaceReady: () => boolean) {
     }
   }
 
-  return {state, notice, activate};
+  return {supported, state, notice, activate, checking, checkStatus, check};
+}
+
+function downloadProgress(percent: number | null) {
+  return percent === null ? "Downloading…" : `Downloading · ${percent}%`;
+}
+
+export function updateActionLabel(state: State) {
+  switch (state.phase) {
+    case "available": return `Download Kithscope ${state.offer.version}`;
+    case "downloading": return `${downloadProgress(state.percent)} · Kithscope ${state.offer.version}`;
+    case "ready": return "Restart Kithscope to update";
+    case "restarting": return "Restarting Kithscope";
+  }
 }
 
 export function AppUpdateButton(props: {state: State; onPress: () => void}) {
@@ -76,17 +107,12 @@ export function AppUpdateButton(props: {state: State; onPress: () => void}) {
   const downloading = () => props.state.phase === "downloading";
   const available = () => props.state.phase === "available";
   const percent = () => props.state.phase === "downloading" ? props.state.percent : null;
-  const progress = () => percent() === null ? "Downloading…" : `Downloading · ${percent()}%`;
-  const label = () => {
-    if (available()) return `Download Kithscope ${props.state.offer.version}`;
-    if (downloading()) return `${progress()} · Kithscope ${props.state.offer.version}`;
-    return props.state.phase === "ready" ? "Restart Kithscope to update" : "Restarting Kithscope";
-  };
+  const progress = () => downloadProgress(percent());
   // Keep the tooltip node while the percent text changes, so a visible hint stays open.
   const hint = <Tooltip offset={6} class="rounded-(--radius) bg-foreground px-2.5 py-1.5 shadow-md">
     <Text class={`${font.label} text-background`}>{available() ? `Version ${props.state.offer.version} is available` : downloading() ? progress() : "Restart to update"}</Text>
   </Tooltip>;
-  return <Button testID="app-update" accessibilityLabel={label()} busy={downloading() || props.state.phase === "restarting"}
+  return <Button testID="app-update" accessibilityLabel={updateActionLabel(props.state)} busy={downloading() || props.state.phase === "restarting"}
     tooltip={hint}
     onPress={props.onPress}
     class="size-7 shrink-0 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2"

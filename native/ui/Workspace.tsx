@@ -503,7 +503,7 @@ function App() {
           <Text class={`${font.section} text-foreground pt-2`}>No log sessions</Text>
           <View class="pt-2"><Control label="Open Pods" icon="box" onPress={()=>go("pods")}/></View>
         </View></If>
-        <If when={settingsMounted()}><InertWhen when={!model().settings}><View accessibilityElementsHidden={!model().settings} class={`absolute inset-0 bg-background ${layer(model().settings)}`}><SettingsPage model={model()} navigate={go} helpRequest={helpRequest()} connections={connections.model()} sendConnections={connections.send} /></View></InertWhen></If>
+        <If when={settingsMounted()}><InertWhen when={!model().settings}><View accessibilityElementsHidden={!model().settings} class={`absolute inset-0 bg-background ${layer(model().settings)}`}><SettingsPage update={update} model={model()} navigate={go} helpRequest={helpRequest()} connections={connections.model()} sendConnections={connections.send} /></View></InertWhen></If>
         <If when={model().route==="overview"&&!generic()&&!model().settings&&!model().editing}>
           <View class="absolute inset-0 bg-background"><Overview chooseFile={()=>{go("connections");connections.send("addFiles");}} pageIssues={step=>send("pageAttention",{value:String(step)})} model={model()} cluster={workflow().summary} warnings={workflow().warnings} attention={workflow().attention} inspect={uid=>{go("closeUtility");generic.set(true);send("openAttention",{value:uid});}} openEvents={workflow().canonicalEventType!=null?()=>{const t=servedTypes(workflow()).find(t=>t.id===workflow().canonicalEventType);if(t)openType(t);}:undefined} navigate={go} /></View>
         </If>

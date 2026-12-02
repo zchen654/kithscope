@@ -120,6 +120,10 @@ Run from the repository root. `cargo-local` uses the pinned toolchain
 verifies the pinned NSH 0.7 tree plus its reviewed patch, offline.
 
 ```sh
+# Prepare the macOS disk image builder before the offline build.
+python3 -m venv .tools/dmg
+.tools/dmg/bin/pip install --only-binary=:all: --require-hashes -r native/assets/macos/dmg-requirements.txt
+export PATH="$PWD/.tools/dmg/bin:$PATH"
 export CARGO_NET_OFFLINE=true
 native/scripts/build-ui
 native/scripts/cargo-local test --workspace --locked --offline
@@ -170,15 +174,21 @@ change requires a new DMG bootstrap for users trusting the previous key. Keep
 the signing key in the release environment and use a disposable `nsh keygen`
 key for local verification.
 
-The macOS tag workflow uses the version in `native/Cargo.toml`. It signs the app
+The desktop release workflow uses the version in `native/Cargo.toml`. It signs the app
 with Hardened Runtime and a secure timestamp, signs the DMG that contains it,
 and submits the DMG once. The runner passes the API key to `notarytool`
 from a private temporary file that it deletes after packaging. Apple issues a
 ticket for both the image and the enclosed app. The workflow staples the image
 and the identical app used for the updater archive. It smoke-tests the mounted DMG and uses `audit-package --dmg
 PATH --update-dist PATH` to verify the staples on the final image and the app
-extracted from the updater archive. The draft contains both packages, the
-signed manifest and checksums. Review the complete draft before publishing
+extracted from the updater archive.
+
+The same tag builds an unsigned Windows x64 ZIP on Windows and an Ubuntu
+24.04 amd64 Debian package on Ubuntu. On fresh runners, CI extracts the ZIP or
+installs the Debian package and opens a synthetic workspace from the shipped binary.
+The draft waits for all three platforms and includes the DMG, macOS updater archive,
+signed macOS update manifest, Windows ZIP, Ubuntu package and combined SHA-256
+checksums. Review the complete draft before publishing
 it as the latest release. The signed manifest points to the version-specific
 archive. To verify it with a prior installation’s trust, add
 `--bootstrap-app PATH` to the audit. The archive audit needs OpenSSL 3 or later.

@@ -1,4 +1,4 @@
-name: macOS release
+name: Desktop release
 on:
   push:
     tags: ['v*']
@@ -8,7 +8,12 @@ concurrency:
   group: release-${{ github.ref }}
   cancel-in-progress: false
 jobs:
+  experimental-desktop:
+    uses: ./.github/workflows/experimental-packages.yml
+    with:
+      tag: ${{ github.ref_name }}
   package:
+    name: Package signed macOS release
     runs-on: xcode-27
     timeout-minutes: 120
     environment: release
@@ -27,6 +32,11 @@ jobs:
       - uses: ./.github/actions/prepare
         with:
           ui-tools: 'true'
+      - name: Prepare the Finder disk image builder
+        run: |
+          python3 -m venv "$RUNNER_TEMP/dmg-tools"
+          "$RUNNER_TEMP/dmg-tools/bin/pip" install --only-binary=:all: --require-hashes -r native/assets/macos/dmg-requirements.txt
+          echo "$RUNNER_TEMP/dmg-tools/bin" >> "$GITHUB_PATH"
       - name: Prepare the pinned NSH manifest tool
         run: |
           set -euo pipefail
@@ -157,7 +167,7 @@ jobs:
           compression-level: 0
   draft:
     runs-on: ubuntu-24.04
-    needs: package
+    needs: [package, experimental-desktop]
     permissions:
       contents: write
     steps:
@@ -165,6 +175,14 @@ jobs:
         with:
           name: macos-release
           path: dist
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: experimental-windows-2025
+          path: windows
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: experimental-ubuntu-24.04
+          path: ubuntu
       - name: Create the complete release draft
         working-directory: dist
         env:
@@ -172,9 +190,13 @@ jobs:
         run: |
           set -euo pipefail
           version="${GITHUB_REF_NAME#v}"
-          sha256sum --check SHA256SUMS
+          windows="Kithscope-$version-experimental-windows-x64.zip"
+          ubuntu="Kithscope-$version-experimental-ubuntu24.04-amd64.deb"
+          cp "../windows/$windows" "../ubuntu/$ubuntu" .
+          cat ../windows/x86_64-pc-windows-msvc.sha256 ../ubuntu/x86_64-unknown-linux-gnu.sha256 >> SHA256SUMS
+          sha256sum --check --strict SHA256SUMS
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --draft \
             --title "Kithscope $GITHUB_REF_NAME" \
-            --notes 'Native Kubernetes desktop client for Apple silicon, macOS 14 or later. Open the Developer ID-signed and Apple-notarized DMG and drag Kithscope into Applications. Linux and Windows are available as experimental source targets.' \
+            --notes 'On Apple silicon with macOS 14 or later, open the Developer ID-signed and Apple-notarized DMG and drag Kithscope into Applications. On Windows x64, extract the experimental unsigned ZIP and open Kithscope.exe. On Ubuntu 24.04 amd64, install the experimental .deb.' \
             "Kithscope-$version-macos-arm64.dmg" "Kithscope-$version-macos-aarch64.tar.gz" \
-            latest.json latest.json.sig SHA256SUMS
+            "$windows" "$ubuntu" latest.json latest.json.sig SHA256SUMS

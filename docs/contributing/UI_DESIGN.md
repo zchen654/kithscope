@@ -1901,7 +1901,16 @@ Automatic.
   result state.
 - Help distinguishes local drafts, server dry-run validation and Apply.
 
-**About.** The version, with direct Open Help and Manage connections actions.
+**About.** Use Kithscope as the desktop application name. Settings › About uses a single
+“About Kithscope” heading, installed version, author credit, and underlined
+repository and license links. Mac builds with a configured updater also show
+a manual check and share the title bar’s download and restart state.
+The macOS application menu opens the standard About panel with the same credits.
+On Linux and Windows, open About from the Settings sidebar.
+
+**Mac installer.** An engraved lighthouse and nautical chart fill the Finder window.
+Beneath the drag instruction, a dashed red route points from the app on the left
+to Applications on the right. Both are ordinary Finder items with readable names.
 
 ## Keyboard and accessibility
 

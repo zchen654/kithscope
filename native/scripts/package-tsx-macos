@@ -91,6 +91,7 @@ def source_inputs():
     paths.update(native / 'dependencies/nsh-0.7' / name for name in
                  ('manifest.json', 'base-inventory.json', 'nsh-compat.patch'))
     paths.add(app_icon)
+    paths.update(native / 'assets/macos' / name for name in ('Credits.html', 'installer.tiff', 'dmg-requirements.txt'))
     if any(path.is_symlink() for path in paths):
         parser.error('Symlink source/notice inputs are not supported.')
     paths.add(native / 'ui/.nsh/native-description.json')
@@ -162,6 +163,7 @@ shutil.copy2(native / 'crates/kithscope-app/assets/icons/LICENSE', contents / 'R
 shutil.copy2(nsh_source / 'LICENSE-APACHE', contents / 'Resources/NSH-LICENSE-APACHE.txt')
 shutil.copy2(nsh_source / 'KITHSCOPE-PROVENANCE.json', contents / 'Resources/NSH-KITHSCOPE-PROVENANCE.json')
 shutil.copy2(app_icon, contents / 'Resources/Kithscope.icns')
+shutil.copy2(native / 'assets/macos/Credits.html', contents / 'Resources/Credits.html')
 shutil.copy2(root / 'LICENSE', contents / 'Resources/Kithscope-LICENSE.txt')
 nsh_version, = {row['version'] for row in notice_inventory['packages'] if row['name'] == 'nsh-core'}
 build_inputs = {

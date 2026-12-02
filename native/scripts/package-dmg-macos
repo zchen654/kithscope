@@ -44,13 +44,20 @@ with tempfile.TemporaryDirectory(dir=dest.parent, prefix='.kithscope-dmg-') as t
         head = subprocess.check_output(['git', '-C', root, 'rev-parse', 'HEAD'], text=True).strip()
         run(root / 'native/scripts/audit-package', '--package', package, '--commit', head,
             '--receipt', work / 'audit.json')
-    stage = work / 'stage'
-    stage.mkdir()
-    run('/usr/bin/ditto', source_app, stage / 'Kithscope.app')
-    (stage / 'Applications').symlink_to('/Applications')
+    artwork = root / 'native/assets/macos/installer.tiff'
+    layout = {
+        'title': 'Kithscope', 'background': str(artwork), 'icon-size': 72,
+        # Finder includes the title bar in these bounds. Leave the artwork's full height for the icons.
+        'window': {'size': {'width': 640, 'height': 406}},
+        'contents': [
+            {'path': str(source_app), 'name': 'Kithscope.app', 'x': 165, 'y': 265},
+            {'path': '/Applications', 'type': 'link', 'x': 471, 'y': 265},
+        ],
+    }
+    settings = work / 'layout.json'
+    settings.write_text(json.dumps(layout))
     dmg = work / 'Kithscope.dmg'
-    run('/usr/bin/hdiutil', 'create', '-format', 'UDZO', '-imagekey', 'zlib-level=9', '-fs', 'HFS+',
-        '-volname', 'Kithscope', '-srcfolder', stage, dmg)
+    run('dmgbuild', '-s', settings, 'Kithscope', dmg)
     if apple:
         sign_developer_id(dmg, apple, app=False)
         notarize_dmg(dmg, source_app, apple)
@@ -59,6 +66,8 @@ with tempfile.TemporaryDirectory(dir=dest.parent, prefix='.kithscope-dmg-') as t
     mount.mkdir()
     run('/usr/bin/hdiutil', 'attach', '-readonly', '-nobrowse', '-mountpoint', mount, dmg)
     try:
+        if (mount / '.background.tiff').read_bytes() != artwork.read_bytes() or not (mount / '.DS_Store').is_file():
+            raise ValueError('Finder artwork or icon layout is missing')
         app = mount / 'Kithscope.app'
         if (mount / 'Applications').readlink() != Path('/Applications'):
             raise ValueError('Applications link is missing or incorrect')
