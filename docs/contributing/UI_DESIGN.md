@@ -1904,7 +1904,7 @@ Automatic.
 **About.** Use Kithscope as the desktop application name. Settings › About shows
 the version, author, repository and license, with Open Help and Manage connections.
 The macOS application menu opens the standard About panel with the same credits.
-On Linux and Windows, Help › About Kithscope opens the Settings section.
+On Linux and Windows, open About from the Settings sidebar.
 
 **Mac installer.** The Finder window shows the Night Watch lighthouse above a
 single drag instruction. The app sits on the left and Applications on the right,

@@ -87,14 +87,14 @@ function Row(props:{label:string;detail?:string;last?:boolean;children:any}) {
 
 /** Settings is a page in the workspace: it replaces the content while open,
  *  keeps its section and any unsaved form, and adds no work tab. */
-export function SettingsPage(props:{model:WorkspaceView;navigate:(action:WorkspaceAction)=>void;settingsRequest?:{section:"about"|"help"}|null;connections:ConnectionsView;sendConnections:SendConnections}) {
+export function SettingsPage(props:{model:WorkspaceView;navigate:(action:WorkspaceAction)=>void;helpRequest?:number;connections:ConnectionsView;sendConnections:SendConnections}) {
   const inert=Inert();
   const section = signal<string>("appearance");
   const search = signal("");
   const matches=(text:string)=>search().toLowerCase().trim().split(/\s+/).every(word=>text.toLowerCase().includes(word));
   const matchingGuides=()=>guides.filter(g=>matches([g.title,...g.steps].join(" ")));
   const matchingShortcuts=()=>shortcuts.filter(s=>matches(s.join(" ")));
-  effect(()=>{const request=props.settingsRequest; if(request)section.set(request.section);});
+  effect(()=>{if((props.helpRequest??0)>0)section.set("help");});
   const route = computed(()=>props.model.route);
   effect(()=>{if(route()==="connections")section.set("connections");});
   effect(()=>{if(section()==="connections")props.sendConnections("refresh");});
