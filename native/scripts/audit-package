@@ -48,7 +48,7 @@ def expected_source_inputs():
             if any(part in {'target', '.nsh', '__pycache__', 'node_modules'}
                    for part in path.relative_to(native).parts):
                 continue
-            if path.is_file() and (path.suffix in {'.rs', '.toml', '.lock', '.tsx', '.ts', '.json', '.svg', '.qbc'} or path.name == 'LICENSE'):
+            if path.is_file() and (path.suffix in {'.rs', '.toml', '.lock', '.tsx', '.ts', '.json', '.svg', '.jpg', '.qbc'} or path.name == 'LICENSE'):
                 paths.add(path)
     paths.update(native / name for name in ('Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml'))
     paths.add(ROOT / 'LICENSE')

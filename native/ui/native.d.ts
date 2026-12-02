@@ -1024,6 +1024,12 @@ export interface WorkspaceView {
   signIn: (string)[];
 }
 
+export interface AboutHarborProps extends ComponentHostProps {
+}
+
+/** An engraved detail from the installer, embedded for offline use on every desktop. */
+export declare const AboutHarbor: ((props: AboutHarborProps) => JSX.Element);
+
 export interface ConfirmKeysProps extends ComponentHostProps {
   /** Children drawn in place; the keys belong to the confirmation's lifetime. */
   children?: JSX.Element;
