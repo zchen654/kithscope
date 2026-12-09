@@ -6,7 +6,7 @@ prepared production tree is `.tools/nsh-0.9/nsh/`. [ADR 0014](../../../docs/deci
 
 ## The compatibility patch
 
-`nsh-compat.patch` changes eighteen files. Each prepared copy starts with the
+`nsh-compat.patch` changes nineteen files. Each prepared copy starts with the
 modification notice recorded in `manifest.json`.
 
 - **Tables and fields** (`data_table/view.rs`, `resizable/resize_handle.rs`,
@@ -52,7 +52,7 @@ modification notice recorded in `manifest.json`.
 ## Preparing and upgrading
 
 `manifest.json` and `base-inventory.json` bind all 3,894 upstream files,
-modes and bytes, the eighteen patched files and the prepared tree. The
+modes and bytes, the nineteen patched files and the prepared tree. The
 preparer never downloads, repairs or overwrites a changed destination, and
 every NSH package resolves from this one prepared workspace. Git archive entry
 modes are checked on every host. On POSIX the verifier also checks the installed

@@ -115,12 +115,18 @@ fn workspace_shell_uses_captured_target_native_keys_resize_and_explicit_lifecycl
     app.type_text("label:Pod shell terminal", "unicode")
         .unwrap();
     app.press_key("enter").unwrap();
-    // NSH draws a terminal line as segments placed by cell (wide characters
-    // apart from narrow ones), so the line is the run of texts from "中文".
+    // The renderer may place the spaces in their own segments. Reassemble
+    // the output up to the next prompt, independent of its segmentation.
     let line = |s: &nsh_testing::Screen| {
         let texts = s.texts();
         let at = texts.iter().position(|t| t.starts_with("中文"))?;
-        Some(texts[at..].iter().take(3).copied().collect::<String>())
+        Some(
+            texts[at..]
+                .iter()
+                .take_while(|t| !t.starts_with("fixture $"))
+                .copied()
+                .collect::<String>(),
+        )
     };
     app.wait_until(
         "Complete Unicode output arrives",

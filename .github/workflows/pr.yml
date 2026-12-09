@@ -11,8 +11,8 @@ on:
       - native/rust-toolchain.toml
       - native/scripts/cargo-local
       - native/scripts/build-ui
-      - native/dependencies/nsh-0.7/manifest.json
-      - native/dependencies/nsh-0.7/nsh-compat.patch
+      - native/dependencies/nsh-0.9/manifest.json
+      - native/dependencies/nsh-0.9/nsh-compat.patch
 
 permissions:
   contents: read
@@ -57,8 +57,8 @@ jobs:
               hashFiles('.github/workflows/pr.yml', '.github/actions/prepare/action.yml',
                 'native/**/Cargo.toml', 'native/**/Cargo.lock', 'native/rust-toolchain.toml',
                 'native/scripts/cargo-local', 'native/scripts/build-ui',
-                'native/dependencies/nsh-0.7/manifest.json',
-                'native/dependencies/nsh-0.7/nsh-compat.patch')
+                'native/dependencies/nsh-0.9/manifest.json',
+                'native/dependencies/nsh-0.9/nsh-compat.patch')
             }}
       - name: Check the embedded TSX bundle
         if: runner.os == 'macOS'

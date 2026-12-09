@@ -520,9 +520,13 @@ fn a_connection_switch_cancels_its_sign_in() {
     app.wait_state(&format!("text:{DEVICE_CODE}")).unwrap();
     wait_for_ticks(&mut app, &fixture, 3);
     app.press_key("mod+,").unwrap();
-    app.wait_state("label:Settings Connections").unwrap();
-    app.press("label:Settings Connections").unwrap();
-    app.press("label:Disconnect").unwrap();
+    app.wait_state("label:Disconnect").unwrap();
+    // Model an already queued Disconnect action while the sheet is modal.
+    app.press_at(
+        "label:Disconnect",
+        nsh_core::geometry::point(nsh_core::geometry::px(8.), nsh_core::geometry::px(8.)),
+    )
+    .unwrap();
     app.wait_for_gone(SHEET, Duration::from_secs(2)).unwrap();
     app.wait(Duration::from_millis(300)).unwrap();
     let after = ticks(&fixture);

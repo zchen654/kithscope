@@ -16,11 +16,11 @@ runs:
         rustup toolchain install "$toolchain" --profile minimal --component clippy --component rustfmt
         py=python3
         if [[ "$RUNNER_OS" == Windows ]]; then py=python; fi
-        revision=$("$py" -c 'import json; print(json.load(open("native/dependencies/nsh-0.7/manifest.json"))["revision"])')
+        revision=$("$py" -c 'import json; print(json.load(open("native/dependencies/nsh-0.9/manifest.json"))["revision"])')
         git init -q .tools/nsh-upstream
         git -C .tools/nsh-upstream fetch --no-tags --depth=1 https://github.com/longbridge/nsh.git "$revision"
         git -C .tools/nsh-upstream checkout -q --detach FETCH_HEAD
-        "$py" native/scripts/prepare-nsh-0.7 --source .tools/nsh-upstream
+        "$py" native/scripts/prepare-nsh-0.9 --source .tools/nsh-upstream
         native/scripts/cargo-local fetch --locked
         if [[ "$UI_TOOLS" == true ]]; then
           native/scripts/cargo-local fetch --locked --manifest-path tools/ui-compiler/Cargo.toml

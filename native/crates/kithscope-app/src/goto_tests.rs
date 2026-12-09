@@ -271,8 +271,12 @@ fn actual_tsx_go_to_opens_after_the_pods_list_had_focus() {
     app.press_key("mod+p").unwrap();
     app.wait_state("label:Go to a kind, a recent resource or an action")
         .unwrap();
-    // The backdrop is a named control of its own and closes the palette.
-    app.press("label:Close Go to").unwrap();
+    // The palette covers the middle of its backdrop. Press the exposed edge.
+    app.press_at(
+        "label:Close Go to",
+        nsh_core::geometry::point(nsh_core::geometry::px(16.), nsh_core::geometry::px(160.)),
+    )
+    .unwrap();
     app.wait_until(
         "Go to closed by its backdrop",
         Duration::from_secs(5),

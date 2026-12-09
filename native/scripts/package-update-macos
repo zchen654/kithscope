@@ -23,8 +23,8 @@ key = args.key.resolve(strict=True)
 if dest.exists():
     parser.error('Choose a new output directory.')
 version = subprocess.check_output([nsh, '--version'], text=True).split()
-if version[:3] != ['nsh', '0.7.0', '(3f8ecd8)']:
-    parser.error('Use NSH 0.7.0 at revision 3f8ecd8.')
+if version[:3] != ['nsh', '0.9.0', '(24aaed6)']:
+    parser.error('Use NSH 0.9.0 at revision 24aaed6.')
 config = app_config(app)
 dest.parent.mkdir(parents=True, exist_ok=True)
 with tempfile.TemporaryDirectory(prefix='.updater-', dir=dest.parent) as tmp:

@@ -1685,3 +1685,58 @@ index c6bf889356008a875deb8b3f7acfa93e36638499..c8e10c3dcc55a771128cef7ab1e866dd
  }
  
  thread_local! {
+diff --git a/crates/nsh-core/src/runtime/updater.rs b/crates/nsh-core/src/runtime/updater.rs
+--- a/crates/nsh-core/src/runtime/updater.rs
++++ b/crates/nsh-core/src/runtime/updater.rs
+@@ -623,6 +623,20 @@
+             *found.0.borrow_mut() = None;
+             return Ok(None);
+         };
++        // Whole-app archives on macOS must carry both integrity fields.
++        #[cfg(target_os = "macos")]
++        if available.size.is_none_or(|size| size == 0)
++            || !available.sha256.as_deref().is_some_and(|hash| {
++                hash.len() == 64
++                    && hash
++                        .bytes()
++                        .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
++            })
++        {
++            return Err(JsError::Error(
++                "the update manifest lacks a valid archive size or SHA-256".into(),
++            ));
++        }
+         // Only the desktops install an update (`can_install` below).
+         #[cfg_attr(
+             not(any(
+@@ -1363,7 +1377,8 @@
+             .delta
+             .clone()
+             .map(|delta| (delta, pending.installation.clone()));
+-        let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
++        // The native UI only needs the latest transfer progress.
++        let (tx, mut rx) = tokio::sync::watch::channel((0, size));
+         // Closed when the transfer ends, also one this call stopped waiting for.
+         let (ended, ended_rx) = tokio::sync::oneshot::channel::<()>();
+         let cancel = signal.clone();
+@@ -1434,14 +1449,18 @@
+                     *found.3.borrow_mut() = Some(ended_rx);
+                     return Err(aborted());
+                 }
+-                Some((received, total)) = rx.recv() => post(received, total),
++                Ok(()) = rx.changed() => {
++                    let (received, total) = *rx.borrow_and_update();
++                    post(received, total);
++                },
+             }
+         };
+         // The transfer may have failed on the cancel before the abort was seen.
+         if result.is_err() && signal.aborted() {
+             return Err(aborted());
+         }
+-        while let Ok((received, total)) = rx.try_recv() {
++        if rx.has_changed().unwrap_or(false) || result.is_ok() {
++            let (received, total) = *rx.borrow_and_update();
+             post(received, total);
+         }
+         let path = result?;
