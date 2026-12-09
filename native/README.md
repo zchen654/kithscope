@@ -1,11 +1,11 @@
 # Kithscope native app
 
-Kithscope runs its NSH 0.7 TSX workspace in embedded QuickJS. Rust owns
+Kithscope runs its NSH 0.9 TSX workspace in embedded QuickJS. Rust owns
 credentials, transport, persistence, workers, bounded buffers and target
 identity. macOS uses AppKit. The experimental Linux and Windows source builds
 use GTK 4 and Win32. PR checks build the desktop app and open and close a synthetic workspace on Apple silicon macOS, x86-64 Ubuntu and x64 Windows.
 [Workspace architecture](../docs/decisions/0006-native-tsx-workspace.md) ·
-[NSH pin](../docs/decisions/0013-nsh-070-upgrade.md)
+[NSH pin](../docs/decisions/0014-nsh-090-upgrade.md)
 
 ## Current state
 
@@ -37,8 +37,8 @@ in-process pictures draw it as white.
 | `tools/ui-build`, `tools/ui-compiler` | TSX binding generation and bytecode compilation |
 | `tools/packaged-capture` | In-process capture, accessibility, keyboard and IME driver for diagnostic copies ([README](tools/packaged-capture/README.md)) |
 | `tools/visual-review` | Loopback fixtures, composited captures, contrast and shell latency ([README](tools/visual-review/README.md)) |
-| `scripts/` | `cargo-local`, `build-ui`, `prepare-nsh-0.7`, `package-tsx-macos`, `audit-package`, `verify-offline`, `collect-release-notices.py`, `sample-native-resources`, `kithscope-test-cluster` |
-| `dependencies/nsh-0.7` | Pinned NSH provenance and the reviewed Kithscope patch ([README](dependencies/nsh-0.7/README.md)) |
+| `scripts/` | `cargo-local`, `build-ui`, `prepare-nsh-0.9`, `package-tsx-macos`, `audit-package`, `verify-offline`, `collect-release-notices.py`, `sample-native-resources`, `kithscope-test-cluster` |
+| `dependencies/nsh-0.9` | Pinned NSH provenance and the reviewed Kithscope patch ([README](dependencies/nsh-0.9/README.md)) |
 | `third-party/release-notices` | Release notice collection ([README](third-party/release-notices/README.md)) |
 | `test-api/`, `test-cluster/`, `non-ui-lab/` | Synthetic TLS API fixtures, the ownership-checked disposable kind cluster and the non-UI lab ([test-api](test-api/README.md), [test-cluster](test-cluster/README.md), [non-ui-lab](non-ui-lab/README.md)) |
 | `artifacts/` | Ignored local packages, fixtures and run output |
@@ -58,9 +58,9 @@ or equivalent files from an existing offline cache.
 rustup toolchain install 1.99.1 --profile minimal --component rustfmt --component clippy
 mkdir -p .tools
 git clone https://github.com/longbridge/nsh.git .tools/nsh-upstream
-git -C .tools/nsh-upstream checkout --detach 3f8ecd8b3c55ad6274c6babbf7ee55c4cd4ae359
-python3 native/scripts/prepare-nsh-0.7 --source .tools/nsh-upstream
-python3 native/scripts/prepare-nsh-0.7 --verify
+git -C .tools/nsh-upstream checkout --detach 24aaed6cad66d4456cbaae5145694dd9c1aafae0
+python3 native/scripts/prepare-nsh-0.9 --source .tools/nsh-upstream
+python3 native/scripts/prepare-nsh-0.9 --verify
 
 (
   set -eu
@@ -96,9 +96,9 @@ Bash on Windows. The preparer uses the local checkout of the pinned revision.
 ```sh
 rustup toolchain install 1.99.1 --profile minimal --component rustfmt --component clippy
 git clone https://github.com/longbridge/nsh.git .tools/nsh-upstream
-git -C .tools/nsh-upstream checkout --detach 3f8ecd8b3c55ad6274c6babbf7ee55c4cd4ae359
+git -C .tools/nsh-upstream checkout --detach 24aaed6cad66d4456cbaae5145694dd9c1aafae0
 case "$(uname -s)" in MINGW*|MSYS*) py=python ;; *) py=python3 ;; esac
-"$py" native/scripts/prepare-nsh-0.7 --source .tools/nsh-upstream
+"$py" native/scripts/prepare-nsh-0.9 --source .tools/nsh-upstream
 native/scripts/cargo-local fetch --locked
 native/scripts/cargo-local build -p kithscope-app --bin kithscope-app --locked --offline
 ```
@@ -117,7 +117,7 @@ KITHSCOPE_SETTINGS_PATH="$scratch/settings.json" KUBECONFIG="$scratch/unused" \
 
 Run from the repository root. `cargo-local` uses the pinned toolchain
 (`rust-toolchain.toml`, project-local `.tools/` if present) and first prepares and
-verifies the pinned NSH 0.7 tree plus its reviewed patch, offline.
+verifies the pinned NSH 0.9 tree plus its reviewed patch, offline.
 
 ```sh
 # Prepare the macOS disk image builder before the offline build.

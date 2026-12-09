@@ -22,6 +22,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         "nsh/tokens.d.ts".into(),
         nsh_bundler::tokens_declaration(&nsh_bundler::theme_tokens(&root)?),
     ));
+    definitions.push((
+        "nsh/translations.d.ts".into(),
+        nsh_bundler::translations_declaration(&nsh_i18n::read_translations(&root)?),
+    ));
     for (name, body) in definitions {
         let path = root.join(".nsh/types").join(&name);
         std::fs::create_dir_all(path.parent().unwrap())?;

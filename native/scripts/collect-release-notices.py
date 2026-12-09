@@ -165,7 +165,7 @@ def collect(root, target=TARGET):
     lock_bytes = read(root / 'native/Cargo.lock')
     lock = tomllib.loads(lock_bytes.decode())
     locked = {(p['name'], p['version'], p.get('source')): p for p in lock['package']}
-    nsh = root / '.tools/nsh-0.7/nsh'
+    nsh = root / '.tools/nsh-0.9/nsh'
     provenance = json.loads(read(nsh / 'KITHSCOPE-PROVENANCE.json'))
     files, bindings, notices, rows, gaps = {}, {}, {}, [], []
 

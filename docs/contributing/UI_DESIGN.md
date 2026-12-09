@@ -1926,7 +1926,7 @@ to Applications on the right. Both are ordinary Finder items with readable names
   focus stops.
 - Every focus stop has a label. Text inputs label their native field, not only
   the view around it (an Kithscope patch to the pinned NSH tree, recorded in
-  `dependencies/nsh-0.7`). Sort buttons take their column's title
+  `dependencies/nsh-0.9`). Sort buttons take their column's title
   (the same patch); column resize handles are hidden from assistive
   technologies. Exceptions: NSH DataTable's own Tab stop and its rows (read by
   their cell text).

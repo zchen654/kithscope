@@ -4,7 +4,7 @@ use crate::{appearance as theme, presentation::*, workspace::State};
 use kithscope_core::PodRow;
 use nsh_base::{MenuEvent, menu, menu_separator};
 use nsh_core::{
-    element::{overlay, set_clipboard},
+    element::{overlay, set_clipboard_text},
     prelude::*,
 };
 
@@ -459,14 +459,14 @@ pub(crate) fn surface(c: State, controller: Controller) -> impl IntoElement {
                                     if valid()
                                         && let Some(target) = controller.target.get()
                                     {
-                                        drop(set_clipboard(target.row.name));
+                                        drop(set_clipboard_text(target.row.name));
                                     }
                                 }))
                                 .child(item("Copy namespace", valid, move || {
                                     if valid()
                                         && let Some(target) = controller.target.get()
                                     {
-                                        drop(set_clipboard(target.row.namespace));
+                                        drop(set_clipboard_text(target.row.namespace));
                                     }
                                 })),
                         ),

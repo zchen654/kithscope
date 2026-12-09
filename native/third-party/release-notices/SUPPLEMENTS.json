@@ -403,8 +403,8 @@
         {
           "name": "wuff",
           "path_in_vcs": "wuff",
-          "vcs_info_sha256": "dd587b75a4401c213d693660317ee5b8e9645868af4793b6a2ffb3b1466633c9",
-          "version": "0.2.9"
+          "vcs_info_sha256": "a8c2bd7a9361f9c81bea1829e3c3d43356f0816c5c97149b789a52711696eb2d",
+          "version": "0.2.10"
         }
       ],
       "notices": [
@@ -414,11 +414,11 @@
           "git_blob_sha": "b463808a81e185c35bc4a63c3b1da4ae54c6f5f4",
           "path": "LICENSE",
           "sha256": "4b373ba4395e35d44ba1f41202c179b57ca3c5ba5e4a1aaafa1547aede7e1eb7",
-          "url": "https://raw.githubusercontent.com/nicoburns/wuff/78e67f52713c0a2c36bd083fea18ba029565c9ec/LICENSE"
+          "url": "https://raw.githubusercontent.com/nicoburns/wuff/0bb77cb3448100b8f560abf796014c8b85d75e23/LICENSE"
         }
       ],
       "repository": "https://github.com/nicoburns/wuff",
-      "revision": "78e67f52713c0a2c36bd083fea18ba029565c9ec"
+      "revision": "0bb77cb3448100b8f560abf796014c8b85d75e23"
     },
     {
       "crates": [

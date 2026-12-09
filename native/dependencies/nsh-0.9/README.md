@@ -1,18 +1,18 @@
-# NSH 0.7.0 workspace dependency
+# NSH 0.9.0 workspace dependency
 
-The pin is the official `v0.7.0` tag, commit
-`3f8ecd8b3c55ad6274c6babbf7ee55c4cd4ae359` (25 November 2026, from 0.5.1); the
-prepared production tree is `.tools/nsh-0.7/nsh/`. [ADR 0013](../../../docs/decisions/0013-nsh-070-upgrade.md) describes the pin and patch process.
+The pin is the official `v0.9.0` tag, commit
+`24aaed6cad66d4456cbaae5145694dd9c1aafae0` (9 December 2026, from 0.7.0); the
+prepared production tree is `.tools/nsh-0.9/nsh/`. [ADR 0014](../../../docs/decisions/0014-nsh-090-upgrade.md) describes the pin and patch process.
 
 ## The compatibility patch
 
-`nsh-compat.patch` changes twenty-two files. Each prepared copy starts with the
+`nsh-compat.patch` changes eighteen files. Each prepared copy starts with the
 modification notice recorded in `manifest.json`.
 
 - **Tables and fields** (`data_table/view.rs`, `resizable/resize_handle.rs`,
   `element/renderer.rs`, `nsh-macros`, `platform-macos/access.rs`): opt-in
-  reactive table-cell renderers (`Renderer::RustReactive`), focused-placeholder
-  refresh, native field accessibility labels, sort buttons named by their
+  reactive table-cell renderers (`Renderer::RustReactive`), native field
+  accessibility labels, sort buttons named by their
   column's title, and pointer-only column resize handles hidden from assistive
   technologies (they are already out of the Tab order). The table's one Tab
   stop (its hit layer) is named from the table's `accessibilityLabel`
@@ -38,14 +38,6 @@ modification notice recorded in `manifest.json`.
     (`VtEmulator::cell_size_bytes()` for worker budgets); a wide glyph on a
     one-column screen takes one replacement cell; mode 1049 saves and
     restores its cursor.
-- **Lifted input pads** (`platform-macos/view.rs`): an input under a scaled
-  or translated view has its pad hosted above that view, in its parent. The
-  host now holds that anchor weakly. Upstream holds it strongly, and the only
-  release is the input's own drop, which the anchor's subtree keeps from
-  running: every closed log session (its search field rides above the
-  dock's slide) kept about 100 views and 1.7 MiB. The native check
-  `NSH_DELETED_SCALED_INPUT_CHECK_ONLY=1` (`tests/native/scaled_input.rs`)
-  fails on upstream and passes with the patch.
 - **Key repeats** (`ops.rs`, `mount.rs`, `element/host.rs`, `core/mod.rs`,
   `platform-macos/text_input.rs`): an opt-in `rawKeyRepeat` on native inputs.
   Only native repeat events with no Command, Control or Option modifier and no
@@ -59,30 +51,30 @@ modification notice recorded in `manifest.json`.
 
 ## Preparing and upgrading
 
-`manifest.json` and `base-inventory.json` bind all 3,427 upstream files,
-modes and bytes, the twenty-two patched files and the prepared tree. The
+`manifest.json` and `base-inventory.json` bind all 3,894 upstream files,
+modes and bytes, the eighteen patched files and the prepared tree. The
 preparer never downloads, repairs or overwrites a changed destination, and
 every NSH package resolves from this one prepared workspace. Git archive entry
 modes are checked on every host. On POSIX the verifier also checks the installed
 execute bits. Windows checks the installed bytes and rejects reparse points.
 The provenance records the preparer itself. When upgrading an existing checkout
-from an older preparer, move the old verified `.tools/nsh-0.7/nsh` aside and
+from an older preparer, move the old verified `.tools/nsh-0.9/nsh` aside and
 prepare again from the pinned source.
 
 Rebase the patch in a scratch clone (cherry-pick it from the previous release
 onto the new tag), never in the prepared tree, then:
 
 ```sh
-git clone --depth 1 --branch v0.7.0 https://github.com/longbridge/nsh "$scratch/nsh"   # the one network step
-python3 native/scripts/prepare-nsh-0.7 --record --source "$scratch/nsh" \
+git clone --depth 1 --branch v0.9.0 https://github.com/longbridge/nsh "$scratch/nsh"   # the one network step
+python3 native/scripts/prepare-nsh-0.9 --record --source "$scratch/nsh" \
   --candidate "..." --notice-file "$scratch/notice.txt"
-python3 native/scripts/prepare-nsh-0.7 --source "$scratch/nsh"
-python3 native/scripts/prepare-nsh-0.7 --verify
-python3 native/dependencies/nsh-0.7/test_prepare.py
+python3 native/scripts/prepare-nsh-0.9 --source "$scratch/nsh"
+python3 native/scripts/prepare-nsh-0.9 --verify
+python3 native/dependencies/nsh-0.9/test_prepare.py
 ```
 
 The source must be a full checkout at the release (a partial clone cannot
-supply its blobs). An existing `.tools/nsh-0.7/nsh` from another pin is never
+supply its blobs). An existing `.tools/nsh-0.9/nsh` from another pin is never
 overwritten; move it aside first. The crate declarations still name the Git
 source, so Cargo's Git cache needs the pinned commit even though every crate
 is patched: `git -C "$CARGO_HOME/git/db/nsh-*" fetch "$scratch/nsh" <commit>`.

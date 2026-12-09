@@ -359,7 +359,7 @@ pub fn document_toolbar(
                 .disabled(move || !ready())
                 .on_press(move || {
                     if ready() {
-                        drop(nsh_core::element::set_clipboard(value()));
+                        drop(nsh_core::element::set_clipboard_text(value()));
                     }
                 })
                 .child(
