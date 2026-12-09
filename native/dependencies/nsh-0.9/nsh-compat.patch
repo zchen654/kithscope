@@ -1,5 +1,5 @@
 diff --git a/crates/nsh-base/src/data_table/view.rs b/crates/nsh-base/src/data_table/view.rs
-index c6373857a93fef3213c48693771a5fa721721f2d..d02267e2a36de6cfd0f95a0ddcb1b1dbe66b49bc 100644
+index c6373857a93fef3213c48693771a5fa721721f2d..498100e484dea2c0b134bdd51cad55e17d9f7947 100644
 --- a/crates/nsh-base/src/data_table/view.rs
 +++ b/crates/nsh-base/src/data_table/view.rs
 @@ -524,6 +524,14 @@ fn hit_layer(dt: Dt, lead: Lead) -> impl IntoElement {
@@ -17,7 +17,59 @@ index c6373857a93fef3213c48693771a5fa721721f2d..d02267e2a36de6cfd0f95a0ddcb1b1db
                                  .on(EventKind::Press, move |p: &EventPayload| {
                                      if let EventPayload::Press(e) = p {
                                          press.press_with(e);
-@@ -2182,6 +2190,7 @@ fn sort_button(
+@@ -1580,27 +1588,30 @@ fn cell(
+         // again though its cell's text stays: the app's function reads its
+         // row past that text.
+         let key: SharedString = format!("cell:{}", next_cell_key()).into();
+-        Renderer::render_into(el, move || {
+-            let render = props.render_cell.get()?;
+-            let (row, def) = (row.get()?, def.get()?);
+-            let value = {
+-                render_dt.data_rev.get();
+-                let st = render_dt.st.borrow();
+-                DataTableCell {
+-                    row: row as u32,
+-                    column: def as u32,
+-                    key: st.defs.get(def)?.key.clone(),
+-                    text: SharedString::default(),
+-                    selected: matches!(st.selection, Selection::Row(r) if r == row)
+-                        || st.selection == Selection::Cell(row, def),
+-                }
+-            };
+-            let value = DataTableCell {
+-                text: render_dt.cell_text(row, def),
+-                ..value
+-            };
+-            Some((render, key.clone(), value, row_hash.get()))
+-        })
++        Renderer::render_into(
++            el,
++            move || props.render_cell.get(),
++            move || {
++                let (row, def) = (row.get()?, def.get()?);
++                let value = {
++                    render_dt.data_rev.get();
++                    let st = render_dt.st.borrow();
++                    DataTableCell {
++                        row: row as u32,
++                        column: def as u32,
++                        key: st.defs.get(def)?.key.clone(),
++                        text: SharedString::default(),
++                        selected: matches!(st.selection, Selection::Row(r) if r == row)
++                            || st.selection == Selection::Cell(row, def),
++                    }
++                };
++                let value = DataTableCell {
++                    text: render_dt.cell_text(row, def),
++                    ..value
++                };
++                Some((key.clone(), value, row_hash.get()))
++            },
++        )
+         .into_element()
+     } else {
+         let text_dt = dt;
+@@ -2182,6 +2193,7 @@ fn sort_button(
  ) -> impl IntoElement {
      let props = dt.props;
      let id = format!("sort:{}", dt.st.borrow().defs[def].key);
@@ -25,7 +77,7 @@ index c6373857a93fef3213c48693771a5fa721721f2d..d02267e2a36de6cfd0f95a0ddcb1b1db
      part(
          view()
              .relative()
-@@ -2191,6 +2200,9 @@ fn sort_button(
+@@ -2191,6 +2203,9 @@ fn sort_button(
              .items_center()
              .justify_center()
              .role(AccessibilityRole::Button)
@@ -1286,7 +1338,7 @@ index 564ac858505965cd402c53b944abd325a19e6725..6998e71426f18e9973ff161a9369dc5c
      pub fn auto_fill(self, kind: impl IntoReactive<AutoFill>) -> Self {
          self.bind_prop(kind, |kind: AutoFill| Prop::AutoFill(kind))
 diff --git a/crates/nsh-core/src/element/renderer.rs b/crates/nsh-core/src/element/renderer.rs
-index 35713da27ce9c61f384ebcf51e509cff72c24375..a70a11e85bb18ffbcbf1bb27c9d1056974ca9603 100644
+index 35713da27ce9c61f384ebcf51e509cff72c24375..b9a6317071e4166e6b80f1e64d4103bdd4250e33 100644
 --- a/crates/nsh-core/src/element/renderer.rs
 +++ b/crates/nsh-core/src/element/renderer.rs
 @@ -25,7 +25,7 @@ use rustc_hash::FxHashMap;
@@ -1370,16 +1422,42 @@ index 35713da27ce9c61f384ebcf51e509cff72c24375..a70a11e85bb18ffbcbf1bb27c9d10569
              Kind::Js { prop, host } => {
                  node.attrs.rare_mut().render = Some(RenderAt(Rc::new(RenderPlace {
                      host: *host,
-@@ -359,7 +389,7 @@ impl<T: JsValue + Clone + PartialEq + 'static> Renderer<T> {
+@@ -336,8 +366,8 @@ impl<T: JsValue + Clone + PartialEq + 'static> Renderer<T> {
+         AnyElement(el)
+     }
+ 
+-    /// `el` (a view with no children of its own) holding what the renderer
+-    /// `place` gives renders for its key and value, without a view of the
++    /// `el` (a view with no children of its own) holding what `renderer`
++    /// renders for the key and value from `place`, without a view of the
+     /// render's own: the app's JS function's content goes into `el` itself,
+     /// a Rust closure's is its child. `place` is bound: when the key, the
+     /// value or the revision it gives changes, the content is rendered
+@@ -352,14 +382,19 @@ impl<T: JsValue + Clone + PartialEq + 'static> Renderer<T> {
+     #[doc(hidden)]
+     pub fn render_into<E: Element>(
+         mut el: E,
+-        place: impl Fn() -> Option<(Self, SharedString, T, u64)> + 'static,
++        renderer: impl Fn() -> Option<Self> + 'static,
++        place: impl Fn() -> Option<(SharedString, T, u64)> + 'static,
+     ) -> E {
+-        let place = crate::element::computed(place);
++        // The same pooled cell can become inactive and later represent a
++        // different row. Keep a reactive renderer mounted across that gap.
++        let renderer = computed(renderer);
++        let place = computed(place);
+         el.node().bound_attrs.push(Rc::new(move |attrs| {
              let at = place.with(|place| {
-                 let (renderer, key, value, rev) = place.as_ref()?;
+-                let (renderer, key, value, rev) = place.as_ref()?;
++                let (key, value, rev) = place.as_ref()?;
++                let renderer = renderer.get()?;
                  let (prop, host, func) = match &renderer.kind {
 -                    Kind::Rust(_) => return None,
 +                    Kind::Rust(_) | Kind::RustReactive(_) => return None,
                      Kind::Js { prop, host } => (*prop, *host, None),
                      Kind::JsFn { prop, host, func } => (*prop, *host, Some(func.clone())),
                  };
-@@ -378,18 +408,14 @@ impl<T: JsValue + Clone + PartialEq + 'static> Renderer<T> {
+@@ -378,18 +413,13 @@ impl<T: JsValue + Clone + PartialEq + 'static> Renderer<T> {
                  attrs.rare_mut().render = at;
              }
          }));
@@ -1395,13 +1473,12 @@ index 35713da27ce9c61f384ebcf51e509cff72c24375..a70a11e85bb18ffbcbf1bb27c9d10569
 -                )) => Some((r.f)(value)),
 -                _ => None,
 -            })
-+        let renderer = computed(move || place.with(|p| p.as_ref().map(|p| p.0.clone())));
 +        let content = super::dynamic(move || match renderer.get()?.kind {
 +            Kind::RustReactive(f) => {
-+                let value = computed(move || place.with(|p| p.as_ref().map(|p| p.2.clone())));
++                let value = computed(move || place.with(|p| p.as_ref().map(|p| p.1.clone())));
 +                Some(f(value))
 +            }
-+            Kind::Rust(r) => place.with(|p| p.as_ref().map(|p| (r.f)(&p.2))),
++            Kind::Rust(r) => place.with(|p| p.as_ref().map(|p| (r.f)(&p.1))),
 +            Kind::Js { .. } | Kind::JsFn { .. } => None,
          });
          el.node().children.push(content.0);

@@ -464,6 +464,12 @@ fn a_failed_sign_in_shows_the_error_and_tries_again() {
     assert!(authorized(&fixture));
 }
 
+fn dismiss_initial_sign_in(app: &mut nsh_testing::Headless) {
+    app.wait_state(SHEET).unwrap();
+    app.press("label:Cancel sign-in").unwrap();
+    app.wait_for_gone(SHEET, Duration::from_secs(5)).unwrap();
+}
+
 #[test]
 fn a_connection_whose_plugin_needs_input_offers_sign_in_on_its_notice() {
     let fixture = Fixture::new();
@@ -475,6 +481,7 @@ fn a_connection_whose_plugin_needs_input_offers_sign_in_on_its_notice() {
     review_shown(&mut app);
     app.press("label:Allow credential plugin and connect")
         .unwrap();
+    dismiss_initial_sign_in(&mut app);
     app.press("label:Pods").unwrap();
     app.wait_until("authentication notice", Duration::from_secs(15), |s| {
         s.shows("Cannot list pods · authentication failed")
@@ -503,6 +510,7 @@ fn a_connection_switch_cancels_its_sign_in() {
     review_shown(&mut app);
     app.press("label:Allow credential plugin and connect")
         .unwrap();
+    dismiss_initial_sign_in(&mut app);
     app.press("label:Pods").unwrap();
     app.wait_until("sign in offered", Duration::from_secs(15), |s| {
         s.matches("label:Sign in").unwrap_or(false)
@@ -857,13 +865,11 @@ fn provider_notice(
         .unwrap();
     if actions
         .first()
-        .is_some_and(|a| a.starts_with("Sign in with"))
+        .is_some_and(|a| *a == "Sign in" || a.starts_with("Sign in with"))
     {
         // The approved plugin's first answer needs a sign-in: the sheet
         // offers it at once. Cancelled, the notice keeps the same offer.
-        app.wait_state(SHEET).unwrap();
-        app.press("label:Cancel sign-in").unwrap();
-        app.wait_for_gone(SHEET, Duration::from_secs(5)).unwrap();
+        dismiss_initial_sign_in(app);
     }
     app.press("label:Pods").unwrap();
     let wanted = format!(" {failure}");

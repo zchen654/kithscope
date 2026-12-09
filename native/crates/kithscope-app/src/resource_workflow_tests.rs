@@ -666,6 +666,8 @@ fn actual_tsx_generic_escape_dismisses_preview_and_keeps_edit_draft() {
     app.wait_state("label:Generic resource draft")
         .expect("A work editor is not a transient inspector");
     wait_fragment(&mut app, "owned-widget-uid");
+    // Escape can leave the editor's field while keeping the draft open.
+    app.type_text("label:Generic resource draft", "").unwrap();
     app.press_key("cmd+a").unwrap();
     app.press_key("cmd+c").unwrap();
     app.wait_until(

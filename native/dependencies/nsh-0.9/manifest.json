@@ -5,9 +5,9 @@
   "files": {
     "crates/nsh-base/src/data_table/view.rs": {
       "base_sha256": "2aaa6091a8ad344af17a24437454ae3f3c1952374733c1dc7f6d4cce38414c55",
-      "patched_sha256": "a96c0e8bc0834069a98353c2224f61a4374de3475a3fe7ea0c156693fa9bd0a6",
-      "prepared_sha256": "9f3c5ba05630d391b37f8869e20b9832674f6e7bfd31e54f9608ac82389b6230",
-      "prepared_size": 91230
+      "patched_sha256": "0516eeea09fcc846aa57d3409fa5daf18ec98d1d799047de251cdf34d0069eff",
+      "prepared_sha256": "8c1ace506a7039aa0102f674768c5ad4dfa184ea2a533cdf09fe0893f0d02a10",
+      "prepared_size": 91327
     },
     "crates/nsh-base/src/editor/buffer.rs": {
       "base_sha256": "99fb4dc425d46880d9a539cddf998a4326978c4864eaa529e9d96d61a76adaf6",
@@ -77,9 +77,9 @@
     },
     "crates/nsh-core/src/element/renderer.rs": {
       "base_sha256": "c63a3ec194901bb7348c1c214ab0c192fb563778bc0b59e887b576dcab333a21",
-      "patched_sha256": "e29432ba9b8311a4d54ad5d6c2b13af7238774750c8de18288d294197267e997",
-      "prepared_sha256": "49897906863f25bfef4ee146d4474494890490c4dcdcfc3823f986a57c0be22b",
-      "prepared_size": 20881
+      "patched_sha256": "332c4a949c9f731d5ac587688497c2417a4cd267136394d7fd0cf0f16df35f63",
+      "prepared_sha256": "5769035eab5b28237f14556bdbc1e47a6e6f27790963e57bcd7537582f057563",
+      "prepared_size": 21052
     },
     "crates/nsh-core/src/mount.rs": {
       "base_sha256": "99cfa13d09c68fc2bb4398bfa389de8373ff289f071fb1a7a625b09f3436f2c7",
@@ -114,8 +114,8 @@
   },
   "git_tree": "8f8767c8e264361f276dce0026611173b047797c",
   "modification_notice": "// Modified by Kithscope: preserved reactive render slots, focused placeholder refresh and accessibility\n// labels on native input fields; bounded native terminal cells, active-terminal input ownership, size bounds,\n// key repeats and a bounded hidden input; table sort buttons are named and pointer-only resize handles hidden\n// from assistive technologies; a table's Tab stop takes its label; a lifted input pad no longer keeps a deleted\n// view alive.\n// Local compatibility patch over NSH v0.7.0; see KITHSCOPE-PROVENANCE.json.\n",
-  "patch_sha256": "def1cc3de02a511a317207411af739d450f0959a8861b9bbcf8cbe2b7712a638",
-  "prepared_tree_sha256": "1cd147eda718532ae739968c75f716ae03fc68475ce8e8149bfff89935190c22",
+  "patch_sha256": "8f0b6d8da6a3583b5ca43b371a1f426bdc6ffa0886a101daee85cf5c62b87db5",
+  "prepared_tree_sha256": "d192373f5b514c83de5599d92c533709a554c44960669d9de5d677d483e608b9",
   "previous_manifest_sha256": "dd16a7b6e0de3d97a47dc8307650ed9ee23ac4250ad4146f1d2770bb339d5f9e",
   "previous_revision": "3f8ecd8b3c55ad6274c6babbf7ee55c4cd4ae359",
   "production_directory": ".tools/nsh-0.9/nsh",

@@ -740,6 +740,12 @@ mod tests {
         let commits = signal(0usize);
         view()
             .p(px(12.))
+            .child(
+                view()
+                    .label("Outside picker")
+                    .on_press(|| {})
+                    .child(text("Outside picker")),
+            )
             .child(namespace_picker(
                 spaces,
                 move || commits.update(|n| *n += 1),
@@ -749,12 +755,6 @@ mod tests {
             .child(text(move || format!("Scope: {}", summary(&spaces.get()))))
             .child(text(move || format!("Commits: {}", commits.get())))
             .child(input().label("Other field"))
-            .child(
-                view()
-                    .label("Outside picker")
-                    .on_press(|| {})
-                    .child(text("Outside picker")),
-            )
     }
 
     #[component]
@@ -780,6 +780,13 @@ mod tests {
             .p(px(12.))
             .child(
                 view()
+                    .label("Hide picker")
+                    .role(AccessibilityRole::Button)
+                    .on_press(move || active.set(false))
+                    .child(text("Hide picker")),
+            )
+            .child(
+                view()
                     .style_when(move || !active.get(), |s| s.invisible())
                     .child(namespace_picker(spaces, || {}, || {}, move || active.get())),
             )
@@ -788,13 +795,6 @@ mod tests {
                 format!("Outer escapes: {}", outer_escapes.get())
             }))
             .child(input().label("Other field"))
-            .child(
-                view()
-                    .label("Hide picker")
-                    .role(AccessibilityRole::Button)
-                    .on_press(move || active.set(false))
-                    .child(text("Hide picker")),
-            )
     }
 
     fn start_escape_harness() -> (Headless, nsh_core::NodeId) {
