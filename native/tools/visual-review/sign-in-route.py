@@ -49,10 +49,10 @@ def step(name, *commands):
         assert 'AXCheckBox <NshView> label="Remember this approval" value="0"' in tree, name
     expected = {
         '06-eks-device-code': 'Copy code and open',
-        '07-eks-signed-in': 'Live · aws',
+        '07-eks-signed-in': 'label="EKS payments · Live"',
         '12-ack-device-code': 'Copy code and open',
         '13-ack-account': 'Please choose an account:',
-        '14-ack-signed-in': 'Live · alibaba',
+        '14-ack-signed-in': 'label="ACK payments · Live"',
         '16-expired': 'Client certificate expired',
     }.get(name)
     if expected:
@@ -73,7 +73,8 @@ try:
     step('06-eks-device-code', 'clickax Run sign-in command', 'wait 2')
     signed_in('aws')
     step('07-eks-signed-in', 'wait 6')
-    step('08-ack-review', 'clickax EKS payments', 'wait 0.8', 'clickax ACK payments', 'wait 2')
+    step('08-ack-review', 'clickax Settings', 'wait 1', 'clickax Settings Connections', 'wait 1',
+         'clickax Connect ACK payments', 'wait 2')
     step('09-ack-overview', 'clickax Allow credential plugin and connect', 'wait 4')
     step('10-ack-offer', 'clickax Sign in with Alibaba Cloud', 'wait 1.5')
     step('11-ack-question', 'clickax Run sign-in command', 'wait 3')
