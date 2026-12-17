@@ -1,129 +1,135 @@
 {
   "base_inventory_sha256": "36ab63c7d9e0e00e8d19b7e0c4db3773091fac349d5166d72a3978665684e66c",
   "base_tree_sha256": "993086c5fa5131d921e112b64650ac4493c98dd1958798d653cb8c6263868c96",
-  "candidate": "NSH 0.10.0 with Kithscope table, log, terminal, accessibility and whole-app updater compatibility",
+  "candidate": "NSH 0.10.0 with Kithscope tables, logs, terminal, accessibility, whole-app updater and QuickJS event exception handling",
   "files": {
     "crates/nsh-base/src/data_table/view.rs": {
       "base_sha256": "2aaa6091a8ad344af17a24437454ae3f3c1952374733c1dc7f6d4cce38414c55",
       "patched_sha256": "0516eeea09fcc846aa57d3409fa5daf18ec98d1d799047de251cdf34d0069eff",
-      "prepared_sha256": "2b97108aabfe2af1dab9444fe810b0ea494ef17d5156fc60516e35a2aa88cdf6",
-      "prepared_size": 91210
+      "prepared_sha256": "98a5ab678af83d2cf054d23ec5b71f623d9f1b4b179e22654ffde36df6b80d7e",
+      "prepared_size": 91306
     },
     "crates/nsh-base/src/editor/buffer.rs": {
       "base_sha256": "494f97248c894914fae3a8a75c55e05aa67a2d065a2d0b764f23e4c5415fec12",
       "patched_sha256": "aa028dd015527a04bfec31646110c283be507fe7cbd578d32c46abee1fc36658",
-      "prepared_sha256": "5e089f4591d311a7cbc6ee5887b4871e823f07e5f64edf90847b51838434ac69",
-      "prepared_size": 51673
+      "prepared_sha256": "be2c8433941b851d75b491920f0f44eb1e06329fe1e0a144e3bf865f78bb01e1",
+      "prepared_size": 51769
     },
     "crates/nsh-base/src/editor/controller.rs": {
       "base_sha256": "a2ae0c12402065fbf99f2b11feb3b3b8b7c3cc07009323897b63f4fb226ccc25",
       "patched_sha256": "b78fb2cc579d8d9d0265ec2ac13e9befc82c74db27e450fbeaaf53c07098996d",
-      "prepared_sha256": "6bf0091dfa3f304665eb0cd5672a2b9e3f7566398c1d3d9e688faf9a0ec3a289",
-      "prepared_size": 85701
+      "prepared_sha256": "8272248a7879a8c2b5d219d38c6de36eb54dddafe0dd84ae066931e83866ad2c",
+      "prepared_size": 85797
     },
     "crates/nsh-base/src/editor/display.rs": {
       "base_sha256": "002c583538cce8665a16351ef31900fda2ab92b791bc4ee5bb82c99744ac10a2",
       "patched_sha256": "c909f29199a25eaafa75c02c4082eb32008a96e37a6c57df6d646cbfbcf441b9",
-      "prepared_sha256": "d6a35d74073546f264cb3ade5040807e87388921588c734834c53a3ac3b6c3e4",
-      "prepared_size": 155404
+      "prepared_sha256": "aa0ba3720c3861975b96f2ce32d57e3c034223bd7e8219b0d88e434306099dfb",
+      "prepared_size": 155500
     },
     "crates/nsh-base/src/editor/mod.rs": {
       "base_sha256": "834b671b6ac043d0b7da7ab956142d0e7c0f0d15270549e701a9974db70a14fe",
       "patched_sha256": "82f2c96bdc89561355cd2a947148b4b06c93d9150447e75042a9a0cc419b3265",
-      "prepared_sha256": "306e1bfb3ec0be95fbecbbcf387b63e4eebdccd629299cf02485000f299c0ae9",
-      "prepared_size": 36563
+      "prepared_sha256": "d6e5b6d350e3fafe0ae03d72ce123de6a479177fbbfe762ffff83fa8ceb80655",
+      "prepared_size": 36659
     },
     "crates/nsh-base/src/editor/view.rs": {
       "base_sha256": "28de101485261efd73ffc1549b60178a331120dd54516d3c010b7a6a89e4c33a",
       "patched_sha256": "cb99d0b8e8e8df5a19e4518a786d011954cf4a0ccc54cd36366e5280422dde5b",
-      "prepared_sha256": "0e560ff040807092c255fae511cc013bd1641a2f6592ade6cb7892ecd2029b23",
-      "prepared_size": 74732
+      "prepared_sha256": "3f11eb85813b247b9d051e75f5111527053ff8b4b8476d9a6f5b4030e0dcdb84",
+      "prepared_size": 74828
     },
     "crates/nsh-base/src/resizable/resize_handle.rs": {
       "base_sha256": "3f575fcd86a2efb029ca397e2137c52916832c0f5000f0f9b8e3bc5f15711c5b",
       "patched_sha256": "bb0a95384f16e8038a81e01b60801d61126cf2fa57c586b2e592cd2df8d9dc13",
-      "prepared_sha256": "c2caa4e86136ad049321646518af73fe2445debb0aeadba5856dd0f2eb7d4c48",
-      "prepared_size": 22753
+      "prepared_sha256": "18ebb824a78ba78ffa73fde1d7a21992cd355491199cb5b7fcb2214fff94f341",
+      "prepared_size": 22849
     },
     "crates/nsh-base/src/term/mod.rs": {
       "base_sha256": "a82cc771a9a12aa96f4facfca7d89099198e0ddc6c5b373518d3453479260c31",
       "patched_sha256": "888226456303b57fd5195e2eb6f75cd7440b1c3927e7721f7a6c21d8931f9e3c",
-      "prepared_sha256": "d23d884468779d51335cf3de392ab9dc300a544409da91b87c9daa084ca653e9",
-      "prepared_size": 64246
+      "prepared_sha256": "5f1cac3bb7ebc26c1f13fe07ca6e52fb2eacd8833df0bfb5cc3de8a09dd652d0",
+      "prepared_size": 64342
     },
     "crates/nsh-base/src/term/vt.rs": {
       "base_sha256": "3d561b70db6f9b11546ce397bb285b81197275283471954f283e7d749a08e5cb",
       "patched_sha256": "dd07f8dce8d656fc3f8c5e42f7a84a29d97f21553fc40fb8eb81ab2b0de1f191",
-      "prepared_sha256": "a9dc1bd102d32415d23e9f7a136511fac85c419cbacbe6bfb78c8a4a298bd720",
-      "prepared_size": 43352
+      "prepared_sha256": "c4bb5cd21d60587691a2af0607d9900e0212bd9e4c77c0420da082be1a6a53bc",
+      "prepared_size": 43448
     },
     "crates/nsh-core/src/core/mod.rs": {
       "base_sha256": "1ab45cdccc46ddc6787899013c2089e13c200322e53f21a744ae1dd0663aaae5",
       "patched_sha256": "fd8deb4f4060d8cbdac1705f98b32feb2b3dbaae03ce588c8c842c3adf813ab5",
-      "prepared_sha256": "9a47332c811a71b57aa06a78fb3ec199be9bd97bbd2bef9f1b2c08ea95ebaf33",
-      "prepared_size": 776006
+      "prepared_sha256": "e0403cf928e3e6fb4c43a3f0a881bba2c25c3b191fe008a09c895eab15841e2f",
+      "prepared_size": 776102
     },
     "crates/nsh-core/src/core/tests.rs": {
       "base_sha256": "ee2a0bfaf4a8c1d16f8995501510fb168bd18ad3a1e23be407803133eb2bec82",
       "patched_sha256": "374ef7e7b12d295af08bbf88781f17cbd85a9daa3741140492a83d31fca5df36",
-      "prepared_sha256": "c2dd057dd287c17b8815fcb10ea58dfc36ffd27dff00cc4d10b4249e97a1b8d9",
-      "prepared_size": 2895635
+      "prepared_sha256": "effb3d92ea96c23aa4840c298aae6dbc3708232bb62b1f77aabb769f73d96ac0",
+      "prepared_size": 2895731
     },
     "crates/nsh-core/src/element/host.rs": {
       "base_sha256": "7fe744b0e686aed69f3e11a6f9375cf4ca7b8bc40c928b380962c39bf28cb459",
       "patched_sha256": "4cd172e64c71a0f64bae88256f3f27d368dc97750e52c89a459d78b4511e0b9e",
-      "prepared_sha256": "3a63da9fb4471f449e597672628434c67b57053f4289727a0892c5798c7db3b5",
-      "prepared_size": 131758
+      "prepared_sha256": "b4e0ad9e1d4cdad760614eadaf70c8348dec8473bd3168ba67285dbf58116d05",
+      "prepared_size": 131854
     },
     "crates/nsh-core/src/element/renderer.rs": {
       "base_sha256": "e0012d12183945e535ed0d5056d107d9d1b21884fb26795a781668edc15bc291",
       "patched_sha256": "dd3919d94e60a13b73205afcfc045a47145f4c2e20d1c36cc81a669907418592",
-      "prepared_sha256": "db0c673c2f7e6c90a5544a9dc181379a3507f494c3603804279214f52f4adf30",
-      "prepared_size": 22059
+      "prepared_sha256": "b23c998f7e1c55098808f1dd08daf6e7de807a6d29cb167ace5471a99e8af83d",
+      "prepared_size": 22155
     },
     "crates/nsh-core/src/mount.rs": {
       "base_sha256": "611126f347c112bfb7d0156059577615d7dea4e03c7e9fdf7edb09850b3b0c97",
       "patched_sha256": "2da16c03657527bbd24e2dd46a6244492c514532b765910d3cdfe4b242a35609",
-      "prepared_sha256": "7fc9707b0fbe94c3f966a1073690e82387cd077b4921650ab041d9710eca7538",
-      "prepared_size": 52554
+      "prepared_sha256": "60fda8a6f25a7879a673ffa85f0960723ac62e2981f365630123033bfef26336",
+      "prepared_size": 52650
     },
     "crates/nsh-core/src/ops.rs": {
       "base_sha256": "2ab12828a852d6566086cb5d27c576b39fa65443e12eca91bbef55a2f460c699",
       "patched_sha256": "c5f1ac1ce76fcc20a15c29120571db313bd9b29a4e58cded67f64d4d1130ae6c",
-      "prepared_sha256": "bc0a5e05cdcb04613d594119cf1febf5e9fe6c13543c1765ba02c80fe4803eae",
-      "prepared_size": 221635
+      "prepared_sha256": "a0de4de672626a936b7d23e65a7327645f789adc444145edc5aac1b073dd79b4",
+      "prepared_size": 221731
     },
     "crates/nsh-core/src/runtime/updater.rs": {
       "base_sha256": "d24da0170a06f0c4b773913ff0b838ec2771d449d3f23896a472949987bb4ab9",
       "patched_sha256": "d9b041b02d4b727f1c649635fbc39a18cadf0f2f0d32133ec995ae21dc08133f",
-      "prepared_sha256": "8e723523c8d8a4ab657ec4419b35a9c80bee89b8d883c1703cfa616def2ae60d",
-      "prepared_size": 168325
+      "prepared_sha256": "2d672881dff746b8569c22a0b0a0b6c57b18ab78bce2601bebde457623be3385",
+      "prepared_size": 168421
+    },
+    "crates/nsh-js/src/components.rs": {
+      "base_sha256": "f752c709111608d59035db57d20613b32485f92797dffe24a37a8b77e6dbc99a",
+      "patched_sha256": "c9fdd47fb3c855333e09faaa01ca9fdef2f9629cde5cb89d88cee23b1aa28f69",
+      "prepared_sha256": "50c0ad33a70e64558dc1fc8aaef9bb331206c7189893ed692573b6b73bccbae1",
+      "prepared_size": 69873
     },
     "crates/nsh-macros/src/lib.rs": {
       "base_sha256": "6630c963631c3c7ea743b79084f1c8971d3f6c7d7929a460fdc58ca6292ac6bd",
       "patched_sha256": "a5589824beab761e8cf57554c0d375e616aef86d42834047156c0f8591bf9b55",
-      "prepared_sha256": "ecc89b5288dafd9a6e166bad7b18862b52611512a51a12a8ddbda1e5bcaf1d3d",
-      "prepared_size": 142771
+      "prepared_sha256": "83de501ee1de1f0b16fc09ab3c51ad57c94443d8b9d9ca98b9367577155fdbd6",
+      "prepared_size": 142867
     },
     "crates/nsh-platform-macos/src/access.rs": {
       "base_sha256": "1bb9ce85e0479888eb921b22e85f0d30345d7484343786321295fc110b5abdd3",
       "patched_sha256": "d5d63fb54a4504212c70ff10f6d2250088796d7670f6e418e33504c0600d9607",
-      "prepared_sha256": "740ed63e50ac3a555c9a2ddee0edf02c230a2bfbcbb0cfb92938b0b384af47dd",
-      "prepared_size": 85626
+      "prepared_sha256": "f02f7fb45ad348184ad5bd43bf495918ce8d4d25c86784a22aa8c79268c2d38b",
+      "prepared_size": 85722
     },
     "crates/nsh-platform-macos/src/text_input.rs": {
       "base_sha256": "c04249960dae82c3dc1f3ab32ef631d68200dd968a11f8884c6f9591bb10f997",
       "patched_sha256": "a1540e5a742179f9bc9c2b2f9232281fa8dac3e8a3e2d7d9f59c77ebe6b924d5",
-      "prepared_sha256": "741fc566341acbdc5b4fd3201d63886dc46e1db77fe7fd1c2d02baded4ba82c6",
-      "prepared_size": 276388
+      "prepared_sha256": "c2fc00be5b6522446aaf74c19dc77cef2747d86f048f9f12a0cb156b234652a2",
+      "prepared_size": 276484
     }
   },
   "git_tree": "e075feceb8ef9a69b85377dd5a1f3d209f845cc7",
-  "modification_notice": "// Modified by Kithscope for pooled reactive table cells, native accessibility labels,\n// editor annotations and scroll anchors, bounded terminal cells and input, active-terminal\n// focus and size limits, key repeats, and a detached-view regression test.\n// The macOS updater requires an archive size and SHA-256 and coalesces progress.\n// Local compatibility patch over NSH v0.10.0. See KITHSCOPE-PROVENANCE.json.\n",
-  "patch_sha256": "fb1587fa061326600f5ec33536ab3327946635b1b934069b3202745a07e3d4d9",
-  "prepared_tree_sha256": "dfc993c2ef48d908a3c60c292ae734ceb6e119d0a23fda9e1978d0d8d872b798",
-  "previous_manifest_sha256": "e077a7f2e54016708dd7f92c8fdc280fd7602200bd5e9ba452f1be71d2cead0f",
-  "previous_revision": "24aaed6cad66d4456cbaae5145694dd9c1aafae0",
+  "modification_notice": "// Modified by Kithscope for pooled reactive table cells, native accessibility labels,\n// editor annotations and scroll anchors, bounded terminal cells and input, active-terminal\n// focus and size limits, key repeats, and a detached-view regression test.\n// The macOS updater requires an archive size and SHA-256 and coalesces progress.\n// Local compatibility patch over NSH v0.10.0. See KITHSCOPE-PROVENANCE.json.\n// Component events leave thrown exceptions pending for the QuickJS host to report and release.\n",
+  "patch_sha256": "9664d43274e808e4cc07424693d01d4744e361223940a83c0a18f9f3c3c78aa5",
+  "prepared_tree_sha256": "2687c425457ae977d22efa0c53624e1b19b54d267bb2ec5977df8dc96db7470b",
+  "previous_manifest_sha256": "6454daafaea6e97d0da04431e4f0e11343d9024ee20ef8f805926fd05a6987a7",
+  "previous_revision": "138a434c038b0d7604eb8eaf82719aeb882629b2",
   "production_directory": ".tools/nsh-0.10/nsh",
   "repository": "https://github.com/longbridge/nsh",
   "revision": "138a434c038b0d7604eb8eaf82719aeb882629b2",

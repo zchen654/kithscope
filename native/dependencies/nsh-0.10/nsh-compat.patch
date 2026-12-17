@@ -1599,6 +1599,96 @@ index 67d63affd8e117abd30aa581bd131745d23a12c0..5f57135dca3a937480fdd6dc16f7443e
              post(received, total);
          }
          let path = result?;
+diff --git a/crates/nsh-js/src/components.rs b/crates/nsh-js/src/components.rs
+index 84c55004e6120948a9c993f801ed0675e84e6a8b..258bda8efebaacc06cc7047eb269a065932a8b3e 100644
+--- a/crates/nsh-js/src/components.rs
++++ b/crates/nsh-js/src/components.rs
+@@ -389,8 +389,9 @@ fn measure_with(cx: *mut JsContext, id: u32, command: impl FnOnce(u32) -> Comman
+ /// Delivers what the core hands JS besides nodes' events: a Rust
+ /// component's event (to its `on<Event>` handler), whether its lazy
+ /// children are placed, a call's result (its promise settles, the value
+-/// converted now). `Err`: the exception a handler threw. The Rust code it
+-/// runs (conversions, drops) cannot unwind out: a panic there is logged,
++/// converted now). On `Err` the exception stays pending for `Host::deliver`
++/// to report and release. Rust conversions and drops cannot unwind out:
++/// a panic there is logged,
+ /// or rejects the call's promise.
+ pub(crate) fn deliver(cx: *mut JsContext, event: JsEvent) -> Result<(), JsValue> {
+     match event {
+@@ -410,7 +411,7 @@ pub(crate) fn deliver(cx: *mut JsContext, event: JsEvent) -> Result<(), JsValue>
+             // live callback is entitled to the native event's payload.
+             unsafe {
+                 if qjs::JS_IsException(handler.1) {
+-                    return Err(qjs::JS_GetException(cx));
++                    return Err(qjs::JS_EXCEPTION);
+                 }
+                 if !qjs::JS_IsFunction(cx, handler.1) {
+                     return Ok(());
+@@ -447,7 +448,7 @@ pub(crate) fn deliver(cx: *mut JsContext, event: JsEvent) -> Result<(), JsValue>
+                     qjs::JS_Call(cx, handler.1, UNDEFINED, 1, args.as_mut_ptr()),
+                 );
+                 if qjs::JS_IsException(result.1) {
+-                    return Err(qjs::JS_GetException(cx));
++                    return Err(qjs::JS_EXCEPTION);
+                 }
+             }
+             Ok(())
+@@ -1822,3 +1823,55 @@ unsafe extern "C" fn dispose_renders(
+     }
+     UNDEFINED
+ }
++
++#[test]
++fn component_getter_and_handler_errors_reach_the_host() {
++    use nsh_core::element::{EventToJs, JsHost, JsOwned, PropError};
++
++    struct Change;
++
++    impl EventToJs for Change {
++        fn name(&self) -> &'static str {
++            "change"
++        }
++
++        fn data_js<'a>(&self, host: &'a dyn JsHost) -> Result<JsOwned<'a>, PropError> {
++            Ok(JsOwned::new(host, host.null()))
++        }
++    }
++
++    let mut host = crate::Host::new().unwrap();
++    let errors = Rc::new(RefCell::new(Vec::new()));
++    let seen = errors.clone();
++    host.set_error_handler(Box::new(move |e| seen.borrow_mut().push(e.message.clone())));
++    host.eval_source(
++        r#"let first = true;
++        globalThis.props = {
++            get onChange() {
++                if (first) { first = false; throw new Error("getter failed") }
++                return () => { throw new Error("handler failed") }
++            }
++        };"#,
++    )
++    .unwrap();
++    host.with_raw(|cx| {
++        // SAFETY: the global and its props each hold an owned reference.
++        let global = Owned(cx, unsafe { qjs::JS_GetGlobalObject(cx) });
++        let props = Owned(cx, get(cx, global.1, "props"));
++        components(cx).handled.borrow_mut().insert(
++            1,
++            Handlers {
++                names: Box::new(["change"]),
++                props,
++            },
++        );
++    });
++    for message in ["getter failed", "handler failed"] {
++        host.deliver(JsEvent::Component {
++            host: 1,
++            event: Box::new(Change),
++        });
++        assert!(!host.has_exception());
++        assert!(errors.borrow_mut().pop().unwrap().contains(message));
++    }
++}
 diff --git a/crates/nsh-macros/src/lib.rs b/crates/nsh-macros/src/lib.rs
 index eea06a986607d14c7acfe5ae2d98467f3d56ced6..9f6d5a4a30ecc115db31d10b4d50eafcc7310c61 100644
 --- a/crates/nsh-macros/src/lib.rs

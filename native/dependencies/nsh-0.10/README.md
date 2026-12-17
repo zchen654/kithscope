@@ -6,9 +6,13 @@ prepared production tree is `.tools/nsh-0.10/nsh/`. [ADR 0015](../../../docs/dec
 
 ## The compatibility patch
 
-`nsh-compat.patch` changes nineteen files. Each prepared copy starts with the
+`nsh-compat.patch` changes twenty files. Each prepared copy starts with the
 modification notice recorded in `manifest.json`.
 
+- **QuickJS component events** (`nsh-js/src/components.rs`). Keep exceptions from
+  property getters and event handlers pending until the host reports and frees them.
+  Taking the exception twice leaked the first reference and could abort shutdown
+  if a port-forward update was interrupted. A regression test exercises both paths.
 - **Tables and fields** (`data_table/view.rs`, `resizable/resize_handle.rs`,
   `element/renderer.rs`, `nsh-macros`, `platform-macos/access.rs`): opt-in
   reactive table-cell renderers (`Renderer::RustReactive`), native field
@@ -52,7 +56,7 @@ modification notice recorded in `manifest.json`.
 ## Preparing and upgrading
 
 `manifest.json` and `base-inventory.json` bind all 4,208 upstream files,
-modes and bytes, the nineteen patched files and the prepared tree. The
+modes and bytes, the twenty patched files and the prepared tree. The
 preparer never downloads, repairs or overwrites a changed destination, and
 every NSH package resolves from this one prepared workspace. Git archive entry
 modes are checked on every host. On POSIX the verifier also checks the installed
