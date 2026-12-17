@@ -2,9 +2,9 @@
 
 Kithscope is a compact Kubernetes desktop client for finding resources,
 investigating failures and performing routine operations. It runs as Rust
-services with NSH 0.9.0 TSX presentation in embedded QuickJS on NSH's native
+services with NSH 0.10.0 TSX presentation in embedded QuickJS on NSH's native
 desktop backends ([ADR 0006](decisions/0006-native-tsx-workspace.md),
-[ADR 0014](decisions/0014-nsh-090-upgrade.md)). macOS comes first. Kubernetes
+[ADR 0015](decisions/0015-nsh-0100-upgrade.md)). macOS comes first. Kubernetes
 access, resource state and sessions stay independent of the UI so Linux and
 Windows can reuse the same core.
 
@@ -67,11 +67,11 @@ presentation without changing the service contracts below.
 
 ## 2. Stack and dependencies
 
-- NSH 0.9.0 is pinned to release commit `24aaed6cad66d4456cbaae5145694dd9c1aafae0`
-  ([ADR 0014](decisions/0014-nsh-090-upgrade.md)).
-- `native/scripts/prepare-nsh-0.9` prepares the hash-verified tree offline into
-  the ignored `.tools/nsh-0.9/`, with the reviewed compatibility patch from
-  `native/dependencies/nsh-0.9`. `native/Cargo.toml` patches the NSH crates to it.
+- NSH 0.10.0 is pinned to release commit `138a434c038b0d7604eb8eaf82719aeb882629b2`
+  ([ADR 0015](decisions/0015-nsh-0100-upgrade.md)).
+- `native/scripts/prepare-nsh-0.10` prepares the hash-verified tree offline into
+  the ignored `.tools/nsh-0.10/`, with the reviewed compatibility patch from
+  `native/dependencies/nsh-0.10`. `native/Cargo.toml` patches the NSH crates to it.
 - `native/scripts/cargo-local` and `native/rust-toolchain.toml` pin the Rust toolchain.
 - `native/scripts/build-ui` compiles TSX ahead of time into `native/ui/Workspace.qbc`.
   The TypeScript compiler and UI build tools never enter the release package.

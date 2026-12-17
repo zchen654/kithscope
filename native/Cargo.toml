@@ -12,17 +12,17 @@ publish = false
 # One verified pinned workspace supplies every NSH type identity. The exact
 # upstream revision remains in crate declarations and patch provenance.
 [patch."https://github.com/longbridge/nsh"]
-nsh-core = { path = "../.tools/nsh-0.9/nsh/crates/nsh-core" }
-nsh-base = { path = "../.tools/nsh-0.9/nsh/crates/nsh-base" }
-nsh-macros = { path = "../.tools/nsh-0.9/nsh/crates/nsh-macros" }
-nsh-engine = { path = "../.tools/nsh-0.9/nsh/crates/nsh-engine" }
-nsh-platform-macos = { path = "../.tools/nsh-0.9/nsh/crates/nsh-platform-macos" }
-nsh-platform-linux = { path = "../.tools/nsh-0.9/nsh/crates/nsh-platform-linux" }
-nsh-platform-windows = { path = "../.tools/nsh-0.9/nsh/crates/nsh-platform-windows" }
-nsh-testing = { path = "../.tools/nsh-0.9/nsh/crates/nsh-testing" }
+nsh-core = { path = "../.tools/nsh-0.10/nsh/crates/nsh-core" }
+nsh-base = { path = "../.tools/nsh-0.10/nsh/crates/nsh-base" }
+nsh-macros = { path = "../.tools/nsh-0.10/nsh/crates/nsh-macros" }
+nsh-engine = { path = "../.tools/nsh-0.10/nsh/crates/nsh-engine" }
+nsh-platform-macos = { path = "../.tools/nsh-0.10/nsh/crates/nsh-platform-macos" }
+nsh-platform-linux = { path = "../.tools/nsh-0.10/nsh/crates/nsh-platform-linux" }
+nsh-platform-windows = { path = "../.tools/nsh-0.10/nsh/crates/nsh-platform-windows" }
+nsh-testing = { path = "../.tools/nsh-0.10/nsh/crates/nsh-testing" }
 
-nsh-js = { path = "../.tools/nsh-0.9/nsh/crates/nsh-js" }
-nsh-package = { path = "../.tools/nsh-0.9/nsh/crates/nsh-package" }
+nsh-js = { path = "../.tools/nsh-0.10/nsh/crates/nsh-js" }
+nsh-package = { path = "../.tools/nsh-0.10/nsh/crates/nsh-package" }
 
 [profile.release]
 opt-level = 3

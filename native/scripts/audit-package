@@ -54,10 +54,10 @@ def expected_source_inputs():
     paths.add(ROOT / 'LICENSE')
     paths.add(ROOT / 'docs/contributing/UI_DESIGN.md')
     paths.update(native / 'scripts' / name for name in
-                 ('cargo-local', 'build-ui', 'prepare-nsh-0.9', 'package-tsx-macos',
+                 ('cargo-local', 'build-ui', 'prepare-nsh-0.10', 'package-tsx-macos',
                   'package-dmg-macos', 'macos_signing.py', 'macos_update.py', 'collect-release-notices.py'))
     paths.update(path for path in (native / 'third-party/release-notices').rglob('*') if path.is_file())
-    paths.update(native / 'dependencies/nsh-0.9' / name for name in
+    paths.update(native / 'dependencies/nsh-0.10' / name for name in
                  ('manifest.json', 'base-inventory.json', 'nsh-compat.patch'))
     paths.add(ROOT / APP_ICON)
     paths.update(native / 'assets/macos' / name for name in ('Credits.html', 'installer.tiff', 'dmg-requirements.txt'))
@@ -293,8 +293,8 @@ def main():
         require(bindings['input_bindings_sha256'] == hashlib.sha256(collector.canonical(inventory['input_bindings'])).hexdigest(), 'notice input map differs')
         provenance = json.loads((app / 'Contents/Resources/NSH-KITHSCOPE-PROVENANCE.json').read_text())
         # The source map above verified these inputs and the preparer against Git.
-        prepare = runpy.run_path(str(ROOT / 'native/scripts/prepare-nsh-0.9'))
-        expected = json.loads(prepare['load_inputs'](ROOT / 'native/dependencies/nsh-0.9')[3])
+        prepare = runpy.run_path(str(ROOT / 'native/scripts/prepare-nsh-0.10'))
+        expected = json.loads(prepare['load_inputs'](ROOT / 'native/dependencies/nsh-0.10')[3])
         require(provenance == build['nsh'] == manifest['nsh_provenance'] == expected,
                 'NSH provenance differs from the committed dependency inputs')
         if args.update_dist:

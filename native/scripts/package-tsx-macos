@@ -85,10 +85,10 @@ def source_inputs():
     paths.add(root / 'LICENSE')
     paths.add(root / 'docs/contributing/UI_DESIGN.md')
     paths.update(native / 'scripts' / name for name in
-                 ['cargo-local', 'build-ui', 'prepare-nsh-0.9', 'package-tsx-macos', 'package-dmg-macos',
+                 ['cargo-local', 'build-ui', 'prepare-nsh-0.10', 'package-tsx-macos', 'package-dmg-macos',
                   'macos_signing.py', 'macos_update.py', 'collect-release-notices.py'])
     paths.update(path for path in (native / 'third-party/release-notices').rglob('*') if path.is_file())
-    paths.update(native / 'dependencies/nsh-0.9' / name for name in
+    paths.update(native / 'dependencies/nsh-0.10' / name for name in
                  ('manifest.json', 'base-inventory.json', 'nsh-compat.patch'))
     paths.add(app_icon)
     paths.update(native / 'assets/macos' / name for name in ('Credits.html', 'installer.tiff', 'dmg-requirements.txt'))
@@ -134,11 +134,11 @@ input_digest =hashlib.sha256(json.dumps(inputs, sort_keys=True, separators=(',',
 subprocess.run([str(native / 'scripts/cargo-local'), 'build', '--release', '--locked', *(['--offline'] if build_env.get('CARGO_NET_OFFLINE') == 'true' else []), '-p', 'kithscope-app'], check=True, env=build_env)
 if source_inputs() != inputs:
     parser.error('Source inputs changed during compilation; no package was created.')
-subprocess.run([sys.executable, str(native / 'scripts/prepare-nsh-0.9'), '--verify'],
+subprocess.run([sys.executable, str(native / 'scripts/prepare-nsh-0.10'), '--verify'],
                check=True, stdout=subprocess.PIPE)
 if notice_collector.collect(root) != (notice_inventory, notice_files):
     parser.error('Production graph/notice inputs changed during compilation; no package was created.')
-nsh_source = root / '.tools/nsh-0.9/nsh'
+nsh_source = root / '.tools/nsh-0.10/nsh'
 nsh_provenance = json.loads((nsh_source / 'KITHSCOPE-PROVENANCE.json').read_text())
 target = Path(os.environ.get('CARGO_TARGET_DIR', str(native / 'target'))).resolve()
 source = target / 'release/kithscope-app'

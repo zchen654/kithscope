@@ -8,7 +8,7 @@ native artifact and a short `native/reports/<name>-<date>/REPORT.md`.
 
 | Milestone | Status |
 |---|---|
-| M0. Framework and dependency budget | Replaced by NSH TSX ([ADR 0006](decisions/0006-native-tsx-workspace.md)) on pinned NSH 0.9.0 ([ADR 0014](decisions/0014-nsh-090-upgrade.md)). Native frame timing, IME and VoiceOver gates open |
+| M0. Framework and dependency budget | Replaced by NSH TSX ([ADR 0006](decisions/0006-native-tsx-workspace.md)) on pinned NSH 0.10.0 ([ADR 0015](decisions/0015-nsh-0100-upgrade.md)). Native frame timing, IME and VoiceOver gates open |
 | M1. Resource domain and fixture slice | Done |
 | M2. Real Kubernetes inspection alpha | Done |
 | M3. Daily operations beta | Done: the app's shell, forward and replaced-Pod journeys pass on kind |
@@ -179,9 +179,9 @@ kithscope/
                                  operations, sessions, Helm, metrics
     crates/kithscope-app/           app, workers, native components, TSX bridge, tests
     ui/                          TSX workspace and compiled Workspace.qbc
-    dependencies/nsh-0.9/        pinned NSH inventory and compatibility patch
+    dependencies/nsh-0.10/        pinned NSH inventory and compatibility patch
     third-party/                 release notices
-    scripts/                     cargo-local, build-ui, prepare-nsh-0.9,
+    scripts/                     cargo-local, build-ui, prepare-nsh-0.10,
                                  package-tsx-macos, audit-package, verify-offline,
                                  kithscope-test-cluster, collect-release-notices.py,
                                  sample-native-resources

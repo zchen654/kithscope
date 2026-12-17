@@ -10,7 +10,7 @@ import tempfile
 import unittest
 
 
-SCRIPT = Path(__file__).resolve().parents[2] / 'scripts/prepare-nsh-0.9'
+SCRIPT = Path(__file__).resolve().parents[2] / 'scripts/prepare-nsh-0.10'
 loader = importlib.machinery.SourceFileLoader('kithscope_prepare_nsh_05', str(SCRIPT))
 spec = importlib.util.spec_from_loader(loader.name, loader)
 prepare = importlib.util.module_from_spec(spec)

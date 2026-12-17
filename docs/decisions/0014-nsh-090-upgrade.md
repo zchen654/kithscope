@@ -2,9 +2,11 @@
 
 9 December 2026
 
+Superseded on the evaluation branch by [ADR 0015](0015-nsh-0100-upgrade.md).
+
 Kithscope pins the [NSH 0.9.0 release](https://github.com/longbridge/nsh/releases/tag/v0.9.0)
 at `24aaed6cad66d4456cbaae5145694dd9c1aafae0`. Both Cargo workspaces
-use the same [verified source and patch](../../native/dependencies/nsh-0.9/README.md).
+use the same verified 0.9 source and patch.
 This supersedes [ADR 0013](0013-nsh-070-upgrade.md).
 
 The upgrade brings upstream AppKit table and text rendering improvements
