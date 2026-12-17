@@ -1272,10 +1272,7 @@ impl ResourceEngine {
             .get(&key)
             .and_then(|(weak, receiver)| weak.upgrade().map(|lease| (lease, receiver.clone())))
         {
-            return Ok(ResourceSubscription {
-                receiver,
-                lease,
-            });
+            return Ok(ResourceSubscription { receiver, lease });
         }
         if map.len() >= 16 {
             return Err(err(
@@ -1320,10 +1317,7 @@ impl ResourceEngine {
             _permit: permit,
         });
         map.insert(key, (Arc::downgrade(&lease), receiver.clone()));
-        Ok(ResourceSubscription {
-            receiver,
-            lease,
-        })
+        Ok(ResourceSubscription { receiver, lease })
     }
 }
 async fn dynamic_worker(

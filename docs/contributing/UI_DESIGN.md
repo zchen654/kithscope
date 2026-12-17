@@ -163,6 +163,9 @@ the content panel.
   selected tab draws the same pill.
 - Every title has the same weight (12pt medium; muted when not selected), so
   selection never changes a tab's width.
+- Middle-click anywhere on a tab to close it through the same action as ×.
+  Closing a background tab preserves selection. Draft and live shell safeguards
+  still apply. Other auxiliary buttons do not close tabs.
 - The close button shows on the selected, hovered or keyboard-focused tab, as
   in Chrome. Titles are left-aligned 12pt from the pill's edge (there is no
   favicon lane); the close button fades in over the 24pt trailing padding, so
@@ -213,8 +216,11 @@ opens and filtered as you type; they do not change while it is open.
 - Empty, it lists Recent (the last 20 resources inspected on this connection,
   newest first, kept between launches), then Kinds, then Actions.
 - Typing matches names, kinds, plurals and kubectl short names (`deploy`, `sts`,
-  `cm`), custom kinds and New <Kind> actions. It never queries the cluster; list
-  search stays in the list.
+  `cm`), custom kinds and New <Kind> actions. Kinds also match API groups,
+  versions such as `apps/v1` and qualified names such as `deployments.apps`.
+  Recent resources match `namespace/name` and `Kind/name`. Long connection
+  names and metadata truncate with full text on hover to keep the field and
+  result names usable. Filtering stays local to the current connection.
 - Return opens a recent resource in its own tab on its original UID. A resource
   that is gone says so on its page and leaves Recent. A kind opens its list.
 - Actions: New resource…, Overview, Helm releases, Install chart… (opens the
@@ -261,7 +267,7 @@ KUBECONFIG export copies the same setup for a shell that is already open.
 **Closing.**
 - ⌘W closes Settings, Forwards or Helm releases when one is open, otherwise the
   active tab.
-- Closing the final tab (⌘W or its close button) returns to Overview, the base
+- Closing the final tab (⌘W, middle-click or its close button) returns to Overview, the base
   surface, which has no tab. ⌘W on Overview with no tab open hides the window
   through its `WindowRef`.
 - The red window button hides the window with all tabs intact; a Dock click

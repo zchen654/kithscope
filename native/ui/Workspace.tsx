@@ -39,6 +39,7 @@ function WorkTab(props:{tab:StripTab;still:boolean;solid:boolean;onFrame:(frame:
   const showClose=()=>props.tab.selected||hovered();
   return <View class="relative h-7 shrink-0 rounded-full" classList={{"hover:bg-hover":!props.tab.selected}}
     onMouseEnter={()=>hovered.set(true)} onMouseLeave={()=>hovered.set(false)}
+    onAuxClick={({button})=>{if(button==="middle") props.tab.close();}}
     onLayout={({bounds})=>props.onFrame({x:bounds.origin.x,w:bounds.size.width})}>
     <If when={props.still&&props.tab.selected}><View accessibilityElementsHidden class={`absolute left-0 top-0 w-full pointer-events-none ${TAB_PILL} ${pillFill(props.solid)}`}/></If>
     <Tab accessibilityLabel={props.tab.label} selected={props.tab.selected} tooltip={props.tab.tooltip??props.tab.title} onPress={()=>props.tab.select()}

@@ -189,7 +189,9 @@ fn followed_workload_pods_join_and_leave_with_markers_and_keep_their_lines() {
     for verb in ["started", "deleted"] {
         assert_eq!(
             screen.count(&format!("text:{verb}")).unwrap(),
-            screen.count(&format!("label:Retained log reader >> text:{verb}")).unwrap(),
+            screen
+                .count(&format!("label:Retained log reader >> text:{verb}"))
+                .unwrap(),
             "no {verb} caption outside the reader"
         );
     }

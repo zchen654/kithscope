@@ -1953,6 +1953,16 @@ fn actual_tsx_discarding_local_edits_asks_first_and_a_clean_draft_does_not() {
     app.press_key("cmd+a").unwrap();
     app.type_text("label:Generic resource draft", "spec: {replicas: 9}\n")
         .unwrap();
+    // Closing a dirty draft from the strip must preserve its edits.
+    app.wait_state("label:Discard draft").unwrap();
+    app.press_button(
+        "label:Resume resource draft",
+        None,
+        nsh_core::MouseButton::Middle,
+    )
+    .unwrap();
+    app.wait_state("label:Generic resource draft").unwrap();
+    wait_fragment(&mut app, "replicas: 9");
     app.press("label:Discard draft").unwrap();
     app.wait_state("label:Discard confirmation").unwrap();
     assert!(
@@ -2169,7 +2179,11 @@ fn actual_tsx_generic_scope_distinguishes_empty_filtered_and_failed_list() {
         "No matching resources",
         "not-an-owned-widget",
     );
-    assert!(app.screen().matches("label:Resource header >> text:0").unwrap());
+    assert!(
+        app.screen()
+            .matches("label:Resource header >> text:0")
+            .unwrap()
+    );
     assert!(
         !app.screen()
             .matches("text:No resources in this scope")
@@ -2192,12 +2206,18 @@ fn actual_tsx_generic_scope_distinguishes_empty_filtered_and_failed_list() {
     app.press("label:List notice >> label:Hide details")
         .unwrap();
     assert!(
-        app.screen().matches("label:Resource header >> text:0").unwrap(),
+        app.screen()
+            .matches("label:Resource header >> text:0")
+            .unwrap(),
         "A complete empty list keeps its factual zero even when watch is forbidden"
     );
     assert!(!app.screen().matches("text:No matching resources").unwrap());
     assert!(!app.screen().matches("text:Resources unavailable").unwrap());
-    assert!(!app.screen().matches("label:Resource header >> text:Count unknown").unwrap());
+    assert!(
+        !app.screen()
+            .matches("label:Resource header >> text:Count unknown")
+            .unwrap()
+    );
 
     scope(&mut app, "denied");
     wait_fragment(
@@ -2211,7 +2231,11 @@ fn actual_tsx_generic_scope_distinguishes_empty_filtered_and_failed_list() {
     app.wait_state("label:List notice")
         .expect("A failed list is a notice with visual weight above the table");
     app.wait_state("text:No rows could be loaded.").unwrap();
-    assert!(!app.screen().matches("label:Resource header >> text:0").unwrap());
+    assert!(
+        !app.screen()
+            .matches("label:Resource header >> text:0")
+            .unwrap()
+    );
     assert!(
         !app.screen()
             .matches("text:No resources in this scope")
@@ -2228,7 +2252,7 @@ fn actual_tsx_generic_scope_distinguishes_empty_filtered_and_failed_list() {
         "label:Resource header >> text:Count unknown",
         Duration::from_secs(3),
     )
-        .unwrap();
+    .unwrap();
     app.press("text:one").unwrap();
     wait_fragment(&mut app, "owned-widget-uid");
     assert!(

@@ -545,9 +545,12 @@ fn actual_tsx_log_reader_survives_hidden_different_pod_and_releases_on_close() {
             data: json!({"generation":first["generation"],"reset":first["reset"],"value":{"start":0,"end":20}}),
         },
     );
-    app.wait_until("current reader selection pauses follow", crate::test_wait::STATE_GUARD, |s| {
-        s.selected("label:Pause or follow logs") == Ok(false)
-    }).unwrap();
+    app.wait_until(
+        "current reader selection pauses follow",
+        crate::test_wait::STATE_GUARD,
+        |s| s.selected("label:Pause or follow logs") == Ok(false),
+    )
+    .unwrap();
     app.press("label:Settings").unwrap();
     app.wait_for_gone("label:Log workspace", Duration::from_secs(2))
         .unwrap();
@@ -600,12 +603,17 @@ fn actual_tsx_log_reader_survives_hidden_different_pod_and_releases_on_close() {
             data: json!({"generation":first["generation"],"reset":first["reset"],"value":{"start":0,"end":20}}),
         },
     );
-    app.wait_until("the new source continues publishing after the stale selection", crate::test_wait::STATE_GUARD, |screen| {
-        let current = page();
-        current["generation"] == before_stale["generation"]
-            && current["text"] != before_stale["text"]
-            && screen.selected("label:Pause or follow logs") == Ok(true)
-    }).unwrap();
+    app.wait_until(
+        "the new source continues publishing after the stale selection",
+        crate::test_wait::STATE_GUARD,
+        |screen| {
+            let current = page();
+            current["generation"] == before_stale["generation"]
+                && current["text"] != before_stale["text"]
+                && screen.selected("label:Pause or follow logs") == Ok(true)
+        },
+    )
+    .unwrap();
     app.press("label:Close logs").unwrap();
     app.wait_for_gone("label:Log workspace", Duration::from_secs(2))
         .unwrap();

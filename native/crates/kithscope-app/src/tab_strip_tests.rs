@@ -315,6 +315,34 @@ fn assert_pill_on(s: &Strip, label: &str) {
 }
 
 #[test]
+fn middle_click_closes_the_pointed_tab_without_selecting_it_first() {
+    use nsh_core::MouseButton;
+
+    let (mut app, _) = start(1280., false);
+    app.press("label:Pods").unwrap();
+    selected(&mut app, "Work tab Pods");
+    app.press("label:Deployments").unwrap();
+    selected(&mut app, "Work tab Deployments");
+
+    let pods = "label:Work tab Pods";
+    app.right_click(pods).unwrap();
+    app.press_button(pods, None, MouseButton::Forward).unwrap();
+    assert!(app.screen().matches(pods).unwrap());
+    selected(&mut app, "Work tab Deployments");
+
+    app.press_button(pods, None, MouseButton::Middle).unwrap();
+    app.wait_for_gone(pods, Duration::from_secs(2)).unwrap();
+    selected(&mut app, "Work tab Deployments");
+
+    app.press("label:Pods").unwrap();
+    selected(&mut app, "Work tab Pods");
+    app.press_button("label:Close pods", None, MouseButton::Middle)
+        .unwrap();
+    app.wait_for_gone(pods, Duration::from_secs(2)).unwrap();
+    selected(&mut app, "Work tab Deployments");
+}
+
+#[test]
 fn the_pill_travels_on_a_switch_and_lands_at_once_otherwise() {
     let (mut app, strip) = start(1280., false);
     app.press("label:Pods").unwrap();

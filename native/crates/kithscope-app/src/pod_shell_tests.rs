@@ -650,6 +650,15 @@ fn closing_a_running_shell_asks_then_ends_it_gracefully() {
         app.screen().matches("label:Pod shell terminal").unwrap(),
         "Escape and Cancel keep it"
     );
+    app.press_button(
+        "label:Work tab Shell · owned-legacy-resource",
+        None,
+        nsh_core::MouseButton::Middle,
+    )
+    .unwrap();
+    app.wait_state("label:End session").unwrap();
+    app.press("label:Cancel").unwrap();
+    app.wait_state("label:Shell running").unwrap();
     // Going elsewhere keeps the session and drops the question.
     app.press("label:Close shell").unwrap();
     app.press("label:Settings").unwrap();

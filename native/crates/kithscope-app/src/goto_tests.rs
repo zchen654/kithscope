@@ -46,6 +46,29 @@ fn actual_tsx_go_to_opens_a_recent_resource_a_kind_and_an_action() {
 }
 
 #[test]
+fn actual_tsx_go_to_matches_qualified_kinds_and_namespaced_recent_resources() {
+    let fixture = Fixture::new();
+    let mut app = crate::tsx::tests::start();
+    connect(&mut app, &fixture);
+    app.press("label:All resource types").unwrap();
+    app.wait_state("label:List Widgets").unwrap();
+    go_to(&mut app, "widgets.sample.io");
+    app.wait_state("text:Widgets").unwrap();
+    app.press_key("enter").unwrap();
+    scope(&mut app, "test");
+    app.wait_state("text:one").unwrap();
+    app.press("text:one").unwrap();
+    wait_fragment(&mut app, "owned-widget-uid");
+    app.press("label:Overview").unwrap();
+    go_to(&mut app, "test/one");
+    app.wait_state("text:Widget · test · now").unwrap();
+    app.press_key("enter").unwrap();
+    app.wait_state("label:Work tab Widget · one").unwrap();
+    wait_fragment(&mut app, "owned-widget-uid");
+    assert!(fixture.requests().iter().all(|r| r["method"] == "GET"));
+}
+
+#[test]
 fn actual_tsx_new_resource_reviews_a_dry_run_and_creates_once() {
     let fixture = Fixture::new();
     let mut app = crate::tsx::tests::start();
