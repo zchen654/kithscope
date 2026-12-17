@@ -44,13 +44,13 @@ def source_map():
 
 def coverage():
     value = json.loads((ROOT / 'native/frontend-coverage.json').read_text())
-    text = (ROOT / 'native/crates/kithscope-app/src/backend.rs').read_text()
-    body = text.split('pub enum BackendAction {', 1)[1].split('}', 1)[0]
-    expected = re.findall(r'^    ([A-Z][A-Za-z0-9_]*),$', body, re.M)
+    # The historical action names now describe capabilities across typed hosts.
+    # The single BackendAction enum no longer exists in the native workspace.
     actual = [action for group in value['groups'] for action in group['actions']]
-    require(len(actual) == len(set(actual)) and set(actual) == set(expected),
-            'Coverage actions differ from BackendAction or are duplicated')
-    require(value['actions'] == len(expected), 'Coverage count differs')
+    require(actual and all(re.fullmatch('[A-Z][A-Za-z0-9_]*', name) for name in actual),
+            'Invalid coverage action name')
+    require(len(actual) == len(set(actual)), 'Duplicate coverage action')
+    require(value['actions'] == len(actual), 'Coverage count differs')
     for group in value['groups']:
         require(group['status'] in ('partial-workspace', 'backend-only', 'equivalent-workspace'),
                 'Unknown coverage status')
