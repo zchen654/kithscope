@@ -30,16 +30,20 @@ fn navigate(busy: bool) -> Vec<(u32, &'static str, u128)> {
         .unwrap();
     app.press("label:Select containers to aggregate").unwrap();
     app.wait_state("label:Aggregate container choices").unwrap();
-    for name in ["c2", "c3", "c4"] {
+    for name in ["c1", "c2", "c3", "c4"] {
         app.press(&format!("label:Aggregate container {name}"))
             .unwrap();
     }
+    // The first single-container reader already requested c1. Count only
+    // follow requests made by the new combined reader.
+    let before = fixture.requests().len();
     app.press("label:Show combined logs").unwrap();
     let streams = |f: &Fixture| {
         let mut seen = std::collections::BTreeSet::new();
-        for r in f.requests() {
+        for r in f.requests().into_iter().skip(before) {
             let path = r["path"].as_str().unwrap_or("").to_owned();
             if path.contains("/owned-legacy-resource/log?")
+                && path.contains("follow=true")
                 && let Some(c) = ["c1", "c2", "c3", "c4"]
                     .into_iter()
                     .find(|c| path.contains(&format!("container={c}")))
