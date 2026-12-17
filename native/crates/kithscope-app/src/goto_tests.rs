@@ -52,6 +52,10 @@ fn actual_tsx_go_to_matches_qualified_kinds_and_namespaced_recent_resources() {
     connect(&mut app, &fixture);
     app.press("label:All resource types").unwrap();
     app.wait_state("label:List Widgets").unwrap();
+    // The catalogue already contains "Widgets". Only the palette should match.
+    app.press("label:Overview").unwrap();
+    app.wait_for_gone("label:List Widgets", Duration::from_secs(5))
+        .unwrap();
     go_to(&mut app, "widgets.sample.io");
     app.wait_state("text:Widgets").unwrap();
     app.press_key("enter").unwrap();

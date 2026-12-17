@@ -15,7 +15,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     );
     let js = bundle.code;
     let bytecode = nsh_js::compile_bytecode_with(&js, true, &sets)?;
-    std::fs::write(root.join("Workspace.qbc"), bytecode)?;
+    // The app embeds this file. Rewriting identical bytes forces a release relink.
+    let output = root.join("Workspace.qbc");
+    if std::fs::read(&output).ok().as_deref() != Some(bytecode.as_slice()) {
+        std::fs::write(output, bytecode)?;
+    }
     let mut definitions = nsh_js::type_definitions(&sets);
     definitions.extend(nsh_bundler::type_definitions());
     definitions.push((
