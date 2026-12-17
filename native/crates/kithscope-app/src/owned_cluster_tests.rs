@@ -721,9 +721,9 @@ fn owned_cluster_component_investigation() {
     std::fs::remove_file(&export_path).unwrap();
     let page = reader.text().unwrap();
     let follow = app.screen().selected("label:Pause or follow logs").unwrap();
-    app.press("label:Expand or collapse logs").unwrap();
+    app.press("role:button[Expand or collapse logs]").unwrap();
     app.wait_until("logs expanded", crate::test_wait::STATE_GUARD, |s| {
-        s.selected("label:Expand or collapse logs") == Ok(true)
+        s.selected("role:button[Expand or collapse logs]") == Ok(true)
     })
     .unwrap();
     assert_eq!(
@@ -733,7 +733,7 @@ fn owned_cluster_component_investigation() {
     assert_eq!(reader.text().as_deref(), Some(page.as_str()));
     app.press_key("escape").unwrap();
     app.wait_until("logs collapsed", crate::test_wait::STATE_GUARD, |s| {
-        s.selected("label:Expand or collapse logs") == Ok(false)
+        s.selected("role:button[Expand or collapse logs]") == Ok(false)
     })
     .unwrap();
     assert_eq!(

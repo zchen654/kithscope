@@ -2495,7 +2495,7 @@ pub(crate) mod tests {
         app.wait_state("label:Resource overview").unwrap();
         app.press("label:/^Work tab Logs/").unwrap();
         app.wait_state("label:Close logs").unwrap();
-        app.press("label:Expand or collapse logs").unwrap();
+        app.press("role:button[Expand or collapse logs]").unwrap();
         app.wait_state("label:Search pods").unwrap();
         app.wait_state("label:Retained log reader").unwrap();
         app.wait_state("label:Close pods").unwrap();

@@ -457,7 +457,7 @@ fn pod_log_requests(fixture: &Fixture) -> std::collections::BTreeMap<String, usi
 
 /// Back to the dock, which lives under the native list.
 fn collapse_logs(app: &mut nsh_testing::Headless) {
-    app.press("label:Expand or collapse logs").unwrap();
+    app.press("role:button[Expand or collapse logs]").unwrap();
     app.wait_state("label:Search pods").unwrap();
 }
 
