@@ -350,11 +350,20 @@ fn ended_streams_retry_with_backoff_and_stop_for_unchecked_or_deleted_pods() {
     wait_text(&mut app, &reader, "first lines", |text| {
         text.contains("request 2 from x2h8n") && text.contains("request 2 from z7m2q")
     });
-    // Each ended stream starts again after a second.
-    app.wait_until("first restarts", Duration::from_secs(10), |_| {
-        log_requests(&fixture).values().filter(|n| **n >= 2).count() == 2
-    })
-    .unwrap_or_else(|error| panic!("{error}: {:?}", log_requests(&fixture)));
+    // Replayed lines are deduplicated, so a restart need not produce a UI
+    // batch. Observe the two requests on the fixture's own clock.
+    let deadline = Instant::now() + Duration::from_secs(10);
+    loop {
+        let requests = log_requests(&fixture);
+        if ["x2h8n", "z7m2q"]
+            .iter()
+            .all(|pod| requests.get(*pod).is_some_and(|n| *n >= 2))
+        {
+            break;
+        }
+        assert!(Instant::now() < deadline, "first restarts: {requests:?}");
+        std::thread::sleep(Duration::from_millis(50));
+    }
     // The workload deletes z7m2q; following notices within its cadence.
     let mut remaining = pods(&["x2h8n"]);
     remaining["endless"] = json!(true);
