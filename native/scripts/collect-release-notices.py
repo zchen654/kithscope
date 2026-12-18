@@ -165,7 +165,11 @@ def collect(root, target=TARGET):
     lock_bytes = read(root / 'native/Cargo.lock')
     lock = tomllib.loads(lock_bytes.decode())
     locked = {(p['name'], p['version'], p.get('source')): p for p in lock['package']}
-    nsh = root / '.tools/nsh-0.10/nsh'
+    # The packaging workflow can collect notices for an older tagged workspace.
+    core = next(p for p in packages if p['name'] == 'nsh-core')
+    series = core['version'].rsplit('.', 1)[0]
+    require(re.fullmatch(r'\d+\.\d+', series), 'Invalid NSH release series')
+    nsh = root / f'.tools/nsh-{series}/nsh'
     provenance = json.loads(read(nsh / 'KITHSCOPE-PROVENANCE.json'))
     files, bindings, notices, rows, gaps = {}, {}, {}, [], []
 
