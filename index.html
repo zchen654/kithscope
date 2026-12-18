@@ -20,9 +20,9 @@
     <meta property="og:image" content="https://zchen654.github.io/kithscope/media/overview.webp" />
     <meta property="og:image:alt" content="Kithscope showing the overview of a synthetic cluster" />
     <link rel="icon" href="media/icon.webp" />
-    <link rel="stylesheet" href="site.css" />
+    <link rel="stylesheet" href="site.css?v=trace" />
     <script defer src="site.js"></script>
-    <script defer src="workspace.js"></script>
+    <script defer src="workspace.js?v=trace"></script>
     <noscript
       ><style>
         .view-switch {
@@ -152,13 +152,13 @@
         </div>
         <figure class="plate gallery-plate">
           <figcaption class="gallery-actions">
-            <a class="watch-link" href="media/pod-filter-wide.mp4" aria-controls="workspace-movie"
+            <a class="watch-link" href="media/trace-wide.mp4" aria-controls="workspace-movie"
               ><svg width="15" height="15" aria-hidden="true" viewBox="0 0 20 20">
                 <path
                   fill="currentColor"
                   d="M5 2.5a.5.5 0 0 1 .78-.42l11 7.5a.5.5 0 0 1 0 .84l-11 7.5A.5.5 0 0 1 5 17.5z"
                 /></svg
-              ><span>Watch the filter demo · 10s</span></a
+              ><span>Trace a Pod crash · 18s</span></a
             >
             <a class="gallery-full enlarge" href="media/overview.webp" aria-haspopup="dialog"
               >Full image
@@ -192,13 +192,14 @@
             <video
               id="workspace-movie"
               controls
+              muted
               playsinline
               preload="none"
               tabindex="0"
               hidden
-              aria-label="Filter a synthetic cluster of 10,000 Pods and inspect a crash-looping container"
+              aria-label="Trace an auth-web crash from the Pod list to the previous container logs"
             >
-              <track kind="captions" srclang="en" label="English" src="media/filter.vtt" />
+              <track kind="captions" srclang="en" label="English" src="media/trace.vtt" />
             </video>
           </div>
         </figure>

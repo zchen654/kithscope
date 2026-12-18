@@ -1,0 +1,22 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:03.600
+[Soft music]
+Why is auth-web crashing?
+
+00:00:03.660 --> 00:00:06.080
+Needs attention narrows 10,000 Pods to 100.
+
+00:00:06.100 --> 00:00:09.500
+auth-web restarted seven times.
+Its last exit code was 1.
+
+00:00:09.600 --> 00:00:13.420
+Open Previous logs for auth-web
+to see the last run.
+
+00:00:13.480 --> 00:00:15.630 line:0
+Database connection refused.
+
+00:00:15.630 --> 00:00:18.000 line:0
+The migration failed.

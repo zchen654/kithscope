@@ -3,6 +3,7 @@ const galleryLink = gallery.querySelector(".gallery-image");
 const fullImage = gallery.querySelector(".gallery-full");
 const movie = gallery.querySelector("video");
 const watchLink = gallery.querySelector(".watch-link");
+const watchLabel = watchLink.querySelector("span").textContent;
 const viewButtons = document.querySelectorAll("[data-view]");
 const viewNote = document.querySelector(".view-note");
 let currentView = "overview";
@@ -44,7 +45,7 @@ function selectView(id) {
   img.alt = view.description;
   galleryLink.dataset.imageTitle = view.title;
   viewNote.textContent = view.note;
-  watchLink.querySelector("span").textContent = "Watch the filter demo · 10s";
+  watchLink.querySelector("span").textContent = watchLabel;
   for (const button of viewButtons)
     button.setAttribute("aria-pressed", String(button.dataset.view === id));
 }
@@ -60,18 +61,22 @@ watchLink.addEventListener("click", (event) => {
     return;
   }
   const cut = matchMedia("(max-width: 650px)").matches ? "phone" : "wide";
-  movie.poster = "media/filter-poster-" + cut + ".webp";
-  movie.src = "media/pod-filter-" + cut + ".mp4";
+  movie.poster = "media/trace-" + cut + ".webp";
+  movie.src = "media/trace-" + cut + ".mp4";
   movie.preload = "metadata";
   galleryLink.hidden = true;
   fullImage.hidden = true;
   movie.hidden = false;
   for (const button of viewButtons) button.setAttribute("aria-pressed", "false");
   viewNote.textContent =
-    "Filter a synthetic cluster of 10,000 Pods to the 200 with crash-looping containers, then inspect one. Recorded at normal speed.";
+    "Why is auth-web crashing? Filter 10,000 synthetic Pods and check the last lines before the container exited.";
   watchLink.querySelector("span").textContent = "Return to " + views[currentView].name;
   movie.focus({ preventScroll: true });
-  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) movie.play().catch(() => {});
+  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const bounds = movie.getBoundingClientRect();
+  if (bounds.top < document.querySelector(".site-head").offsetHeight || bounds.bottom > innerHeight)
+    movie.scrollIntoView({ block: "center", behavior: reducedMotion ? "instant" : "smooth" });
+  if (!reducedMotion) movie.play().catch(() => {});
 });
 movie.addEventListener("error", () => {
   selectView(currentView);

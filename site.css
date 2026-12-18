@@ -438,7 +438,7 @@ footer .footbrand {
 .workspace-stage video {
   display: block;
   width: 100%;
-  aspect-ratio: 1220/780;
+  aspect-ratio: auto 8 / 5;
   object-fit: contain;
   background: #0a1d29;
 }
@@ -773,9 +773,6 @@ body:has(dialog[open]) {
     margin: 0.9rem 0 1.05rem;
     font-size: 1rem;
   }
-  .workspace-stage video {
-    aspect-ratio: 768/782;
-  }
   .night-watch .mast {
     min-height: 3.6rem;
   }
@@ -995,9 +992,6 @@ main {
 .night-watch .night-pitch h1 {
   max-width: 16ch;
 }
-.workspace-stage video {
-  aspect-ratio: 16 / 9;
-}
 .phone-platforms {
   display: none;
 }
@@ -1147,7 +1141,7 @@ main {
     aspect-ratio: auto;
   }
   .workspace-stage video {
-    aspect-ratio: 768 / 782;
+    aspect-ratio: auto 10 / 11;
   }
 }
 @media (max-width: 370px) {
