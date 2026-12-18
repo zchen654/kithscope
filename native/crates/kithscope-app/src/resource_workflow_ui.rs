@@ -7,7 +7,7 @@ use nsh_base::{
     EditorSearch, MenuEvent, button, data_table, diff_view, editor, menu,
 };
 use nsh_core::{
-    element::{input, overlay, set_clipboard},
+    element::{input, overlay, set_clipboard_text},
     prelude::*,
 };
 
@@ -1443,7 +1443,7 @@ pub fn ResourceWorkflowTable() -> impl IntoElement {
                                             && let Some((id, revision)) = menu_target.get()
                                             && let Some((_, target)) = c.operation_row(id, revision)
                                         {
-                                            drop(set_clipboard(target.name));
+                                            drop(set_clipboard_text(target.name));
                                         }
                                         menu_open.set(false);
                                     })
@@ -1507,7 +1507,7 @@ pub fn ResourceWorkflowDocument() -> impl IntoElement {
                 .child(control(
                     || "Copy",
                     move || {
-                        drop(set_clipboard(c.document_text()));
+                        drop(set_clipboard_text(c.document_text()));
                     },
                 )),
         )
@@ -1566,7 +1566,7 @@ pub fn ResourceDataCopy() -> impl IntoElement {
         .on_press(move || {
             let view = c.view();
             if view.section == "data" && view.data_key_visible {
-                drop(set_clipboard(c.document_text()));
+                drop(set_clipboard_text(c.document_text()));
             }
         })
         .child(

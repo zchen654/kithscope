@@ -545,9 +545,12 @@ fn actual_tsx_log_reader_survives_hidden_different_pod_and_releases_on_close() {
             data: json!({"generation":first["generation"],"reset":first["reset"],"value":{"start":0,"end":20}}),
         },
     );
-    app.wait_until("current reader selection pauses follow", crate::test_wait::STATE_GUARD, |s| {
-        s.selected("label:Pause or follow logs") == Ok(false)
-    }).unwrap();
+    app.wait_until(
+        "current reader selection pauses follow",
+        crate::test_wait::STATE_GUARD,
+        |s| s.selected("label:Pause or follow logs") == Ok(false),
+    )
+    .unwrap();
     app.press("label:Settings").unwrap();
     app.wait_for_gone("label:Log workspace", Duration::from_secs(2))
         .unwrap();
@@ -600,12 +603,17 @@ fn actual_tsx_log_reader_survives_hidden_different_pod_and_releases_on_close() {
             data: json!({"generation":first["generation"],"reset":first["reset"],"value":{"start":0,"end":20}}),
         },
     );
-    app.wait_until("the new source continues publishing after the stale selection", crate::test_wait::STATE_GUARD, |screen| {
-        let current = page();
-        current["generation"] == before_stale["generation"]
-            && current["text"] != before_stale["text"]
-            && screen.selected("label:Pause or follow logs") == Ok(true)
-    }).unwrap();
+    app.wait_until(
+        "the new source continues publishing after the stale selection",
+        crate::test_wait::STATE_GUARD,
+        |screen| {
+            let current = page();
+            current["generation"] == before_stale["generation"]
+                && current["text"] != before_stale["text"]
+                && screen.selected("label:Pause or follow logs") == Ok(true)
+        },
+    )
+    .unwrap();
     app.press("label:Close logs").unwrap();
     app.wait_for_gone("label:Log workspace", Duration::from_secs(2))
         .unwrap();
@@ -709,9 +717,9 @@ fn readonly_log_reader_keeps_selected_page_until_explicit_follow_or_search() {
     assert_eq!(page()["text"], selected_page);
     let selected_identity = page();
     for expanded in [true, false] {
-        app.press("label:Expand or collapse logs").unwrap();
+        app.press("role:button[Expand or collapse logs]").unwrap();
         app.wait_until("log expansion state", crate::test_wait::STATE_GUARD, |s| {
-            s.selected("label:Expand or collapse logs") == Ok(expanded)
+            s.selected("role:button[Expand or collapse logs]") == Ok(expanded)
         })
         .unwrap();
         assert_eq!(reader.lock().unwrap().0, Some(reader_id));
@@ -873,9 +881,9 @@ fn readonly_log_reader_keeps_selected_page_until_explicit_follow_or_search() {
     .unwrap();
     assert!(app.screen().selected("label:Pause or follow logs").unwrap());
     assert_eq!(page()["follow"], true);
-    app.press("label:Expand or collapse logs").unwrap();
+    app.press("role:button[Expand or collapse logs]").unwrap();
     app.wait_until("logs expanded", crate::test_wait::STATE_GUARD, |s| {
-        s.selected("label:Expand or collapse logs") == Ok(true)
+        s.selected("role:button[Expand or collapse logs]") == Ok(true)
     })
     .unwrap();
     emit(&mut app, "focus", &page(), json!(true));
@@ -893,7 +901,7 @@ fn readonly_log_reader_keeps_selected_page_until_explicit_follow_or_search() {
     app.wait_for_gone("text:Add a kubeconfig", Duration::from_secs(2))
         .unwrap();
     app.wait_until("logs expanded", crate::test_wait::STATE_GUARD, |s| {
-        s.selected("label:Expand or collapse logs") == Ok(true)
+        s.selected("role:button[Expand or collapse logs]") == Ok(true)
     })
     .unwrap();
     assert_ne!(page()["generation"], hidden_identity["generation"]);
@@ -916,15 +924,15 @@ fn log_dock_resize_drag_and_keyboard_preserve_session_and_hide_in_expanded_view(
     app.press("label:Resize log dock with keyboard").unwrap();
     app.press_key("up").unwrap();
     app.wait_state("label:Resize log dock, 360 points").unwrap();
-    app.press("label:Expand or collapse logs").unwrap();
+    app.press("role:button[Expand or collapse logs]").unwrap();
     app.wait_until("logs expanded", crate::test_wait::STATE_GUARD, |s| {
-        s.selected("label:Expand or collapse logs") == Ok(true)
+        s.selected("role:button[Expand or collapse logs]") == Ok(true)
     })
     .unwrap();
     app.wait_for_gone("label:Resize log dock, 360 points", Duration::from_secs(2))
         .unwrap();
     assert!(app.shows("Logs · payments / checkout-api-7d8f5c-9fpx3"));
-    app.press("label:Expand or collapse logs").unwrap();
+    app.press("role:button[Expand or collapse logs]").unwrap();
     app.wait_state("label:Resize log dock, 360 points").unwrap();
     assert!(app.shows("Logs · payments / checkout-api-7d8f5c-9fpx3"));
     app.press("label:Close logs").unwrap();

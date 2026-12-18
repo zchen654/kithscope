@@ -39,6 +39,7 @@ function WorkTab(props:{tab:StripTab;still:boolean;solid:boolean;onFrame:(frame:
   const showClose=()=>props.tab.selected||hovered();
   return <View class="relative h-7 shrink-0 rounded-full" classList={{"hover:bg-hover":!props.tab.selected}}
     onMouseEnter={()=>hovered.set(true)} onMouseLeave={()=>hovered.set(false)}
+    onAuxClick={({button})=>{if(button==="middle") props.tab.close();}}
     onLayout={({bounds})=>props.onFrame({x:bounds.origin.x,w:bounds.size.width})}>
     <If when={props.still&&props.tab.selected}><View accessibilityElementsHidden class={`absolute left-0 top-0 w-full pointer-events-none ${TAB_PILL} ${pillFill(props.solid)}`}/></If>
     <Tab accessibilityLabel={props.tab.label} selected={props.tab.selected} tooltip={props.tab.tooltip??props.tab.title} onPress={()=>props.tab.select()}
@@ -423,12 +424,16 @@ function App() {
     }));
   };
   // Hidden layers stay mounted (they keep forms, drafts and scroll) but leave the
-  // keyboard focus order and the accessibility tree: `hidden`, never `invisible`.
+  // keyboard focus order and the accessibility tree.
   const layer = (shown:boolean) => shown ? "" : "hidden";
   const logsEmpty = () => !generic()&&!model().settings&&!model().editing&&model().route==="logs"&&!model().session;
   const shellVisible = () => model().activeShell!==null&&!model().settings&&!model().editing&&!workflow().editing;
   const shellFull = () => shellVisible()&&model().shellExpanded;
   const nativeShown = () => !generic() && !model().settings && (model().editing || (model().route!=="overview" && model().route!=="shell" && !logsEmpty()));
+  // Only under Overview, keep the native table laid out so returning to Pods
+  // can reuse its viewport and cells. NSH's invisible blocks focus and presses.
+  // InertWhen and accessibilityElementsHidden still apply to the whole pane.
+  const nativeLayer = () => overviewShown() ? "invisible" : layer(nativeShown());
   effect(revealSelectedTab);
   return <Workspace command={command()} workAreaCovered={helmOpen()||forwardsOpen()||goToOpen()} onChange={({value}) => model.set(value)} class="flex-1 min-w-0"><Motion.Provider value={() => model().reduceMotion}><Solid.Provider value={() => model().reduceTransparency}><ResourceWorkflowHost active={generic()} command={workflowCommand()} onChange={({value})=>workflow.set(value)} onCounts={({value})=>replaceCounts(value)} onCount={({id,count})=>countSlot(id).set(count??null)} class="flex-1 min-w-0"><View class="flex flex-1 text-foreground" classList={{"bg-sidebar":model().reduceTransparency}} macos={model().reduceTransparency?undefined:{backdrop:{material:"sidebar",blending:"behindWindow",state:"followsWindowActiveState"}}}>
     <WorkspaceSidebar>
@@ -489,7 +494,7 @@ function App() {
       <View class="flex-1 min-w-0 min-h-0 mr-[6px] mb-[6px] rounded-xl overflow-hidden bg-background shadow-sm border border-line">
       <PodShellLayout class="flex-1 min-w-0 min-h-0">
       <InertWhen when={shellFull()}><View accessibilityElementsHidden={shellFull()} class={`flex-1 min-w-0 min-h-0 ${layer(!shellFull())}`}>
-        <InertWhen when={!nativeShown()}><View accessibilityElementsHidden={!nativeShown()} class={`flex-1 min-w-0 ${layer(nativeShown())}`}><WorkspaceContent class="flex-1 min-w-0" />
+        <InertWhen when={!nativeShown()}><View accessibilityElementsHidden={!nativeShown()} class={`flex-1 min-w-0 ${nativeLayer()}`}><WorkspaceContent class="flex-1 min-w-0" />
         <Each of={model().resources} key={id=>id}>{id =>
           <InertWhen when={!(model().activeResource===id() && !model().settings && !model().editing)}><View accessibilityElementsHidden={!(model().activeResource===id() && !model().settings && !model().editing)} class={`absolute inset-0 bg-background ${layer(model().activeResource===id() && !model().settings && !model().editing)}`}>
             <ResourcePage id={id()} navigate={go} />

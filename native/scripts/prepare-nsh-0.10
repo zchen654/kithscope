@@ -361,7 +361,7 @@ def main():
     parser.add_argument('--notice-file', type=Path, help='With --record: the modification notice prepended to patched files')
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[2]
-    dependency = root / 'native/dependencies/nsh-0.7'
+    dependency = root / 'native/dependencies/nsh-0.10'
     try:
         if args.record:
             if args.source is None or args.candidate is None or args.notice_file is None:
@@ -394,7 +394,7 @@ def main():
             message = 'Local Git archive/patch preparation failed or timed out; no destination was published.'
         else:
             message = str(error)
-        parser.exit(1, f'prepare-nsh-0.7: {message}\n')
+        parser.exit(1, f'prepare-nsh-0.10: {message}\n')
 
 
 if __name__ == '__main__':

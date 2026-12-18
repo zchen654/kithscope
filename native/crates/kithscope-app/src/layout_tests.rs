@@ -1215,9 +1215,9 @@ fn long_live_log_toolbars_fit_and_expansion_preserves_reader_geometry_identity()
             observed.lock().unwrap().native_readers,
             initial.native_readers
         );
-        app.press("label:Expand or collapse logs").unwrap();
+        app.press("role:button[Expand or collapse logs]").unwrap();
         app.wait_until("logs expanded", crate::test_wait::STATE_GUARD, |s| {
-            s.selected("label:Expand or collapse logs") == Ok(true)
+            s.selected("role:button[Expand or collapse logs]") == Ok(true)
         })
         .unwrap();
         let expanded = observed.lock().unwrap().clone();
@@ -1228,9 +1228,9 @@ fn long_live_log_toolbars_fit_and_expansion_preserves_reader_geometry_identity()
             expanded_bounds.h > dock.h,
             "expanded presentation actually gains height"
         );
-        app.press("label:Expand or collapse logs").unwrap();
+        app.press("role:button[Expand or collapse logs]").unwrap();
         app.wait_until("logs collapsed", crate::test_wait::STATE_GUARD, |s| {
-            s.selected("label:Expand or collapse logs") == Ok(false)
+            s.selected("role:button[Expand or collapse logs]") == Ok(false)
         })
         .unwrap();
         let restored = observed.lock().unwrap().clone();

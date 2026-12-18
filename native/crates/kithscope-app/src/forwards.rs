@@ -1237,7 +1237,7 @@ fn port_row(
                                 format!("Copy localhost:{local}"),
                                 "copy",
                                 move || {
-                                    drop(nsh_core::element::set_clipboard(format!(
+                                    drop(nsh_core::element::set_clipboard_text(format!(
                                         "http://localhost:{local}"
                                     )));
                                 },

@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  macOS · Windows and Ubuntu (experimental) · <a href="#install">Install</a> · <a href="LICENSE">Apache-2.0</a>
+  macOS · Windows and Ubuntu (experimental) · <a href="https://zchen654.github.io/kithscope/">Website</a> · <a href="#install">Install</a> · <a href="LICENSE">Apache-2.0</a>
 </p>
 
 <p align="center">

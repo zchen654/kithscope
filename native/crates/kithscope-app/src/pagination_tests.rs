@@ -481,8 +481,22 @@ fn explicit_loopback_frontend_metrics_and_ephemeral_resource() {
     app.press_key("home").unwrap();
     assert!(app.screen().selected("role:tab[Overview]").unwrap());
     app.press("label:Open resource in tab").unwrap();
-    app.wait_state("text:debugger · ephemeral").unwrap();
-    app.wait_state("text:setup · init").unwrap();
+    // Container names and type badges are separate text nodes.
+    let check_containers = |app: &mut nsh_testing::Headless| {
+        app.wait_until(
+            "init and ephemeral containers",
+            Duration::from_secs(5),
+            |s| {
+                let labels = s.texts();
+                labels
+                    .windows(2)
+                    .any(|pair| pair == ["debugger", "ephemeral"])
+                    && labels.windows(2).any(|pair| pair == ["setup", "init"])
+            },
+        )
+        .unwrap();
+    };
+    check_containers(&mut app);
     assert!(
         !app.screen()
             .matches("label:Previous logs for container debugger")
@@ -492,8 +506,21 @@ fn explicit_loopback_frontend_metrics_and_ephemeral_resource() {
     app.press("label:Current logs for container debugger")
         .unwrap();
     app.wait_state("label:Close logs").unwrap();
-    app.wait_state("text:End of available stream · Lines 1–1 · 1 loaded")
-        .unwrap();
+    // A live follower may reconnect after the fixture closes the response.
+    app.wait_until(
+        "only the selected debugger log",
+        Duration::from_secs(5),
+        |s| {
+            let labels = s.texts();
+            labels
+                .iter()
+                .any(|t| t.ends_with("SYNTHETIC debugger frontend log"))
+                && labels
+                    .iter()
+                    .any(|t| t.ends_with(" · Lines 1–1 · 1 loaded"))
+        },
+    )
+    .unwrap();
     app.press("label:Pods").unwrap();
     app.wait_state("label:Search pods").unwrap();
     scope(&mut app, "refresh");
@@ -502,7 +529,7 @@ fn explicit_loopback_frontend_metrics_and_ephemeral_resource() {
         .unwrap();
     // The original resource remains retained across browser scope navigation.
     app.press("label:Work tab Pod · fresh-only").unwrap();
-    app.wait_state("text:debugger · ephemeral").unwrap();
+    check_containers(&mut app);
     app.press("label:Current logs for container setup").unwrap();
     app.wait_state("label:Close logs").unwrap();
     eprintln!(

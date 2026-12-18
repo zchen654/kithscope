@@ -469,7 +469,7 @@ pub(crate) fn open(
             .and_then(|result| result);
             match result {
                 Ok(export) if copy => {
-                    drop(nsh_core::element::set_clipboard(export));
+                    drop(nsh_core::element::set_clipboard_text(export));
                     report("KUBECONFIG export copied.".into(), false);
                 }
                 Ok(_) => {}

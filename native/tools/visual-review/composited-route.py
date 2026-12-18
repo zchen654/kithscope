@@ -36,10 +36,12 @@ a = p.parse_args()
 out = a.out.resolve()
 out.mkdir(parents=True, exist_ok=False)
 settings = out / 'settings.json'
+# Workspace Pods and Deployments are in payments, the fixture Secret is in test.
+namespace = 'payments' if a.route == 'features' else ''
 settings.write_text(json.dumps(dict(
     version=1, appearance=a.appearance, accent=a.theme,
     connections=[dict(name='Native visual review', path=str(a.kubeconfig.resolve()), context='visual-review',
-                      namespace='payments', namespaces=['payments'])],
+                      namespace=namespace, namespaces=[namespace] if namespace else [])],
     selectedConnection=0, hideTimestamps=False, reduceMotion=False, unwrappedLogs=False), indent=2) + '\n')
 settings.chmod(0o600)
 run = out / 'run'
@@ -47,23 +49,26 @@ run = out / 'run'
 ROUTE = [
     ('01-overview', ['clickax Connect Native visual review', 'wait 3']),
     ('01b-connection-picker', ['clickax Native visual review', 'wait 0.8']),
-    ('02-pods', ['key Escape', 'wait 0.3', 'clickax Pods', 'wait 2.5']),
+    # Popups live in separate AppKit panels. Route Escape via the app's key monitor.
+    ('02-pods', ['appkey Escape', 'wait 0.3', 'clickax Pods', 'wait 2.5']),
     ('02b-needs-attention', ['clickax Needs attention', 'wait 1.5']),
     ('02c-all', ['clickax All', 'wait 1.5']),
     ('03-pod-inspector', ['clickax checkout-api-7d8f5c-9fpx3', 'wait 1.6']),
-    ('04-log-dock', ['clickax Current logs for container checkout-api', 'wait 2.5']),
-    ('04b-row-menu', ['clickax Close', 'wait 0.6', 'clickax Actions for checkout-api-7d8f5c-9fpx3', 'wait 0.8']),
-    ('04c-inspector-events', ['key Escape', 'wait 0.4', 'clickax checkout-api-7d8f5c-9fpx3', 'wait 1.4', 'clickax Events', 'wait 1']),
+    # At 720 pt the inspector's container actions sit below the visible area.
+    ('04-log-dock', ['clickax Close', 'wait 0.5', 'clickax Logs for checkout-api-7d8f5c-9fpx3', 'wait 2.5']),
+    ('04b-row-menu', ['clickax Close logs', 'wait 0.6', 'clickax Actions for checkout-api-7d8f5c-9fpx3', 'wait 0.8']),
+    ('04c-inspector-events', ['appkey Escape', 'wait 0.4', 'clickax checkout-api-7d8f5c-9fpx3', 'wait 1.4', 'clickax Events', 'wait 1']),
     ('05-resource-page', ['clickax Open resource in tab', 'wait 1.8']),
     ('06-deployments', ['clickax Deployments', 'wait 2.5']),
     ('07-deployment-inspector', ['clickax api-gateway', 'wait 1.6']),
     ('08-secrets', ['clickax Configuration', 'wait 0.8', 'clickax Secrets', 'wait 2.5']),
     ('09-secret-inspector', ['clickax private-values', 'wait 1.6']),
-    ('10-settings', ['clickax Settings', 'wait 1.5']),
-    ('11-settings-colors', ['clickax Customize colors', 'wait 0.6']),
+    ('10-settings', ['clickax Settings', 'wait 1', 'clickax Settings Appearance', 'wait 0.8']),
+    # The first match is static text. The second is the Edit button.
+    ('11-settings-colors', ['clickax Customize colors#2', 'wait 0.6']),
     ('12-reduce-transparency', ['clickax Reduce transparency', 'wait 0.8']),
     ('12b-motion-toggle', ['clickax Reduce motion', 'wait 0.08']),
-    ('13-solid-pods', ['clickax Pods', 'wait 2']),
+    ('13-solid-pods', ['clickax Close settings', 'wait 0.5', 'clickax Pods', 'wait 2']),
     ('14-settings-shell', ['clickax Settings', 'wait 1', 'clickax Settings Shell and logs', 'wait 0.8']),
     ('15-settings-connections', ['clickax Settings Connections', 'wait 0.8']),
     ('16-settings-closed', ['clickax Close settings', 'wait 1']),

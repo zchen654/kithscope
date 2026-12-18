@@ -8,14 +8,14 @@ and a port forward, and ends each (closing the Logs tab, ending the shell,
 stopping the forward); opens Helm's install sheet and closes it; visits
 Deployments, Services, Secrets, Nodes and Events; and returns to Overview.
 `--only PART` repeats one of those parts alone.
-After each cycle it records the app's physical footprint (`footprint`, what
-the performance plan budgets), its RSS (`ps`) and the steps that failed.
+After each cycle it records the app's physical footprint (`proc_pid_rusage`, what
+the performance plan budgets), its RSS and the steps that failed.
 Memory only: no rendering or timing claims.
 
   memory-soak.py --app ".../Kithscope UI Fixtures.app" --kubeconfig FIXTURE/selected.kubeconfig \\
                  --out native/artifacts/review/soak --cycles 40
 """
-import argparse, json, os, re, subprocess, time
+import argparse, ctypes, json, os, subprocess, time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -45,25 +45,16 @@ def failures():
     path = a.out / 'results'
     return [l for l in path.read_text().splitlines() if l.split()[1:2] != ['ok']] if path.exists() else []
 
-def app_rows():
-    out = subprocess.run(['ps', '-axo', 'pid=,rss=,command='], capture_output=True, text=True).stdout
-    rows = [l.split(None, 2) for l in out.splitlines()]
-    # The executable itself, not a command line that names its path.
-    return [r for r in rows if len(r) == 3 and r[2].endswith('Kithscope UI Fixtures.app/Contents/MacOS/kithscope-native')]
+# Darwin rusage_info_v0. Read both sizes for the PID capture launched.
+class Usage(ctypes.Structure):
+    _fields_ = [('uuid', ctypes.c_uint8 * 16)] + [(name, ctypes.c_uint64) for name in (
+        'user', 'system', 'wakeups', 'interrupts', 'pageins', 'wired',
+        'resident', 'footprint', 'start', 'exit')]
 
-def rss_kib():
-    return max((int(r[1]) for r in app_rows()), default=0)
-
-def footprint_mib():
-    rows = app_rows()
-    if len(rows) != 1:
-        return None
-    out = subprocess.run(['footprint', '-p', rows[0][0]], capture_output=True, text=True).stdout
-    match = re.search(r'Footprint: ([0-9.]+) (KB|MB|GB)', out)
-    return match and round(float(match[1]) * {'KB': 1 / 1024, 'MB': 1, 'GB': 1024}[match[2]], 1)
-
+proc = ctypes.CDLL('/usr/lib/libproc.dylib', use_errno=True)
 subprocess.run([str(CAPTURE), 'launch', '--app', str(a.app), '--settings', str(settings), '--out', str(a.out)],
                check=True, stdout=subprocess.DEVNULL)
+pid = json.loads((a.out / 'process.json').read_text())['pid']
 time.sleep(4)
 send('reopen', 'resize 1280 820', 'wait 3', 'clickax Connect Native visual review', 'wait 6')
 # Helm asks once; the approval is remembered for the run.
@@ -94,7 +85,12 @@ try:
         if cycle:
             send(*CYCLE)
         time.sleep(1)
-        samples.append(dict(cycle=cycle, footprint_mib=footprint_mib(), rss_kib=rss_kib(), failed=len(failures()) - before, at=round(time.time(), 1)))
+        usage = Usage()
+        if proc.proc_pid_rusage(pid, 0, ctypes.byref(usage)):
+            raise OSError(ctypes.get_errno(), 'Could not sample diagnostic app')
+        samples.append(dict(cycle=cycle, footprint_mib=round(usage.footprint / 1048576, 1),
+                            rss_kib=usage.resident // 1024, failed=len(failures()) - before,
+                            at=round(time.time(), 1)))
         print(json.dumps(samples[-1]), flush=True)
 finally:
     subprocess.run([str(CAPTURE), 'stop', '--out', str(a.out)], check=False,

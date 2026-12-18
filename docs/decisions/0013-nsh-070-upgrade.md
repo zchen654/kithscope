@@ -2,7 +2,7 @@
 
 Date: 25 November 2026
 
-Status: implemented; NSH 0.7.0 is the app's pinned framework.
+Status: superseded by [ADR 0014](0014-nsh-090-upgrade.md).
 
 Move the pin from 0.5.1 to the official 0.7.0 release, commit
 `3f8ecd8b3c55ad6274c6babbf7ee55c4cd4ae359`. The prepared tree, its record
@@ -86,4 +86,4 @@ new release need real-platform checks; open gaps stay in the
 
 Sources: [official release](https://github.com/longbridge/nsh/releases/tag/v0.7.0),
 [pinned source](https://github.com/longbridge/nsh/tree/3f8ecd8b3c55ad6274c6babbf7ee55c4cd4ae359),
-[dependency provenance](../../native/dependencies/nsh-0.7/README.md).
+[dependency provenance at baseline](https://github.com/zchen654/kithscope/tree/b8d65f9/native/dependencies/nsh-0.7).

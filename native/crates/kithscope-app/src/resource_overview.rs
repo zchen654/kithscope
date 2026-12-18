@@ -491,7 +491,7 @@ pub fn ContainerImage(props: ContainerImageProps) -> impl IntoElement {
                         .h(px(24.))
                         .accessibility_label("Copy container image")
                         .on_press(move || {
-                            drop(nsh_core::element::set_clipboard(full()));
+                            drop(nsh_core::element::set_clipboard_text(full()));
                         })
                         .child(icon("copy").w(px(12.)).h(px(12.))),
                 ),

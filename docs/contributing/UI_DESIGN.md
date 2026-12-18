@@ -163,6 +163,9 @@ the content panel.
   selected tab draws the same pill.
 - Every title has the same weight (12pt medium; muted when not selected), so
   selection never changes a tab's width.
+- Middle-click anywhere on a tab to close it through the same action as ×.
+  Closing a background tab preserves selection. Draft and live shell safeguards
+  still apply. Other auxiliary buttons do not close tabs.
 - The close button shows on the selected, hovered or keyboard-focused tab, as
   in Chrome. Titles are left-aligned 12pt from the pill's edge (there is no
   favicon lane); the close button fades in over the 24pt trailing padding, so
@@ -213,8 +216,11 @@ opens and filtered as you type; they do not change while it is open.
 - Empty, it lists Recent (the last 20 resources inspected on this connection,
   newest first, kept between launches), then Kinds, then Actions.
 - Typing matches names, kinds, plurals and kubectl short names (`deploy`, `sts`,
-  `cm`), custom kinds and New <Kind> actions. It never queries the cluster; list
-  search stays in the list.
+  `cm`), custom kinds and New <Kind> actions. Kinds also match API groups,
+  versions such as `apps/v1` and qualified names such as `deployments.apps`.
+  Recent resources match `namespace/name` and `Kind/name`. Long connection
+  names and metadata truncate with full text on hover to keep the field and
+  result names usable. Filtering stays local to the current connection.
 - Return opens a recent resource in its own tab on its original UID. A resource
   that is gone says so on its page and leaves Recent. A kind opens its list.
 - Actions: New resource…, Overview, Helm releases, Install chart… (opens the
@@ -261,7 +267,7 @@ KUBECONFIG export copies the same setup for a shell that is already open.
 **Closing.**
 - ⌘W closes Settings, Forwards or Helm releases when one is open, otherwise the
   active tab.
-- Closing the final tab (⌘W or its close button) returns to Overview, the base
+- Closing the final tab (⌘W, middle-click or its close button) returns to Overview, the base
   surface, which has no tab. ⌘W on Overview with no tab open hides the window
   through its `WindowRef`.
 - The red window button hides the window with all tabs intact; a Dock click
@@ -1918,15 +1924,16 @@ to Applications on the right. Both are ordinary Finder items with readable names
   placeholder (⌘K search).
 - Tabs: ⌘1–⌘8 select by position in the strip, ⌘9 the last, ⌘⇧] and ⌘⇧[ the
   next and previous (wrapping).
-- Layers that are not shown leave the focus order and the accessibility tree
-  (`hidden` plus `accessibilityElementsHidden`) while staying mounted to keep
-  forms, drafts and scroll.
+- Inactive layers stay mounted to keep forms, drafts and scroll. Keep them out
+  of the focus order and accessibility tree with `InertWhen` and
+  `accessibilityElementsHidden`. Use `hidden` except for the native pane behind
+  Overview, where `invisible` preserves the table viewport for the return trip.
 - While an inspector is open, the row buttons it covers leave the focus order;
   the row menu and Shift-F10 still reach them. Zero-size menu anchors are never
   focus stops.
 - Every focus stop has a label. Text inputs label their native field, not only
   the view around it (an Kithscope patch to the pinned NSH tree, recorded in
-  `dependencies/nsh-0.7`). Sort buttons take their column's title
+  `dependencies/nsh-0.10`). Sort buttons take their column's title
   (the same patch); column resize handles are hidden from assistive
   technologies. Exceptions: NSH DataTable's own Tab stop and its rows (read by
   their cell text).

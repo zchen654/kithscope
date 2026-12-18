@@ -389,7 +389,7 @@ fn has_long_idle_gap(app: &mut nsh_testing::Headless) -> bool {
     let until = Instant::now() + Duration::from_millis(400);
     loop {
         let (tx, rx) = std::sync::mpsc::sync_channel(1);
-        app.engine().control().flush_until_due(move |_, due| {
+        app.engine().control().flush_until_due(move |_, due, _| {
             tx.send(due.is_none_or(|at| {
                 at.saturating_duration_since(Instant::now()) > Duration::from_millis(40)
             }))

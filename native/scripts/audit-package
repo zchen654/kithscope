@@ -54,10 +54,10 @@ def expected_source_inputs():
     paths.add(ROOT / 'LICENSE')
     paths.add(ROOT / 'docs/contributing/UI_DESIGN.md')
     paths.update(native / 'scripts' / name for name in
-                 ('cargo-local', 'build-ui', 'prepare-nsh-0.7', 'package-tsx-macos',
+                 ('cargo-local', 'build-ui', 'prepare-nsh-0.10', 'package-tsx-macos',
                   'package-dmg-macos', 'macos_signing.py', 'macos_update.py', 'collect-release-notices.py'))
     paths.update(path for path in (native / 'third-party/release-notices').rglob('*') if path.is_file())
-    paths.update(native / 'dependencies/nsh-0.7' / name for name in
+    paths.update(native / 'dependencies/nsh-0.10' / name for name in
                  ('manifest.json', 'base-inventory.json', 'nsh-compat.patch'))
     paths.add(ROOT / APP_ICON)
     paths.update(native / 'assets/macos' / name for name in ('Credits.html', 'installer.tiff', 'dmg-requirements.txt'))
@@ -122,7 +122,7 @@ def audit_update_dist(dist, app, config, files, bootstrap, team):
             'update manifest identity, platform or asset metadata differs')
     with tempfile.TemporaryDirectory(prefix='kithscope-update-audit-') as tmp:
         work = Path(tmp)
-        # NSH 0.7 frames the exact manifest bytes before signing. RFC 8410
+        # NSH frames the exact manifest bytes before signing. RFC 8410
         # SubjectPublicKeyInfo wraps the raw 32-byte Ed25519 public key.
         (work / 'key.der').write_bytes(bytes.fromhex('302a300506032b6570032100') + base64.b64decode(key))
         (work / 'manifest').write_bytes(b'nsh-updater-manifest\0' + manifest)
@@ -293,8 +293,8 @@ def main():
         require(bindings['input_bindings_sha256'] == hashlib.sha256(collector.canonical(inventory['input_bindings'])).hexdigest(), 'notice input map differs')
         provenance = json.loads((app / 'Contents/Resources/NSH-KITHSCOPE-PROVENANCE.json').read_text())
         # The source map above verified these inputs and the preparer against Git.
-        prepare = runpy.run_path(str(ROOT / 'native/scripts/prepare-nsh-0.7'))
-        expected = json.loads(prepare['load_inputs'](ROOT / 'native/dependencies/nsh-0.7')[3])
+        prepare = runpy.run_path(str(ROOT / 'native/scripts/prepare-nsh-0.10'))
+        expected = json.loads(prepare['load_inputs'](ROOT / 'native/dependencies/nsh-0.10')[3])
         require(provenance == build['nsh'] == manifest['nsh_provenance'] == expected,
                 'NSH provenance differs from the committed dependency inputs')
         if args.update_dist:

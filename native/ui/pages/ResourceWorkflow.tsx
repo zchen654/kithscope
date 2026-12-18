@@ -1,7 +1,7 @@
 import { SchemaBrowser } from "../components/SchemaBrowser";
 import { PodShellAction, WorkloadLogsAction } from "kithscope/workspace";
 import { DetailSections } from "../components/DetailSections";
-import { effect, Scroll, signal, Text, View, untracked, type JSX } from "nsh";
+import { computed, effect, Scroll, signal, Text, View, untracked, type JSX } from "nsh";
 
 import { Button, Collapsible, Progress, Select } from "nsh/base";
 import { NodeUsage, WorkflowForwardPorts, WorkspaceSearch, ResourceWorkflowSearch, ResourceWorkflowScope, ResourceWorkflowTable, ResourceWorkflowInspector, ResourceWorkflowDocument, ResourceDataCopy, ResourceDataValue, ResourceWorkflowEditor, ResourceWorkflowDiff, type ResourceWorkflowView, type TypeCountView, type ResourceWorkflowAction, type ResourceWorkflowCommand, type ResourceTypeView, WorkspaceIcon } from "kithscope/workspace";
@@ -78,9 +78,21 @@ export function ResourceNavigation(props:{countForKind:(id:number)=>TypeCountVie
   // Reduce motion changes how the next open or close moves; reading it untracked
   // keeps a change from re-running the open groups' reveal (a visible flicker).
   const revealGroups=()=>{expanded();return untracked(()=>!reduced());};
-  const standard=()=>props.model.navigationTypes.filter(t=>t.kind!=="Event"||t.id===props.model.canonicalEventType);
-  const available=(kind:string)=>standard().find(t=>t.kind===kind&&t.preferred)??standard().find(t=>t.kind===kind);
-  const custom=()=>props.model.catalogue.filter(t=>!props.model.navigationTypes.some(n=>n.id===t.id));
+  // Share discovery lookups across labels, counts and actions in this snapshot.
+  const standard=computed(()=>{
+    const byKind=new Map<string,ResourceTypeView>();
+    for(const t of props.model.navigationTypes) {
+      if(t.kind==="Event"&&t.id!==props.model.canonicalEventType) continue;
+      const known=byKind.get(t.kind);
+      if(!known||(!known.preferred&&t.preferred)) byKind.set(t.kind,t);
+    }
+    return byKind;
+  });
+  const available=(kind:string)=>standard().get(kind);
+  const custom=computed(()=>{
+    const ids=new Set(props.model.navigationTypes.map(t=>t.id));
+    return props.model.catalogue.filter(t=>!ids.has(t.id));
+  });
   const unavailable=(kind:string)=>!props.connected?`Connect a cluster to view ${typeTitle({kind} as ResourceTypeView)}`:props.model.state==="Loading"?"Checking API availability…":"This resource type was not reported by the selected cluster";
   return <View class="gap-1">
     <Each of={groups} key={g=>g.label}>{g=><Collapsible open={expanded().includes(g().label)} reveal={revealGroups()} content={<View class="pl-5 gap-1">
@@ -300,8 +312,16 @@ function Detail(props:{model:ResourceWorkflowView;send:SendWorkflow;inspector?:b
 /** Discover's result: every served type, grouped as the sidebar groups them. */
 function TypeList(props:{model:ResourceWorkflowView;openType:(type:ResourceTypeView)=>void;send:SendWorkflow}) {
   const inert=Inert();
-  const types=()=>props.model.catalogueSearch?props.model.catalogueResults:props.model.catalogue;
-  const groupFor=(type:ResourceTypeView)=>props.model.navigationTypes.some(n=>n.id===type.id)?groups.find(g=>g.kinds.includes(type.kind))?.label??"Cluster":"Custom resources";
+  const sections=computed(()=>{
+    const model=props.model;
+    const standard=new Set(model.navigationTypes.map(t=>t.id));
+    const byGroup=new Map(groups.map(g=>[g.label,[] as ResourceTypeView[]]));
+    for(const t of model.catalogueSearch?model.catalogueResults:model.catalogue) {
+      const group=standard.has(t.id)?groups.find(g=>g.kinds.includes(t.kind))?.label??"Cluster":"Custom resources";
+      byGroup.get(group)!.push(t);
+    }
+    return [...byGroup].filter(([,types])=>types.length);
+  });
   return <Scroll accessibilityLabel="Resource type list" class="flex-1 min-h-0"><View class="px-5 py-[18px] max-w-[960px]">
     <If when={props.model.catalogueTotal} else={<View class="gap-3 items-start">
       <Text class={`${font.section} text-foreground`}>{!props.model.connection?"Connect a cluster to browse resources":props.model.state==="Loading"?"Checking available resource types":"Resource catalogue unavailable"}</Text>
@@ -311,8 +331,8 @@ function TypeList(props:{model:ResourceWorkflowView;openType:(type:ResourceTypeV
       <View class="flex items-center gap-2 mb-5"><WorkspaceSearch disabled={inert()} label="Search resource types" placeholder="Search names, kinds or API groups" value={props.model.catalogueSearch} onChange={({value})=>props.send("searchCatalogue",{text:value})} class="flex-1 min-w-0"/><If when={props.model.catalogueSearch}><Control compact label="Clear search" onPress={()=>props.send("searchCatalogue",{text:""})}/></If></View>
       <If when={props.model.catalogueSearch}><Text class={`${font.caption} text-muted-foreground mb-3`}>{props.model.catalogueMatches>128?`${props.model.catalogueMatches} matches · showing the first 128. Refine your search to see more.`:`${props.model.catalogueMatches} matching ${props.model.catalogueMatches===1?"type":"types"}`}</Text></If>
       <If when={props.model.catalogueSearch&&!props.model.catalogueMatches}><Empty message="No resource types match"/></If>
-      <Each of={groups.filter(g=>types().some(t=>groupFor(t)===g.label))} key={g=>g.label}>{g=><Section title={g().label} count={types().filter(t=>groupFor(t)===g().label).length}>
-        <View><Each of={types().filter(t=>groupFor(t)===g().label)} key={t=>t.id}>{t=>
+      <Each of={sections()} key={g=>g[0]}>{g=><Section title={g()[0]} count={g()[1].length}>
+        <View><Each of={g()[1]} key={t=>t.id}>{t=>
           <Button accessibilityLabel={`List ${typeTitle(t())}`} disabled={inert()} onPress={()=>props.openType(t())} class="h-8 px-2 -mx-2 rounded-(--radius) hover:bg-hover focus:bg-hover focus:outline-2 focus:outline-ring">
             <View class="flex items-center gap-3 min-w-0 h-8 border-b border-line">
               <Text class={`${font.body} text-foreground w-[220px] shrink-0 truncate`}>{typeTitle(t())}</Text>
