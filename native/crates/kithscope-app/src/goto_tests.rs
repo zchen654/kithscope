@@ -53,13 +53,14 @@ fn actual_tsx_go_to_matches_qualified_kinds_and_namespaced_recent_resources() {
     app.press("label:All resource types").unwrap();
     app.wait_state("label:List Widgets").unwrap();
     go_to(&mut app, "widgets.sample.io");
-    // The catalogue and the unfiltered palette both contain "Widgets".
-    // Return must select the sole result of the qualified query.
-    app.wait_until("filtered Widget option", Duration::from_secs(10), |s| {
-        s.count("role:option") == Ok(1) && s.matches("role:option[Widgets]").unwrap_or(false)
+    // A recently inspected CRD named widgets.sample.io can also match, ahead
+    // of the kind. Select the filtered kind explicitly, independent of Recent.
+    app.wait_until("filtered Widget kind", Duration::from_secs(10), |s| {
+        s.matches("role:option[Widgets]").unwrap_or(false)
+            && !s.matches("role:option[Pods]").unwrap_or(true)
     })
     .unwrap();
-    app.press_key("enter").unwrap();
+    app.press("role:option[Widgets]").unwrap();
     scope(&mut app, "test");
     app.wait_state("text:one").unwrap();
     app.press("text:one").unwrap();

@@ -1924,9 +1924,10 @@ to Applications on the right. Both are ordinary Finder items with readable names
   placeholder (⌘K search).
 - Tabs: ⌘1–⌘8 select by position in the strip, ⌘9 the last, ⌘⇧] and ⌘⇧[ the
   next and previous (wrapping).
-- Layers that are not shown leave the focus order and the accessibility tree
-  (`hidden` plus `accessibilityElementsHidden`) while staying mounted to keep
-  forms, drafts and scroll.
+- Inactive layers stay mounted to keep forms, drafts and scroll. Keep them out
+  of the focus order and accessibility tree with `InertWhen` and
+  `accessibilityElementsHidden`. Use `hidden` except for the native pane behind
+  Overview, where `invisible` preserves the table viewport for the return trip.
 - While an inspector is open, the row buttons it covers leave the focus order;
   the row menu and Shift-F10 still reach them. Zero-size menu anchors are never
   focus stops.
