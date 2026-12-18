@@ -109,7 +109,7 @@ jobs:
             sudo apt-get install -y ./dist/*.deb xvfb xauth dbus-daemon
             dbus-run-session -- xvfb-run -a timeout 60 /usr/bin/kithscope --smoke 2>&1 | tee smoke.log
           else
-            unzip -q 'dist/*.zip' -d installed
+            python -m zipfile -e dist/*.zip installed
             PATH="$(cygpath -u "$SYSTEMROOT")/System32:$(cygpath -u "$SYSTEMROOT")" /usr/bin/timeout 60 installed/Kithscope/Kithscope.exe --smoke 2>&1 | tee smoke.log
           fi
           grep -q 'fixture_rows=' smoke.log
