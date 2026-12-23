@@ -18,7 +18,7 @@ if (sectionMenu) {
 }
 
 // Match only packaged desktop targets. Keep the complete release page as the default.
-const release = "0.1.4";
+const release = "0.2.0";
 const downloads =
   "https://github.com/zchen654/kithscope/releases/download/v" +
   release +

@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Which container is using my Kubernetes Pod’s memory? · Kithscope</title>
+    <meta name="description" content="A Pod uses 3 GiB and the app uses 220 MiB. Find the difference using kubectl top pod --containers or Kithscope, with a worked example." />
+    <link rel="canonical" href="https://zchen654.github.io/kithscope/guides/pod-memory/" />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="Kithscope" />
+    <meta property="og:title" content="A 3 GiB Pod with a 220 MiB app. Where did the rest go?" />
+    <meta property="og:description" content="Two kubectl commands and a sidecar that accounts for 93% of this sample Pod’s memory." />
+    <meta property="og:url" content="https://zchen654.github.io/kithscope/guides/pod-memory/" />
+    <meta property="og:image" content="https://zchen654.github.io/kithscope/guides/pod-memory/containers.png" />
+    <meta property="og:image:alt" content="Kithscope showing a search worker and its telemetry sidecar in a synthetic cluster." />
+    <link rel="icon" href="../../media/icon.webp" />
+    <link rel="stylesheet" href="../../site.css?v=trace" />
+    <style>
+      article { width: min(90%, 60rem); margin: clamp(2.2rem, 6vw, 4.8rem) auto; font-size: 1.125rem; line-height: 1.62; }
+      article > * { width: min(100%, 44rem); margin-inline: auto; }
+      article h1, article h2 { text-wrap: balance; line-height: 1.12; letter-spacing: -.035em; }
+      article h1 { font-size: clamp(2.1rem, 4.65vw, 3.6rem); }
+      article h2 { font-size: clamp(1.45rem, 3vw, 2rem); margin-top: 2.4rem; }
+      article p { margin-block: 1rem; color: var(--muted); }
+      article strong, article code { color: var(--ink); }
+      article a, article .byline { color: var(--focus); }
+      .byline, figcaption, .sources { font-size: .95rem; }
+      code, pre { font: .94em/1.55 ui-monospace, Menlo, Consolas, monospace; overflow-wrap: anywhere; }
+      pre { white-space: pre-wrap; background: #102e3c; padding: 1rem; border-left: 3px solid #76dfc5; }
+      pre span { white-space: nowrap; }
+      .split { display: grid; grid-template-columns: 220fr 2852fr; gap: 2px; height: 1.2rem; border-radius: .25rem; overflow: hidden; }
+      .split span:first-child { background: var(--focus); }
+      .split span:last-child { background: #76dfc5; }
+      .values { display: flex; justify-content: space-between; gap: 1rem; margin-top: .6rem; font-variant-numeric: tabular-nums; font-size: 1rem; }
+      .values b { display: block; color: var(--focus); }
+      .values span:last-child { text-align: right; }
+      .values span:last-child b { color: #76dfc5; }
+      .sample { margin-block: 2rem; }
+      .screen { width: 100%; margin: 1.5rem auto; }
+      .screen a { display: block; }
+      .screen img { display: block; width: 100%; height: auto; border: 1px solid var(--rule); border-radius: .65rem; }
+      figcaption { margin-top: .75rem; color: var(--muted); }
+      .sources { border-top: 1px solid var(--rule); padding-top: 1.1rem; margin-top: 2rem; }
+      @media (max-width: 580px) {
+        article { font-size: 1.04rem; }
+        .values { font-size: .92rem; }
+        .night-watch .mast { gap: .6rem; }
+        .mast .download { padding: .55rem .7rem; }
+      }
+    </style>
+  </head>
+  <body class="night-watch">
+    <a class="skip" href="#content">Skip to content</a>
+    <header class="site-head">
+      <div class="bound mast">
+        <a class="brand" href="../../"><img src="../../media/icon.webp" alt="" />Kithscope</a>
+        <nav class="head-actions" aria-label="Project links">
+          <a class="download" href="https://github.com/zchen654/kithscope/releases/latest">Download</a>
+        </nav>
+      </div>
+    </header>
+    <main id="content">
+      <article>
+        <p class="byline">Kubernetes troubleshooting</p>
+        <h1>A 3 GiB Pod with a 220 MiB app. Where did the rest go?</h1>
+        <p>
+          A search worker tops the memory list. Its application container has a 256 MiB limit.
+          Before changing that limit, check which container is using the memory.
+        </p>
+        <figure class="sample" aria-label="Memory use by container in a synthetic Pod">
+          <div class="split" aria-hidden="true"><span></span><span></span></div>
+          <div class="values">
+            <span>search-worker<b>220 MiB · 7%</b></span>
+            <span>otel-agent<b>2,852 MiB · 93%</b></span>
+          </div>
+          <figcaption>One synthetic sample. The two containers add up to 3,072 MiB, or 3 GiB.</figcaption>
+        </figure>
+        <h2>Find the Pod using the most memory</h2>
+        <p>
+          Use a context where you can read Pod metrics. This command sorts across namespaces.
+          For a single namespace, replace <code>-A</code> with <code>-n</code> and its name.
+        </p>
+        <pre><code>kubectl top pod -A <span>--sort-by=memory</span></code></pre>
+        <p>
+          In the <a href="pods.png">sample list</a>, the first Pod is in <code>search-us-east</code>.
+          It has two ready containers. The memory column shows their combined usage.
+        </p>
+        <h2>Break the total down by container</h2>
+        <p>Substitute the namespace and Pod name from your own result.</p>
+        <pre><code>kubectl top pod -n search-us-east search-worker-whtn6t747s-2mqt4 <span>--containers</span></code></pre>
+        <p>
+          Here the telemetry sidecar, <strong>otel-agent</strong>, accounts for 2,852 MiB.
+          Raising the application container’s limit would leave that usage unchanged.
+          Compare the sidecar with its peers and check its memory over time before diagnosing a leak.
+        </p>
+        <h2>Check the same numbers in Kithscope</h2>
+        <p>
+          Open <strong>Pods</strong>, choose your namespace scope and click <strong>Memory</strong> once.
+          Open the first Pod and scroll to <strong>Containers</strong> in its overview. Each row shows
+          usage alongside any request and limit configured for that container.
+        </p>
+        <figure class="screen">
+          <a href="containers.png"><img src="containers.png" width="1430" height="860"
+            alt="Open the full Kithscope screenshot. The application uses 220 MiB and otel-agent uses 2.8 GiB." /></a>
+          <figcaption>One of 10,000 synthetic Pods across 120 namespaces. The inspector rounds 2,852 MiB to 2.8 GiB.</figcaption>
+        </figure>
+        <p>
+          The Metrics API reports a recent memory working set. Two requests can sample different
+          moments. A missing value is unknown. If you see no samples, check whether a metrics
+          provider such as Metrics Server is available and whether you can read Pod metrics.
+        </p>
+        <p>
+          <a href="https://github.com/zchen654/kithscope/releases/tag/v0.2.0">Try Kithscope 0.2.0</a>
+          on Apple silicon. Windows and Ubuntu packages are experimental.
+        </p>
+        <p class="sources">
+          Kubernetes documentation ·
+          <a href="https://kubernetes.io/docs/reference/kubectl/generated/kubectl_top/kubectl_top_pod/">kubectl top pod</a>
+          · <a href="https://kubernetes.io/docs/tasks/debug/debug-cluster/resource-metrics-pipeline/">How memory is measured</a>
+        </p>
+      </article>
+    </main>
+    <footer class="bound">
+      <a class="footbrand" href="../../"><img src="../../media/icon.webp" alt="" />Kithscope</a>
+      <a href="https://github.com/zchen654/kithscope">Source on GitHub</a>
+    </footer>
+  </body>
+</html>
