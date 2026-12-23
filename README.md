@@ -27,9 +27,9 @@ Choose a package from [GitHub Releases](https://github.com/zchen654/kithscope/re
 | Windows x64 · experimental | Extract the ZIP, then open `Kithscope.exe`. The executable is unsigned. |
 | Ubuntu 24.04 amd64 · experimental | Install the downloaded package with `sudo apt install ./Kithscope-*-ubuntu24.04-amd64.deb`, then launch Kithscope from the applications menu. |
 
-The first updater-capable macOS release requires a DMG installation. From that
-release, a button beside Settings offers signed updates. Download the update and
-choose Restart to update when ready. The DMG is also available for manual recovery.
+On macOS, open **Settings → About** to check for updates. Download the
+update and choose **Restart to update** when ready. You can also install the
+latest DMG over an earlier version.
 
 ### Build from source
 
@@ -44,10 +44,11 @@ CARGO_NET_OFFLINE=true python3 native/scripts/package-tsx-macos --output-dir nat
 open native/artifacts/my-build/Kithscope.app
 ```
 
-In a build from this branch, start in **Clusters**. Choose **Import kubeconfig**
-(⌘O), drop a file, or choose **Connect to cloud**. Search with ⌘K, use ↑ and ↓
-to see connection details, then press Return to connect. In 0.1.4, use
-**Settings → Connections** to add a file.
+## Connect to a cluster
+
+In **Clusters**, choose **Import kubeconfig** (⌘O on macOS), drop a file,
+or choose **Connect to cloud**. Search with ⌘K, use ↑ and ↓ to check the
+connection details, then press Return to connect.
 
 - A self-contained certificate or token file works without a CLI. A file with
   an `exec` entry needs the named helper. Review the command before it runs.
@@ -59,6 +60,7 @@ to see connection details, then press Return to connect. In 0.1.4, use
 
 Open the cluster switcher in the sidebar to change connections. Choose
 **All clusters** for the full list or **Manage connections** to edit sources.
+Open **Cluster** to browse nodes, namespaces and other cluster-wide resources.
 
 ## Working with a cluster
 
@@ -66,6 +68,10 @@ The overview shows readiness, resource usage, and recent warnings. Open a Pod
 to see which container is waiting or restarting, then follow its logs without
 losing your place in the list. The demo above uses 10,000 synthetic Pods
 across 120 namespaces.
+
+Click **Memory**, **CPU** or **Restarts** to put the highest values first
+across the filtered list. Click again to reverse the order and a third time
+to reset it. Drag a column divider to resize it.
 
 The Mac app uses AppKit and a Rust Kubernetes core. It connects directly to your
 API server and requires no Kithscope account.

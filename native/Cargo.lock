@@ -2192,7 +2192,7 @@ dependencies = [
 
 [[package]]
 name = "kithscope-app"
-version = "0.1.4"
+version = "0.2.0"
 dependencies = [
  "base64 0.22.1",
  "croner",
@@ -2219,7 +2219,7 @@ dependencies = [
 
 [[package]]
 name = "kithscope-core"
-version = "0.1.4"
+version = "0.2.0"
 dependencies = [
  "chrono",
  "regex",
@@ -2229,7 +2229,7 @@ dependencies = [
 
 [[package]]
 name = "kithscope-kube"
-version = "0.1.4"
+version = "0.2.0"
 dependencies = [
  "base64 0.22.1",
  "chrono",
