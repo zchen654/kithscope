@@ -376,6 +376,8 @@ fn create_state(demo_mode: bool, developer_fixtures: bool) -> workspace::State {
     let table_ref = component_ref::<nsh_base::DataTable>();
     let table_region_ref = element_ref();
     let table_has_focus = signal(false);
+    #[cfg(test)]
+    tsx::tests::bind_table_refocus(table_ref, table_has_focus);
     table_region_ref.on_focus_in(move || {
         table_has_focus.set(true);
         if let Some(table) = table_ref.api::<nsh_base::DataTableApi>() {
@@ -559,44 +561,19 @@ fn create_state(demo_mode: bool, developer_fixtures: bool) -> workspace::State {
             },
         );
     }
-    effect(move || {
-        if table_has_focus.get()
+    let table_shortcuts = computed(move || {
+        table_has_focus.get()
             && !generic_route.get()
             && !overview_open.get()
             && !settings_open.get()
             && !connections_open.get()
             && !edit.open.get()
             && !detail_full.get()
-            && !ports_keyboard.get()
-        {
-            on_key_with(
-                "enter",
-                KeyOptions {
-                    when: nsh_core::keymap::When::NotEditing,
-                    repeat: false,
-                    ..Default::default()
-                },
-                move |_| {
-                    if let Some(pod) = selected_pod.get()
-                        && service.with(|s| s.allows_target(&snapshot.get(), &pod.uid))
-                    {
-                        details.set(true);
-                    }
-                },
-            );
-        }
     });
     let live = signal(initial_updates);
     let sort = signal(None::<DataTableSort>);
     effect(move || {
-        if table_has_focus.get()
-            && !generic_route.get()
-            && !overview_open.get()
-            && !settings_open.get()
-            && !connections_open.get()
-            && !edit.open.get()
-            && !detail_full.get()
-        {
+        if table_shortcuts.get() {
             for (key, tab) in [("e", 1u8), ("y", 2), ("l", 3)] {
                 on_key_with(
                     key,
@@ -748,6 +725,7 @@ fn create_state(demo_mode: bool, developer_fixtures: bool) -> workspace::State {
         search_ref,
         table_ref,
         table_region_ref,
+        table_shortcuts,
         settings,
         settings_warning,
         detail_tab,

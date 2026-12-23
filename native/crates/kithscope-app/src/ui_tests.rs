@@ -300,13 +300,18 @@ fn enter_reopens_selected_details_only_with_real_table_focus() {
     app.press_key("escape").unwrap();
     app.press_key("down").unwrap();
     app.wait_state("label:Pod details").unwrap();
-    app.press("Close").unwrap();
-    app.wait_for_gone("label:Pod details", Duration::from_secs(2))
-        .unwrap();
-    app.press_key("enter")
-        .expect("activate existing selection without changing the row");
-    app.wait_state("label:Pod details")
-        .expect("same selected row reopens");
+    for refocus in [false, true] {
+        app.press("Close").unwrap();
+        app.wait_for_gone("label:Pod details", Duration::from_secs(2))
+            .unwrap();
+        if refocus {
+            app.press_key(crate::tsx::tests::REFOCUS_TABLE).unwrap();
+        }
+        app.press_key("enter")
+            .expect("activate existing selection without changing the row");
+        app.wait_state("label:Pod details")
+            .expect("same selected row reopens");
+    }
     app.press("Close").unwrap();
     app.wait_for_gone("label:Pod details", Duration::from_secs(2))
         .unwrap();

@@ -124,6 +124,7 @@ pub struct State {
     pub search_ref: ElementRef,
     pub table_ref: ComponentRef<DataTable>,
     pub table_region_ref: ElementRef,
+    pub table_shortcuts: Memo<bool>,
     pub settings: Signal<theme::Settings>,
     pub settings_warning: Signal<String>,
     pub detail_tab: Signal<u8>,
@@ -1224,6 +1225,21 @@ pub(crate) fn layout(c: State) -> impl IntoElement {
         })
         .on_visible_rows_change(move |v: &DataTableRange| {
             c.service.with(|s| s.page(v.start as usize, v.end as usize))
+        })
+        .on_row_activate(move |row: &u32| {
+            // Enter belongs to the table. Its index must still designate the
+            // selected UID in the current cluster and query.
+            let shown = c.snapshot.get_untracked();
+            if c.table_shortcuts.get()
+                && c.list_shown.get()
+                && !c.logs_expanded.get()
+                && !c.ports_keyboard.get()
+                && shown.selected_index == Some(*row as usize)
+                && let Some(pod) = &shown.selected
+                && c.service.with(|s| s.allows_target(&shown, &pod.uid))
+            {
+                c.details.set(true);
+            }
         })
         .on_context_menu(move |event: &nsh_base::DataTableContextMenu| {
             if let (Some(actions), Some(row)) = (actions, event.row) {

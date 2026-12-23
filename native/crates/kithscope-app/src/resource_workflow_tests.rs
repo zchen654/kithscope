@@ -2572,14 +2572,19 @@ fn virtual_rows_beyond_128(height: f32) {
     app.wait_state("text:widget-0299").unwrap();
     app.wait_state("label:Resource details Widget widget-0299")
         .expect("End beyond the published row page inspects the last selected original UID");
-    app.press("label:Close resource inspector").unwrap();
-    app.wait_for_gone("label:Close resource inspector", Duration::from_secs(2))
-        .unwrap();
-    app.press_key("enter").unwrap();
-    app.wait_state("label:Close resource inspector")
-        .expect("Enter reopens the selected final row after virtual paging");
-    app.wait_state("label:Resource details Widget widget-0299")
-        .unwrap();
+    for refocus in [false, true] {
+        app.press("label:Close resource inspector").unwrap();
+        app.wait_for_gone("label:Close resource inspector", Duration::from_secs(2))
+            .unwrap();
+        if refocus {
+            app.press_key(crate::tsx::tests::REFOCUS_TABLE).unwrap();
+        }
+        app.press_key("enter").unwrap();
+        app.wait_state("label:Close resource inspector")
+            .expect("Enter reopens the selected final row after virtual paging");
+        app.wait_state("label:Resource details Widget widget-0299")
+            .unwrap();
+    }
     app.press_key("home").unwrap();
     app.wait_state("label:Resource details Widget one")
         .expect("Home restores the first original UID rather than the previous page selection");

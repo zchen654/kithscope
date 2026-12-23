@@ -1939,6 +1939,32 @@ pub(crate) mod tests {
 
     /// Moves the app's relative-time clock a minute ahead (tests only).
     pub(crate) const ADVANCE_CLOCK: &str = "ctrl+alt+shift+f9";
+    pub(crate) const REFOCUS_TABLE: &str = "ctrl+alt+shift+f8";
+
+    /// Restore the native table's keyboard bindings after the surrounding
+    /// region has focus, as can happen when paging while closing a preview.
+    pub(crate) fn bind_table_refocus(
+        table: ComponentRef<nsh_base::DataTable>,
+        focused: Signal<bool>,
+    ) {
+        effect(move || {
+            if focused.get() {
+                on_key_with(REFOCUS_TABLE, KeyOptions::default(), move |_| {
+                    if let Some(api) = table.api::<nsh_base::DataTableApi>() {
+                        api.blur();
+                        nsh_core::element::after_answer(move || {
+                            if focused.get_untracked()
+                                && let Some(api) = table.api::<nsh_base::DataTableApi>()
+                            {
+                                api.focus();
+                            }
+                        });
+                    }
+                });
+            }
+        });
+    }
+
     /// Whether the next app start uses the demo cluster; read during its
     /// first render, which `TEST_START` serializes across parallel tests.
     pub(crate) static TEST_DEMO: std::sync::atomic::AtomicBool =

@@ -826,6 +826,8 @@ pub fn ResourceWorkflowTable() -> impl IntoElement {
     let pending_selection = signal(None::<(u32, u64, u64)>);
     let settled = stored(None::<u64>);
     let focused = signal(false);
+    #[cfg(test)]
+    crate::tsx::tests::bind_table_refocus(table, focused);
     table_ref.on_focus_in(move || {
         focused.set(true);
         if let Some(api) = table.api::<DataTableApi>() {
@@ -1043,30 +1045,8 @@ pub fn ResourceWorkflowTable() -> impl IntoElement {
         menu_target.replace(kept);
     });
     effect(move || {
-        // A resource's Ports holding the keyboard (⌥⌘F) take Return instead.
+        // Keep the row menu shortcut local to the active table.
         if focused.get() && browsing.get() && !workspace.ports_keyboard.get() {
-            on_key_with(
-                "enter",
-                KeyOptions {
-                    when: nsh_core::keymap::When::NotEditing,
-                    repeat: false,
-                    ..Default::default()
-                },
-                move |_| {
-                    if pending_selection.get_untracked().is_some() {
-                        return;
-                    }
-                    let page = displayed.get();
-                    let current = c.rows();
-                    if let Some(id) = c.view().selected_row
-                        && page.revision == current.revision
-                        && page.generation == current.generation
-                        && page.rows.iter().any(|row| row.id == id)
-                    {
-                        c.select_row(id, page.revision);
-                    }
-                },
-            );
             on_key_with(
                 "shift+f10",
                 KeyOptions {
@@ -1234,6 +1214,19 @@ pub fn ResourceWorkflowTable() -> impl IntoElement {
                                 offset: Some(range.start),
                                 ..Default::default()
                             });
+                        }
+                    })
+                    // The focused table already owns Return. A competing key
+                    // binding can lose to it when focus is restored.
+                    .on_row_activate(move |row: &u32| {
+                        if focused.get()
+                            && browsing.get()
+                            && !workspace.ports_keyboard.get()
+                            && pending_selection.get_untracked().is_none()
+                            && let Some((id, revision)) = capture(*row)
+                            && c.view().selected_row == Some(id)
+                        {
+                            c.select_row(id, revision);
                         }
                     })
                     .on_row_press(move |event: &DataTablePress| {

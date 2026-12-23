@@ -176,6 +176,7 @@ fn component_state(worker: Worker, service: Service, shown: Arc<Snapshot>) -> St
         search_ref: element_ref(),
         table_ref: component_ref(),
         table_region_ref: element_ref(),
+        table_shortcuts: computed(|| false),
         settings: signal(crate::appearance::Settings::default()),
         settings_warning: signal(String::new()),
         detail_tab: signal(0),
