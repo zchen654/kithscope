@@ -454,7 +454,9 @@ any background. With Reduce transparency they draw solid.
 - **Node usage.** Up to five nodes show CPU and memory as a percentage of
   allocatable. Match metrics by UID or the resource creation and sample
   times. Keep known values on a failed refresh and mark them stale. Missing
-  values use a dash. View all opens Nodes.
+  values use a dash. Node, CPU and Memory sort across all loaded nodes before
+  the card takes five. Here usage sorts by the displayed percentage of
+  allocatable. View all opens Nodes, where usage sorts by cores or bytes.
 - **Cluster details.** Show available provider, region, version, API server
   and Kubernetes user. Cluster-wide resources opens the catalogue with that
   scope selected.
@@ -573,6 +575,15 @@ field. A placeholder is not reconfigured while its native editor is active.
 - Columns resize by dragging their edge; the grip follows the native handle's
   whole hit band. Action and scrollbar gutters stay fixed. Sorting and refresh
   keep widths; a viewport or visible-column change may recalculate them.
+- Click anywhere on a sortable title, including its chevrons, to sort the
+  entire filtered list and return to the first row. CPU, Memory and Restarts
+  start highest first. Other columns start ascending. A second click reverses
+  the order, and a third restores the list default (newest first for Events).
+  The active chevron marks direction. The resize grip only resizes.
+- Use numeric quantities across unit boundaries. Reported zero is a value.
+  Missing readings follow measured rows in either direction. A refresh
+  preserves the selected UID and reapplies the order. Each list remembers
+  its own selection of column and direction while browsing.
 - Name's default width is capped at 320pt (native) and 240pt (generic). Node can
   take extra space.
 - Deployments have a Status column in words and tone, like Pods. A Deployment

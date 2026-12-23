@@ -388,7 +388,14 @@ pub fn table_classes() -> DataTableClasses {
     );
     c.row_hover = Some(format!("bg-[{}]", hex(theme::hover())).into());
     c.row_selected = Some(format!("bg-[{}]", hex(theme::selection())).into());
-    c.sort_indicator = Some("w-[10px] h-[12px] ml-[4px]".into());
+    // NSH insets each 12pt chevron 4pt inside its 20pt button.
+    let direction = format!(
+        "text-[{}] opacity-50 selected:opacity-100 selected:text-[{}]",
+        hex(theme::muted()),
+        hex(theme::accent())
+    );
+    c.sort_ascending = Some(direction.clone().into());
+    c.sort_descending = Some(direction.into());
     c.fixed_edge = Some("bg-transparent".into());
     c.resize_handle = Some(
         "w-[3px] h-5 rounded bg-primary opacity-0 group-hover:opacity-100 group-active:opacity-100"

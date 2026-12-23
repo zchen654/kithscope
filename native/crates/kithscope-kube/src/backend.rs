@@ -216,18 +216,76 @@ pub fn resource_page(
     offset: usize,
     limit: usize,
 ) -> Result<ResourcePage, Error> {
-    if limit == 0 || limit > MAX_PAGE_ROWS || offset > snapshot.objects.len() {
+    resource_page_ordered(snapshot, resource, offset, limit, None)
+}
+
+/// Sort indices into a single immutable list. Compute each key just once,
+/// including workload sums, and keep missing readings below actual zeroes.
+pub fn resource_order(
+    snapshot: &ResourceSnapshot,
+    key: &str,
+    descending: bool,
+    usage: impl Fn(&Value) -> Option<f64>,
+) -> Vec<usize> {
+    use crate::columns::SortKey;
+    let mut keyed = snapshot
+        .objects
+        .iter()
+        .enumerate()
+        .map(|(i, o)| {
+            let value = match key {
+                "cpu" | "memory" => usage(o).filter(|v| v.is_finite()).map(SortKey::Number),
+                "health" => Some(SortKey::Text(health(o).0.label().to_owned())),
+                "summary" => Some(SortKey::Text(health(o).1)),
+                _ if key.starts_with('/') => o.pointer(key).and_then(|v| match v {
+                    Value::Null => None,
+                    Value::Number(n) => n.as_f64().map(SortKey::Number),
+                    Value::String(s) => Some(SortKey::Text(s.clone())),
+                    _ => Some(SortKey::Text(v.to_string())),
+                }),
+                _ => crate::columns::sort_key(o, key),
+            };
+            let meta = &o["metadata"];
+            (i, value, meta["name"].as_str(), meta["uid"].as_str())
+        })
+        .collect::<Vec<_>>();
+    keyed.sort_unstable_by(|a, b| {
+        crate::columns::compare(&a.1, &b.1, descending)
+            .then_with(|| a.2.cmp(&b.2))
+            .then_with(|| a.3.cmp(&b.3))
+            .then_with(|| a.0.cmp(&b.0))
+    });
+    keyed.into_iter().map(|r| r.0).collect()
+}
+
+/// Page a user-selected order without copying the objects or disturbing the
+/// subscription. The caller retains this order only for the source snapshot.
+pub fn resource_page_ordered(
+    snapshot: &ResourceSnapshot,
+    resource: &ResourceType,
+    offset: usize,
+    limit: usize,
+    order: Option<&[usize]>,
+) -> Result<ResourcePage, Error> {
+    if limit == 0
+        || limit > MAX_PAGE_ROWS
+        || offset > snapshot.objects.len()
+        || order.is_some_and(|o| o.len() != snapshot.objects.len())
+    {
         return Err(err(
             ErrorKind::Validation,
             "Choose a valid resource page of at most 128 rows.",
         ));
     }
-    let rows = snapshot
-        .objects
-        .iter()
-        .skip(offset)
-        .take(limit)
-        .map(|object| resource_row(&snapshot.stamp, resource, object))
+    let rows = (offset..(offset + limit).min(snapshot.objects.len()))
+        .map(|position| {
+            let index = order.map_or(position, |o| o[position]);
+            let object = snapshot
+                .objects
+                .get(index)
+                .ok_or_else(|| err(ErrorKind::Validation, "Invalid resource order."))?;
+            resource_row(&snapshot.stamp, resource, object)
+        })
         .collect::<Result<Vec<_>, _>>()?;
     Ok(ResourcePage {
         stamp: snapshot.stamp.clone(),
@@ -240,7 +298,7 @@ pub fn resource_page(
 }
 /// The labels a StatefulSet, DaemonSet, ReplicaSet or Job selects its Pods by;
 /// none when it also selects by expressions, as `kubectl top` cannot sum those.
-fn workload_selector(
+pub fn workload_selector(
     resource: &ResourceType,
     object: &Value,
 ) -> Option<std::collections::BTreeMap<String, String>> {

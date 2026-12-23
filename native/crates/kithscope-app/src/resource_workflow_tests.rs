@@ -419,6 +419,23 @@ pub(crate) fn wait_fragment(app: &mut nsh_testing::Headless, fragment: &str) {
     .unwrap();
 }
 
+fn wait_order(app: &mut nsh_testing::Headless, names: &[&str]) {
+    let wanted: Vec<String> = names.iter().map(|n| (*n).to_owned()).collect();
+    app.wait_until(
+        &format!("{names:?} in order"),
+        Duration::from_secs(10),
+        |screen| {
+            let texts = screen.texts();
+            let at: Vec<Option<usize>> = wanted
+                .iter()
+                .map(|n| texts.iter().position(|t| t == n))
+                .collect();
+            at.iter().all(Option::is_some) && at.windows(2).all(|w| w[0] < w[1])
+        },
+    )
+    .unwrap();
+}
+
 fn wait_widget_roundtrip(
     app: &mut nsh_testing::Headless,
     fixture: &Fixture,
@@ -1089,7 +1106,7 @@ fn an_open_inspector_reads_again_in_place_when_its_row_changes() {
 fn actual_tsx_node_overview_shows_live_usage_against_allocatable_and_keeps_it_when_metrics_fail() {
     let fixture = Fixture::new();
     fixture.control("node-object.json",&json!({"apiVersion":"v1","kind":"Node","metadata":{"name":"owned-node","uid":"owned-node-uid","resourceVersion":"n1","labels":{"node-role.kubernetes.io/control-plane":""}},"status":{"allocatable":{"cpu":"4","memory":"8Gi"},"nodeInfo":{"kubeletVersion":"v1.31.2"},"conditions":[{"type":"Ready","status":"True"}]}}));
-    let sample = |cpu: &str, memory: &str| json!([{"metadata":{"name":"owned-node"},"window":"10s","usage":{"cpu":cpu,"memory":memory}}]);
+    let sample = |cpu: &str, memory: &str| json!([{"metadata":{"name":"owned-node","uid":"owned-node-uid"},"window":"10s","usage":{"cpu":cpu,"memory":memory}}]);
     fixture.control("node-metrics.json", &sample("1250m", "2Gi"));
     let mut app = crate::tsx::tests::start();
     connect(&mut app, &fixture);
@@ -2585,10 +2602,15 @@ fn virtual_rows_beyond_128(height: f32) {
         "widget-02",
     );
     let sort_before = fixture.widget_lists();
-    app.press("id:sort:/metadata/name").unwrap();
-    wait_widget_roundtrip(&mut app, &fixture, sort_before, "widget-0200", "widget-02");
+    app.press("label:Generic resources >> text:Name").unwrap();
+    app.wait_state("text:widget-0200").unwrap();
     app.press("id:sort:/metadata/name").unwrap();
     app.wait_state("text:widget-0299").unwrap();
+    assert_eq!(
+        fixture.widget_lists(),
+        sort_before,
+        "sorting reuses the filtered snapshot"
+    );
     app.press("label:Cluster").unwrap();
     app.press("label:Nodes").unwrap();
     app.wait_state("text:owned-node").unwrap();

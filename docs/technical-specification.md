@@ -362,7 +362,10 @@ status near the cluster control, without a global bottom bar.
 - Bound ingress queues. A consumer that falls behind either applies safe keyed
   coalescing or is marked stale and resynchronized. Never discard arbitrary deltas.
 - Filter and sort off the UI thread. Sort by numeric CPU, memory, counts and
-  timestamps, not display strings. Use a stable name/UID tie-breaker.
+  timestamps. Use a stable name/UID tie-breaker and put missing samples last
+  in either direction. Sort the full filtered snapshot before windowing.
+  A header click reuses the subscription. Cache the order only for its source
+  snapshot, sort choice and applicable metric samples.
 - Free-text search filters the loaded scope locally. Label and field selectors
   change the server subscription. Do not imply server-side full-text search.
 - Query generations protect typing from stale results. Echo immediately; publish

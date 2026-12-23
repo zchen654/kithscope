@@ -463,3 +463,51 @@ fn named_issues_are_bounded_active_first_and_select_by_identity() {
     let missing = wait(&worker, |s| s.generation > selected.generation);
     assert!(missing.selected.is_none());
 }
+
+#[test]
+fn deployment_counts_and_partial_usage_use_published_row_facts() {
+    let worker = worker::Worker::new(0);
+    let mut rows = kithscope_core::fixtures(4, 1, worker::now());
+    let mut replicas = std::collections::BTreeMap::new();
+    for (i, (updated, available, memory)) in [
+        (Some(12), Some(0), None),
+        (Some(2), Some(20), Some(0)),
+        (None, None, Some(1024)),
+        (Some(0), Some(2), Some(900)),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        rows[i].memory_reported = memory.is_some();
+        rows[i].memory_mib = memory.unwrap_or_default();
+        replicas.insert(
+            rows[i].uid.clone(),
+            crate::live::ReplicaCounts { updated, available },
+        );
+    }
+    worker.replace_shared_rows(
+        8,
+        worker::share_rows(rows.clone()),
+        worker::RowFacts {
+            live: true,
+            replicas: std::sync::Arc::new(replicas),
+            ..Default::default()
+        },
+    );
+    for (column, descending, expected) in [
+        ("updated", false, [3, 1, 0, 2]),
+        ("available", true, [1, 3, 0, 2]),
+        ("memory", true, [2, 3, 1, 0]),
+        ("memory", false, [1, 3, 2, 0]),
+    ] {
+        worker.change(|r| {
+            r.query.sort = column.into();
+            r.query.descending = descending;
+        });
+        let view = wait(&worker, |s| {
+            s.source_epoch == 8 && s.query.sort == column && s.query.descending == descending
+        });
+        let actual: Vec<_> = view.page.iter().map(|r| r.uid.as_str()).collect();
+        assert_eq!(actual, expected.map(|i| rows[i].uid.as_str()), "{column}");
+    }
+}

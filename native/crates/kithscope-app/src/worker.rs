@@ -67,8 +67,19 @@ impl FixtureLoad {
 /// from them, so a row's cells never mix two watch events.
 #[derive(Clone, Default, PartialEq)]
 pub struct RowFacts {
+    /// Only measurements reported by metrics-server count for real rows.
+    pub live: bool,
     pub readiness: Arc<std::collections::BTreeMap<String, String>>,
     pub replicas: Arc<std::collections::BTreeMap<String, crate::live::ReplicaCounts>>,
+}
+impl RowFacts {
+    pub(crate) fn usage_shown(&self, pod: &PodRow, reported: bool) -> bool {
+        if self.live {
+            reported
+        } else {
+            crate::demo::metrics_available(pod)
+        }
+    }
 }
 pub type SharedRows = Arc<Vec<Arc<PodRow>>>;
 
@@ -550,7 +561,16 @@ fn run(
             ..Query::default()
         };
         if rows_changed || (ticks > 0 && request.live) || previous_sort.as_ref() != Some(&sort) {
-            scoped = kithscope_core::query_rows(&rows, &sort, now);
+            scoped = kithscope_core::query_rows_with_values(&rows, &sort, now, |p| {
+                let present = |reported| facts.usage_shown(p, reported);
+                match sort.sort.as_str() {
+                    "cpu" => present(p.cpu_reported).then_some(i64::from(p.cpu_milli)),
+                    "memory" => present(p.memory_reported).then_some(i64::from(p.memory_mib)),
+                    "updated" => facts.replicas.get(&p.uid)?.updated.map(i64::from),
+                    "available" => facts.replicas.get(&p.uid)?.available.map(i64::from),
+                    _ => None,
+                }
+            });
             previous_sort = Some(sort);
         }
         let filtered: Vec<usize>;

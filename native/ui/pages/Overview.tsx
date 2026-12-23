@@ -98,7 +98,28 @@ function NamedRow(props:{item:Named;inspect?:(uid:string)=>void}) {
   </View>;
 }
 
-function NodeUsageCard(props:{summary:ClusterSummary;view?:()=>void}){
+type SortNodes = (key:string, descending:boolean)=>void;
+function NodeUsageCard(props:{summary:ClusterSummary;view?:()=>void;sort:SortNodes}){
+  const heading=(key:string,title:string)=>{
+    const active=()=>props.summary.nodeSort===key;
+    const firstDescending=key!=="name";
+    const detail=()=>!active()?"":props.summary.nodeDescending?" · Descending":" · Ascending";
+    const apply=()=>{
+      if (!active()) props.sort(key,firstDescending);
+      else if (props.summary.nodeDescending===firstDescending) props.sort(key,!firstDescending);
+      else props.sort("",false);
+    };
+    return <Button accessibilityLabel={`Sort nodes by ${title}${detail()}`} tooltip={`Sort by ${title}${detail()}`}
+      onPress={apply} class="h-7 rounded-md hover:bg-hover focus-visible:outline-2 focus-visible:outline-ring"
+      classList={{"w-[40%]":key==="name","flex-1":key!=="name"}}>
+      <View class="flex-row gap-1 items-center h-full min-w-0">
+        <Text class={font.meta} classList={{"text-muted-foreground":!active(),"text-foreground font-semibold":active()}}>{title}</Text>
+        <If when={active()} else={<WorkspaceIcon name="chevrons-up-down" tone="muted" class="size-[10px]"/>}>
+          <Text class={`${font.caption} text-foreground`}>{props.summary.nodeDescending?"↓":"↑"}</Text>
+        </If>
+      </View>
+    </Button>;
+  };
   const meter=(amount?:number|null,memory=false)=><View class="flex-row items-center gap-2 flex-1 min-w-0">
     <View class="h-[6px] flex-1 bg-foreground/10 rounded-full overflow-hidden">
       <If when={amount!=null}><View class="h-full rounded-full" classList={{"bg-primary":!memory,"bg-[#5093ca] dark:bg-[#8cbbe2]":memory}}
@@ -113,11 +134,11 @@ function NodeUsageCard(props:{summary:ClusterSummary;view?:()=>void}){
       <Text class={`${font.caption} text-muted-foreground flex-1 min-w-0 truncate`}>{(props.summary.nodes??0)>props.summary.nodeUsage.length?`${props.summary.nodeUsage.length} of ${props.summary.nodes} nodes`:"All nodes"}</Text>
       <If when={props.view}><Control compact label="View all" accessibilityLabel="View all nodes" onPress={()=>props.view?.()}><WorkspaceIcon name="chevron-right" tone="muted" class="size-3"/></Control></If>
     </View>
-    <View class="border-t border-line pt-2">
-      <View class="flex-row items-center gap-4 pb-2">
-        <Text class={`${font.meta} w-[40%] text-muted-foreground`}>Node</Text>
-        <Text class={`${font.meta} flex-1 text-muted-foreground`}>CPU</Text>
-        <Text class={`${font.meta} flex-1 text-muted-foreground`}>Memory</Text>
+    <View class="border-t border-line pt-1">
+      <View class="flex-row items-center gap-4 pb-1">
+        {heading("name","Node")}
+        {heading("cpu","CPU")}
+        {heading("memory","Memory")}
       </View>
       <Each of={props.summary.nodeUsage} key={n=>n.uid}>{n=>
         <View class="flex-row gap-4 items-center h-9">
@@ -150,7 +171,7 @@ function ClusterDetails(props:{context?:ContextView;identity:Identity;types:()=>
   </Card>;
 }
 
-export function Overview(props: { model: WorkspaceView; identity:Identity; context?:ContextView; openTypes:()=>void; openNodes?:()=>void; cluster?: ClusterSummary; warnings?: Warnings; attention?: Attention; pageIssues?: (step:number)=>void; inspect?: (uid:string)=>void; openEvents?: ()=>void; navigate: (action: WorkspaceAction, tabId?:number, container?:string, previous?:boolean, related?:string) => void }) {
+export function Overview(props: { model: WorkspaceView; identity:Identity; context?:ContextView; openTypes:()=>void; openNodes?:()=>void; sortNodes:SortNodes; cluster?: ClusterSummary; warnings?: Warnings; attention?: Attention; pageIssues?: (step:number)=>void; inspect?: (uid:string)=>void; openEvents?: ()=>void; navigate: (action: WorkspaceAction, tabId?:number, container?:string, previous?:boolean, related?:string) => void }) {
   // A refresh never blanks the page: the last answer for this connection and
   // scope stays until the next one arrives.
   const key = () => `${props.model.overview.scopeKey}`;
@@ -208,7 +229,7 @@ export function Overview(props: { model: WorkspaceView; identity:Identity; conte
           </View>
           <View class="gap-4 min-w-0" classList={{"flex-row":!narrow()}}>
             <View class="min-w-0 gap-4" classList={{"flex-1":!narrow()}}>
-              <If when={cluster()?.nodeUsage.length}><NodeUsageCard summary={cluster()!} view={props.openNodes}/></If>
+              <If when={cluster()?.nodeUsage.length}><NodeUsageCard summary={cluster()!} view={props.openNodes} sort={props.sortNodes}/></If>
               <If when={summary().fixture||!!summary().issues.length||attention().total>0||!props.warnings?.state}>
               <Card class="min-w-0" label="Named issues">
               <View class="flex items-center gap-2"><Text role="header" class={`${font.section} text-foreground flex-1`}>Needs attention</Text><If when={summary().issues.length>0}><Control compact label="Investigate Pods" onPress={()=>props.navigate("investigate")}/></If></View>

@@ -434,15 +434,9 @@ fn columns(
             true,
             Align::Start,
         ),
-        (
-            "health".into(),
-            "Status".into(),
-            status,
-            false,
-            Align::Start,
-        ),
-        ("cpu".into(), "CPU".into(), cpu, false, Align::End),
-        ("memory".into(), "Memory".into(), memory, false, Align::End),
+        ("health".into(), "Status".into(), status, true, Align::Start),
+        ("cpu".into(), "CPU".into(), cpu, true, Align::End),
+        ("memory".into(), "Memory".into(), memory, true, Align::End),
     ];
     if let Some(kind) = kind {
         for (column, width) in kind.columns.iter().zip(own) {
@@ -469,7 +463,7 @@ fn columns(
             "summary".into(),
             "Details".into(),
             room.max(180.),
-            false,
+            true,
             Align::Start,
         ));
     }
@@ -489,7 +483,7 @@ fn columns(
             let mut c = DataTableColumn::default();
             c.title = Some(title.into());
             c.width = Some(Points(width));
-            c.sortable = sortable && width > 0.;
+            c.sortable = sortable;
             c.resizable = Some(width > 0. && !fixed);
             c.movable = Some(false);
             c.min_width = Some(px(if width == 0. {
@@ -514,7 +508,6 @@ fn columns(
             if key == "/metadata/name" {
                 // The same 20pt name spine as the Pods and Deployments tables.
                 c.cell_class = Some("px-[20px]".into());
-                c.header_class = Some("px-[20px]".into());
             }
             c.key = key.into();
             c
@@ -793,7 +786,7 @@ pub fn ResourceWorkflowTable() -> impl IntoElement {
     let list_columns = move || {
         let view = c.view();
         let resource = view.selected_resource;
-        columns(
+        let defs = columns(
             widgets.workspace_width.get(),
             resource.as_ref().is_none_or(|r| r.namespaced),
             resource
@@ -804,7 +797,8 @@ pub fn ResourceWorkflowTable() -> impl IntoElement {
                 .as_ref()
                 .and_then(|r| kithscope_kube::columns::for_kind(&r.group, &r.kind)),
             c.rows().printer.as_deref(),
-        )
+        );
+        crate::table_sort::headings(defs, &view.sort)
     };
     // Where the row's "…" column sits among the current columns.
     let actions_column = stored(None::<usize>);
@@ -961,6 +955,39 @@ pub fn ResourceWorkflowTable() -> impl IntoElement {
             }
         });
     });
+    let current_sort = move || {
+        let v = c.view();
+        if v.sort.is_empty() {
+            return None;
+        }
+        let mut sort = DataTableSort::default();
+        sort.key = v.sort.into();
+        sort.direction = if v.descending {
+            DataTableSortDirection::Descending
+        } else {
+            DataTableSortDirection::Ascending
+        };
+        Some(sort)
+    };
+    let advance_sort = move |key: Option<&str>| {
+        if !browsing.get() {
+            return;
+        }
+        let sort = crate::table_sort::advance(current_sort().as_ref(), key);
+        pending_selection.set(None);
+        if let Some(api) = table.api::<DataTableApi>() {
+            api.scroll_to_row(0, Some(false));
+        }
+        c.native_command(workflow::ResourceWorkflowCommand {
+            action: workflow::ResourceWorkflowAction::SetSort,
+            value: sort.as_ref().map(|s| s.key.to_string()),
+            enabled: Some(
+                sort.as_ref()
+                    .is_some_and(|s| s.direction == DataTableSortDirection::Descending),
+            ),
+            ..Default::default()
+        });
+    };
     let valid = move || {
         menu_target.get().is_some_and(|(id, revision)| {
             let page = c.rows();
@@ -1179,31 +1206,14 @@ pub fn ResourceWorkflowTable() -> impl IntoElement {
                         s.row = Some((page.offset + i) as u32);
                         Some(s)
                     })
-                    .sort(move || {
-                        let v = c.view();
-                        if v.sort.is_empty() {
-                            return None;
+                    .sort(current_sort)
+                    .on_column_press(move |press: &nsh_base::DataTableColumnPress| {
+                        if let Some(key) = crate::table_sort::header(&list_columns(), press) {
+                            advance_sort(Some(&key));
                         }
-                        let mut sort = DataTableSort::default();
-                        sort.key = v.sort.into();
-                        sort.direction = if v.descending {
-                            DataTableSortDirection::Descending
-                        } else {
-                            DataTableSortDirection::Ascending
-                        };
-                        Some(sort)
                     })
                     .on_sort_change(move |sort: &Option<DataTableSort>| {
-                        if browsing.get() {
-                            c.native_command(workflow::ResourceWorkflowCommand {
-                                action: workflow::ResourceWorkflowAction::SetSort,
-                                value: sort.as_ref().map(|s| s.key.to_string()),
-                                enabled: Some(sort.as_ref().is_some_and(|s| {
-                                    s.direction == DataTableSortDirection::Descending
-                                })),
-                                ..Default::default()
-                            });
-                        }
+                        advance_sort(sort.as_ref().map(|s| s.key.as_str()));
                     })
                     .on_visible_rows_change(move |range: &DataTableRange| {
                         if browsing.get() && settled.get() == Some(c.rows().generation) {

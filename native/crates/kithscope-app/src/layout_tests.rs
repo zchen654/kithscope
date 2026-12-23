@@ -945,9 +945,56 @@ fn column_drag_moves_header_and_survives_sorting() {
         64.,
         "column separator follows pointer drag",
     );
-    app.press("id:sort:name").unwrap();
+    app.press("text:Name").unwrap();
     let sorted = observed.lock().unwrap().clone().button("sort:status").1.x;
     near(sorted, resized, "sorting retains user column width");
+}
+
+#[test]
+fn table_memory_header_clicks_sort_once_and_leave_room_for_the_chevrons() {
+    let (mut app, observed) = start(Size::new(px(1440.), px(900.)));
+    let check_header = || {
+        let g = observed.lock().unwrap().clone();
+        let indicator = g.button("sort:memory").1;
+        let title = text_rects(&g, "Memory")
+            .into_iter()
+            .find(|r| (r.y - indicator.y).abs() < 11.)
+            .unwrap();
+        assert!(indicator.w >= 20. && indicator.h >= 20., "{indicator:?}");
+        assert!(
+            title.right() <= indicator.x + 0.5 && title.w >= 44.,
+            "{title:?} {indicator:?}"
+        );
+        indicator.x
+    };
+    let initial = check_header();
+    let order = |app: &mut Headless, a: &str, b: &str| {
+        app.wait_until("visible Pod order", Duration::from_secs(4), |screen| {
+            let texts = screen.texts();
+            let index = |name: &str| texts.iter().position(|s| *s == name);
+            index(a).zip(index(b)).is_some_and(|(a, b)| a < b)
+        })
+        .unwrap();
+    };
+    app.press("text:Memory").unwrap();
+    order(&mut app, "redis-0", "api-gateway-6f9c7b-x2h8n");
+    near(
+        check_header(),
+        initial,
+        "direction change keeps the column width",
+    );
+    app.press("id:sort:memory").unwrap();
+    order(
+        &mut app,
+        "checkout-api-7d8f5c-9fpx3",
+        "api-gateway-6f9c7b-x2h8n",
+    );
+    app.press("text:Memory").unwrap();
+    order(
+        &mut app,
+        "api-gateway-6f9c7b-x2h8n",
+        "checkout-api-7d8f5c-9fpx3",
+    );
 }
 
 #[component]

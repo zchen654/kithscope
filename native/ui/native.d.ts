@@ -74,6 +74,8 @@ export interface ClusterSummaryView {
   nodesCordoned?: number | null;
   nodeUsage: (NodePreview)[];
   nodeMessage: string;
+  nodeSort: string;
+  nodeDescending: boolean;
 }
 
 export interface ConditionView {
@@ -523,7 +525,7 @@ export interface MapNodeView {
   tone: string;
 }
 
-/** Overview keeps just the first five node identities. The browser holds no metric objects, labels, allocatable maps or raw Kubernetes documents. */
+/** Only the five visible node summaries cross the presentation bridge. */
 export interface NodePreview {
   uid: string;
   name: string;
@@ -699,7 +701,7 @@ export interface ResourceView {
   created: string;
 }
 
-export type ResourceWorkflowAction = "refreshCatalogue" | "showCatalogue" | "cataloguePage" | "searchCatalogue" | "selectType" | "setNamespaces" | "setSearch" | "setSort" | "rowPage" | "selectRow" | "openSelected" | "showList" | "closeInspector" | "selectPage" | "closePage" | "refreshPage" | "selectSection" | "openRelated" | "openLink" | "openEvent" | "revealValues" | "revealDataKey" | "hideDataKey" | "selectSchemaVersion" | "browseInstances" | "setFormat" | "documentPage" | "beginEdit" | "reviewEdit" | "applyEdit" | "observeEdit" | "reloadEdit" | "discardEdit" | "hideEdit" | "closeEdit" | "backToDraft" | "listRecent" | "openRecent" | "newResource" | "operate" | "watchOverview" | "openAttention" | "pageAttention";
+export type ResourceWorkflowAction = "refreshCatalogue" | "showCatalogue" | "cataloguePage" | "searchCatalogue" | "selectType" | "setNamespaces" | "setSearch" | "setSort" | "sortNodes" | "rowPage" | "selectRow" | "openSelected" | "showList" | "closeInspector" | "selectPage" | "closePage" | "refreshPage" | "selectSection" | "openRelated" | "openLink" | "openEvent" | "revealValues" | "revealDataKey" | "hideDataKey" | "selectSchemaVersion" | "browseInstances" | "setFormat" | "documentPage" | "beginEdit" | "reviewEdit" | "applyEdit" | "observeEdit" | "reloadEdit" | "discardEdit" | "hideEdit" | "closeEdit" | "backToDraft" | "listRecent" | "openRecent" | "newResource" | "operate" | "watchOverview" | "openAttention" | "pageAttention";
 
 /** Ordered presentation intent. Text is a bounded query, never a document body. */
 export interface ResourceWorkflowCommand {

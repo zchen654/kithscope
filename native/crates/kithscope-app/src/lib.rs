@@ -76,6 +76,7 @@ mod sign_in;
 mod surface_motion;
 #[cfg(test)]
 mod tab_strip_tests;
+mod table_sort;
 mod tabs;
 mod templates;
 mod terminal;
@@ -356,6 +357,7 @@ fn create_state(demo_mode: bool, developer_fixtures: bool) -> workspace::State {
                             next.epoch,
                             next.rows.clone(),
                             worker::RowFacts {
+                                live: true,
                                 readiness: next.readiness.clone(),
                                 replicas: next.deployment_replicas.clone(),
                             },

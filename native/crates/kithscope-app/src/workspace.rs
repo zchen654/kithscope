@@ -586,17 +586,6 @@ impl State {
         }
     }
 }
-// Keep definition identities stable across responsive layouts. At this pinned
-// NSH revision header labels do not invalidate when definitions are removed.
-/// Live rows show usage metrics-server reported; fixture rows their own.
-fn usage_shown(live: bool, pod: &kithscope_core::PodRow, reported: bool) -> bool {
-    if live {
-        reported
-    } else {
-        demo::metrics_available(pod)
-    }
-}
-/// `250m`, then cores with two decimals from 1 core.
 /// Millicores below one core, then cores with a unit: "250m", "1.45 cores",
 /// "1,920,000 cores" (virtual nodes advertise huge capacity).
 pub(crate) fn cpu_text(milli: u32) -> String {
@@ -653,6 +642,8 @@ fn grouped(value: u64) -> String {
     }
     out
 }
+// Keep definition identities stable across responsive layouts. NSH builds
+// the header and its indicator when a column first mounts.
 /// `metrics`: per-row CPU and memory exist (fixture rows, or live metrics).
 fn columns(
     width: f32,
@@ -744,7 +735,6 @@ fn columns(
             }
             if key == "name" {
                 col.cell_class = Some("px-[20px]".into());
-                col.header_class = Some("px-[20px]".into());
             }
             if matches!(
                 key,
@@ -752,11 +742,8 @@ fn columns(
             ) {
                 col.align = DataTableAlign::End;
             }
-            col.sortable = !matches!(
-                key,
-                "actions" | "logs" | "updated" | "available" | "scrollbar" | "spacer"
-            );
-            col.selectable = Some(!matches!(key, "actions" | "logs" | "scrollbar" | "spacer"));
+            col.sortable = !matches!(key, "actions" | "logs" | "scrollbar" | "spacer");
+            col.selectable = Some(col.sortable);
             col.resizable =
                 Some(width > 0. && !matches!(key, "logs" | "actions" | "scrollbar" | "spacer"));
             col.movable = Some(false);
@@ -849,7 +836,7 @@ fn rows(s: &Snapshot, live: bool, now: u64) -> DataTableRows {
         .texts(
             "cpu",
             s.page.iter().map(|p| {
-                if usage_shown(live, p, p.cpu_reported) {
+                if s.facts.usage_shown(p, p.cpu_reported) {
                     cpu_text(p.cpu_milli)
                 } else {
                     "—".into()
@@ -859,7 +846,7 @@ fn rows(s: &Snapshot, live: bool, now: u64) -> DataTableRows {
         .texts(
             "memory",
             s.page.iter().map(|p| {
-                if usage_shown(live, p, p.memory_reported) {
+                if s.facts.usage_shown(p, p.memory_reported) {
                     memory_text(p.memory_mib)
                 } else {
                     "—".into()
@@ -1045,6 +1032,36 @@ pub(crate) fn layout(c: State) -> impl IntoElement {
             }
         }
     });
+    let table_columns = move || {
+        let metrics = usage_columns.get();
+        let defs = columns(
+            c.workspace_width.get(),
+            c.spaces.get().len() == 1,
+            extras.get(),
+            c.resource_kind.get() == kithscope_kube::Kind::Pods,
+            metrics,
+            c.live_mode.get() && c.resource_kind.get() == kithscope_kube::Kind::Deployments,
+        );
+        c.sort.with(|sort| {
+            crate::table_sort::headings(defs, sort.as_ref().map_or("", |s| s.key.as_str()))
+        })
+    };
+    let advance_sort = move |key: Option<&str>| {
+        let sort = crate::table_sort::advance(c.sort.get_untracked().as_ref(), key);
+        c.sort.set(sort.clone());
+        c.service.with(|s| {
+            s.change(|r| {
+                r.query.sort = sort.as_ref().map(|v| v.key.to_string()).unwrap_or_default();
+                r.query.descending = sort
+                    .as_ref()
+                    .is_some_and(|v| v.direction == DataTableSortDirection::Descending);
+                r.start = 0;
+            })
+        });
+        if let Some(table) = c.table_ref.api::<DataTableApi>() {
+            table.scroll_to_row(0, Some(false));
+        }
+    };
     let table = data_table()
         .component_ref(&c.table_ref)
         .flex_1()
@@ -1052,17 +1069,7 @@ pub(crate) fn layout(c: State) -> impl IntoElement {
         .row_height(move || px(crate::presentation::ROW_HEIGHT))
         .header_height(px(32.))
         .classes(move || crate::presentation::table_classes_for(c.details.get()))
-        .columns(move || {
-            let metrics = usage_columns.get();
-            columns(
-                c.workspace_width.get(),
-                c.spaces.get().len() == 1,
-                extras.get(),
-                c.resource_kind.get() == kithscope_kube::Kind::Pods,
-                metrics,
-                c.live_mode.get() && c.resource_kind.get() == kithscope_kube::Kind::Deployments,
-            )
-        })
+        .columns(table_columns)
         .row_classes(move || {
             let menu_uid = menu.and_then(|m| m.menu_uid());
             c.snapshot.with(|s| {
@@ -1207,17 +1214,13 @@ pub(crate) fn layout(c: State) -> impl IntoElement {
                     }
                 })),
         )
+        .on_column_press(move |press: &nsh_base::DataTableColumnPress| {
+            if let Some(key) = crate::table_sort::header(&table_columns(), press) {
+                advance_sort(Some(&key));
+            }
+        })
         .on_sort_change(move |v: &Option<DataTableSort>| {
-            c.sort.set(v.clone());
-            c.service.with(|s| {
-                s.change(|r| {
-                    r.query.sort = v.as_ref().map(|v| v.key.to_string()).unwrap_or_default();
-                    r.query.descending = v
-                        .as_ref()
-                        .is_some_and(|v| v.direction == DataTableSortDirection::Descending);
-                    r.start = 0;
-                })
-            });
+            advance_sort(v.as_ref().map(|s| s.key.as_str()));
         })
         .on_visible_rows_change(move |v: &DataTableRange| {
             c.service.with(|s| s.page(v.start as usize, v.end as usize))

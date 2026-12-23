@@ -6,8 +6,7 @@ use kithscope_kube::metrics::MetricState;
 use nsh_core::prelude::*;
 use std::time::Duration;
 
-/// Overview keeps just the first five node identities. The browser holds no
-/// metric objects, labels, allocatable maps or raw Kubernetes documents.
+/// Only the five visible node summaries cross the presentation bridge.
 #[derive(Clone, Debug, Default, PartialEq, JsObject)]
 pub struct NodePreview {
     pub uid: String,
@@ -20,10 +19,10 @@ pub struct NodePreview {
 impl NodePreview {
     /// A partial metrics response can omit a node or one dimension.
     /// Carry only its own previous sample and identify it as stale.
-    pub(crate) fn preserve_missing(&mut self, previous: &[Self]) {
-        let Some(prior) = previous.iter().find(|p| p.uid == self.uid) else {
+    fn preserve_missing(&mut self, prior: &Self) {
+        if prior.uid != self.uid {
             return;
-        };
+        }
         if self.cpu.is_none() && prior.cpu.is_some() {
             self.cpu = prior.cpu;
             self.stale = true;
@@ -37,13 +36,13 @@ impl NodePreview {
 
 #[test]
 fn partial_overview_sample_keeps_only_values_from_the_same_node() {
-    let old = [NodePreview {
+    let old = NodePreview {
         uid: "a".into(),
         name: "node".into(),
         cpu: Some(80),
         memory: Some(42),
         stale: false,
-    }];
+    };
     let mut sample = NodePreview {
         uid: "a".into(),
         name: "node".into(),
@@ -100,45 +99,102 @@ pub(crate) fn overview_nodes(objects: &[serde_json::Value]) -> Vec<Allocation> {
                 memory: allocatable["memory"].as_str().and_then(quantity),
             })
         })
-        .take(5)
         .collect()
+}
+
+/// Precompute the visible five in each direction on the reader task. A
+/// header press can then change the card immediately, without another read.
+#[derive(Default)]
+pub(crate) struct NodeRanks {
+    rows: Vec<NodePreview>,
+    heads: std::collections::BTreeMap<(&'static str, bool), Vec<usize>>,
+}
+impl NodeRanks {
+    pub(crate) fn new(rows: Vec<NodePreview>) -> Self {
+        let mut heads = std::collections::BTreeMap::new();
+        let mut ids: Vec<_> = (0..rows.len()).collect();
+        for key in ["name", "cpu", "memory"] {
+            for descending in [false, true] {
+                let compare = |&i: &usize, &j: &usize| {
+                    let (a, b) = (&rows[i], &rows[j]);
+                    let pair = match key {
+                        "cpu" => (a.cpu, b.cpu),
+                        "memory" => (a.memory, b.memory),
+                        _ => (None, None),
+                    };
+                    let order = match pair {
+                        (Some(x), Some(y)) => x.cmp(&y),
+                        (Some(_), None) => return std::cmp::Ordering::Less,
+                        (None, Some(_)) => return std::cmp::Ordering::Greater,
+                        _ if key == "name" => a.name.cmp(&b.name),
+                        _ => std::cmp::Ordering::Equal,
+                    };
+                    (if descending { order.reverse() } else { order })
+                        .then_with(|| a.name.cmp(&b.name))
+                        .then_with(|| a.uid.cmp(&b.uid))
+                };
+                if ids.len() > 5 {
+                    ids.select_nth_unstable_by(5, compare);
+                }
+                let mut visible = ids[..ids.len().min(5)].to_vec();
+                visible.sort_unstable_by(compare);
+                heads.insert((key, descending), visible);
+            }
+        }
+        Self { rows, heads }
+    }
+    pub(crate) fn visible(&self, key: &str, descending: bool) -> Vec<NodePreview> {
+        if let Some(indices) = self.heads.get(&(key, descending)) {
+            indices.iter().map(|i| self.rows[*i].clone()).collect()
+        } else {
+            self.rows.iter().take(5).cloned().collect()
+        }
+    }
 }
 
 pub(crate) async fn overview_metrics(
     connection: kithscope_kube::Connection,
     token: u64,
     nodes: Vec<Allocation>,
-) -> Result<Vec<NodePreview>, String> {
+    previous: std::sync::Arc<NodeRanks>,
+) -> Result<(NodeRanks, String), String> {
     let snapshot = connection
         .background()
         .metrics(true, None, token, 300)
         .await;
-    match snapshot.state {
-        MetricState::Denied => return Err("Access denied".into()),
-        MetricState::Missing => return Err("Metrics unavailable".into()),
-        MetricState::Failed => return Err("Could not refresh metrics".into()),
-        _ => {}
-    }
+    let message = match snapshot.state {
+        MetricState::Denied => "Access denied",
+        MetricState::Missing => "Metrics unavailable",
+        MetricState::Failed => "Could not refresh metrics",
+        _ => "",
+    };
+    let prior: std::collections::HashMap<_, _> =
+        previous.rows.iter().map(|p| (&p.uid, p)).collect();
+    let samples: std::collections::HashMap<_, _> =
+        snapshot.resources.iter().map(|m| (&m.name, m)).collect();
     let percent = |amount: Option<f64>, capacity: Option<f64>| {
         let (n, d) = amount.zip(capacity)?;
         let value = n * 100. / d;
         (d > 0. && value.is_finite() && value >= 0.).then_some(value.round() as u32)
     };
-    Ok(nodes
+    let rows = nodes
         .into_iter()
         .map(|mut n| {
-            if let Some(m) = snapshot
-                .resources
-                .iter()
-                .find(|m| m.name == n.row.name && m.identity().matches(Some(&n.row.uid), n.created))
+            if message.is_empty()
+                && let Some(m) = samples.get(&n.row.name)
+                && m.identity().matches(Some(&n.row.uid), n.created)
             {
                 n.row.cpu = percent(m.usage.cpu_cores, n.cpu);
                 n.row.memory = percent(m.usage.memory_bytes, n.memory);
                 n.row.stale = m.state == MetricState::Stale;
             }
+            if let Some(old) = prior.get(&n.row.uid) {
+                n.row.preserve_missing(old);
+            }
             n.row
         })
-        .collect())
+        .collect();
+    Ok((NodeRanks::new(rows), message.into()))
 }
 
 pub(crate) const REFRESH: Duration = Duration::from_secs(if cfg!(test) { 1 } else { 15 });
@@ -260,30 +316,32 @@ async fn read_nodes(
     connection: kithscope_kube::Connection,
     id: &str,
 ) -> bool {
-    let read = workflow
-        .runtime()
-        .spawn(async move { connection.metrics(true, None, 0, 300).await });
-    let Ok(snapshot) = read.await else {
+    let read = workflow.runtime().spawn(async move {
+        let snapshot = connection.metrics(true, None, 0, 300).await;
+        let samples = snapshot
+            .resources
+            .into_iter()
+            .take(10_000)
+            .map(|m| {
+                let identity = m.identity();
+                (
+                    m.name,
+                    (identity, (m.usage.cpu_cores, m.usage.memory_bytes)),
+                )
+            })
+            .collect();
+        (snapshot.state, samples)
+    });
+    let Ok((state, samples)) = read.await else {
         return false;
     };
-    match snapshot.state {
+    match state {
         MetricState::Denied | MetricState::Missing => {
             workflow.set_node_metrics(id.into(), None, true);
             return true;
         }
         MetricState::Failed => {}
-        _ => workflow.set_node_metrics(
-            id.into(),
-            Some(
-                snapshot
-                    .resources
-                    .into_iter()
-                    .take(10_000)
-                    .map(|m| (m.name, (m.usage.cpu_cores, m.usage.memory_bytes)))
-                    .collect(),
-            ),
-            false,
-        ),
+        _ => workflow.set_node_metrics(id.into(), Some(samples), false),
     }
     false
 }
@@ -296,10 +354,11 @@ async fn read_workloads(
 ) -> bool {
     use crate::overview_metrics::Status;
     let scope = namespaces.clone();
-    let read = workflow
-        .runtime()
-        .spawn(crate::overview_metrics::read(connection, scope, 0, true));
-    let Ok((_, status, _, usage)) = read.await else {
+    let read = workflow.runtime().spawn(async move {
+        let (_, status, _, usage) = crate::overview_metrics::read(connection, scope, 0, true).await;
+        (status, crate::resource_workflow::PodSamples::index(usage))
+    });
+    let Ok((status, pods)) = read.await else {
         return false;
     };
     match status {
@@ -308,23 +367,7 @@ async fn read_workloads(
             true
         }
         Status::Available | Status::Stale | Status::Empty => {
-            let mut pods: crate::resource_workflow::PodSamples = Default::default();
-            let mut by_name: crate::resource_workflow::PodUsage = Default::default();
-            for ((namespace, name), sample) in usage.iter() {
-                pods.entry(namespace.clone()).or_default().push((
-                    sample.labels.clone(),
-                    sample.cpu_cores,
-                    sample.memory_bytes,
-                ));
-                let Some(uid) = &sample.identity.uid else {
-                    continue;
-                };
-                by_name.insert(
-                    (namespace.clone(), name.clone(), uid.clone()),
-                    (sample.cpu_cores, sample.memory_bytes),
-                );
-            }
-            workflow.set_workload_metrics(id.into(), namespaces, Some((pods, by_name)), false);
+            workflow.set_workload_metrics(id.into(), namespaces, Some(pods), false);
             false
         }
         _ => false,

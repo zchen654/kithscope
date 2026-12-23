@@ -81,22 +81,6 @@ fn order(app: &nsh_testing::Headless, names: &[&str]) -> bool {
         .collect();
     at.iter().all(Option::is_some) && at.windows(2).all(|w| w[0] < w[1])
 }
-fn wait_order(app: &mut nsh_testing::Headless, names: &[&str]) {
-    let wanted: Vec<String> = names.iter().map(|n| (*n).to_owned()).collect();
-    app.wait_until(
-        &format!("{names:?} in order"),
-        Duration::from_secs(10),
-        |screen| {
-            let texts = screen.texts();
-            let at: Vec<Option<usize>> = wanted
-                .iter()
-                .map(|n| texts.iter().position(|t| t == n))
-                .collect();
-            at.iter().all(Option::is_some) && at.windows(2).all(|w| w[0] < w[1])
-        },
-    )
-    .unwrap();
-}
 
 /// Each Cluster list shows its kind's columns; Nodes sort by condition, Events
 /// start newest first, PriorityClasses sort by value; detail pages lead with
@@ -187,6 +171,10 @@ fn actual_tsx_cluster_lists_show_per_kind_columns_sort_and_open_named_resources(
         ],
     );
     wait_order(&mut app, &["event-2-new", "event-1-old"]);
+    app.press("id:sort:last-seen").unwrap();
+    wait_order(&mut app, &["event-1-old", "event-2-new"]);
+    app.press("id:sort:last-seen").unwrap();
+    wait_order(&mut app, &["event-2-new", "event-1-old"]);
     app.press("text:event-2-new").unwrap();
     app.wait_state("text:NodeNotReady").unwrap();
     shows_all(&app, &["First seen", "Source", "kubelet"]);
@@ -237,4 +225,98 @@ fn actual_tsx_cluster_lists_show_per_kind_columns_sort_and_open_named_resources(
         fixture.requests().iter().all(|r| r["method"] == "GET"),
         "Cluster lists and details only read"
     );
+}
+
+/// The summary shows percentages, while the list displays absolute usage first.
+/// Missing and replaced samples cannot win either sort, even at zero usage.
+#[test]
+fn node_headers_sort_all_samples_across_pages_without_refetching() {
+    let fixture = Fixture::new();
+    let nodes: Vec<_> = (0..135).map(|i| json!({
+        "apiVersion":"v1","kind":"Node",
+        "metadata":{"name":format!("node-{i:03}"),"uid":format!("uid-{i}"),"resourceVersion":"1"},
+        "status":{"allocatable":{"cpu":"4","memory": if i == 5 {"2Gi"} else {"8Gi"}},
+            "conditions":[{"type":"Ready","status":"True"}]}
+    })).collect();
+    fixture.control("cluster-audit.json", &json!({"nodes":nodes}));
+    let samples = |highest: &str| {
+        [
+            (0, "old", "4", "7Gi"),
+            (1, "uid-1", "750m", "900Mi"),
+            (2, "uid-2", "0", "0"),
+            (5, "uid-5", "150m", "1Gi"),
+            (134, "uid-134", "250m", highest),
+        ]
+        .map(|(i, uid, cpu, memory)| {
+            json!({"metadata":{"name":format!("node-{i:03}"),"uid":uid},
+           "window":"10s","usage":{"cpu":cpu,"memory":memory}})
+        })
+    };
+    fixture.control("node-metrics.json", &json!(samples("2Gi")));
+    let mut app = crate::tsx::tests::start_profile(
+        nsh_core::Size::new(nsh_core::Points(1440.), nsh_core::Points(900.)),
+        nsh_core::platform::ColorScheme::Light,
+    );
+    connect(&mut app, &fixture);
+    app.press("label:Overview").unwrap();
+    app.wait_state("text:11%").unwrap();
+    app.press("label:Sort nodes by Memory").unwrap();
+    wait_order(
+        &mut app,
+        &["node-005", "node-134", "node-001", "node-002", "node-000"],
+    );
+    app.press("label:Sort nodes by Memory · Descending")
+        .unwrap();
+    wait_order(
+        &mut app,
+        &["node-002", "node-001", "node-134", "node-005", "node-000"],
+    );
+    app.press("label:Sort nodes by Memory · Ascending").unwrap();
+    wait_order(
+        &mut app,
+        &["node-000", "node-001", "node-002", "node-003", "node-004"],
+    );
+    app.press("label:View all nodes").unwrap();
+    app.wait_state("text:1.0 GiB · 50%").unwrap();
+    let reads = || {
+        fixture
+            .requests()
+            .iter()
+            .filter(|r| {
+                r["path"]
+                    .as_str()
+                    .is_some_and(|p| p.split('?').next() == Some("/api/v1/nodes"))
+            })
+            .count()
+    };
+    let before = reads();
+    app.press("label:Generic resources >> text:Memory").unwrap();
+    wait_order(
+        &mut app,
+        &["node-134", "node-005", "node-001", "node-002", "node-000"],
+    );
+    app.press("id:sort:memory").unwrap();
+    wait_order(
+        &mut app,
+        &["node-002", "node-001", "node-005", "node-134", "node-000"],
+    );
+    app.press("id:sort:memory").unwrap();
+    wait_order(
+        &mut app,
+        &["node-000", "node-001", "node-002", "node-003", "node-004"],
+    );
+    app.press("label:Generic resources >> text:CPU").unwrap();
+    wait_order(
+        &mut app,
+        &["node-001", "node-134", "node-005", "node-002", "node-000"],
+    );
+    assert_eq!(before, reads(), "sorting should not relist nodes");
+    app.press("label:Generic resources >> text:Memory").unwrap();
+    wait_order(&mut app, &["node-134", "node-005"]);
+    fixture.control("node-metrics.json", &json!(samples("256Mi")));
+    wait_order(
+        &mut app,
+        &["node-005", "node-001", "node-134", "node-002", "node-000"],
+    );
+    assert!(fixture.requests().iter().all(|r| r["method"] == "GET"));
 }
