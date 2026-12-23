@@ -2557,6 +2557,9 @@ fn actual_tsx_virtual_rows_keep_selection_in_a_shorter_viewport() {
 fn virtual_rows_beyond_128(height: f32) {
     let fixture = Fixture::new();
     fixture.control("widget-count.json", &json!(300));
+    // Both the filtered list and the parked original stay subscribed. A denied
+    // watch would make each poll two pages independently of the sort clicks.
+    fixture.control("widget-watch.json", &json!(true));
     let mut app = crate::tsx::tests::start_profile(
         nsh_core::Size::new(nsh_core::Points(1440.), nsh_core::Points(height)),
         nsh_core::platform::ColorScheme::Dark,
@@ -2601,6 +2604,7 @@ fn virtual_rows_beyond_128(height: f32) {
         "widget-0200",
         "widget-02",
     );
+    app.wait_state("label:Resource header >> text:100").unwrap();
     let sort_before = fixture.widget_lists();
     app.press("label:Generic resources >> text:Name").unwrap();
     app.wait_state("text:widget-0200").unwrap();
@@ -3178,7 +3182,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
             if path.endswith('/'+plural) and (state/filename).exists() and query.get('watch')!=['true']:
                 return self.respond(200,listing(kind+'List',json.loads((state/filename).read_text())))
         legacy=(state/'legacy-lists.json').exists() and (path.endswith('/pods') or path.endswith('/deployments'))
-        if legacy:
+        widget_watch=path.endswith('/widgets') and query.get('watch')==['true'] and (state/'widget-watch.json').exists()
+        if legacy or widget_watch:
             namespace=path.split('/namespaces/',1)[1].split('/',1)[0] if '/namespaces/' in path else 'test'
             if namespace=='denied': return self.respond(403,status(403,'Forbidden'))
             if query.get('watch')==['true']:
@@ -3187,11 +3192,14 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 # EOF is an actual transport error, not a normal watch expiry.
                 self.protocol_version='HTTP/1.1';self.close_connection=True
                 self.send_response(200);self.send_header('Content-Type','application/json');self.send_header('Transfer-Encoding','chunked');self.send_header('Connection','close');self.end_headers()
-                bookmark=json.dumps(dict(type='BOOKMARK',object=dict(apiVersion='v1' if path.endswith('/pods') else 'apps/v1',kind='Pod' if path.endswith('/pods') else 'Deployment',metadata=dict(resourceVersion='legacy-rv')))).encode()+b'\n'
+                if widget_watch: api,kind,rv='sample.io/v1','Widget','opaque-list-version'
+                elif path.endswith('/pods'): api,kind,rv='v1','Pod','legacy-rv'
+                else: api,kind,rv='apps/v1','Deployment','legacy-rv'
+                bookmark=json.dumps(dict(type='BOOKMARK',object=dict(apiVersion=api,kind=kind,metadata=dict(resourceVersion=rv)))).encode()+b'\n'
                 try:
                     self.wfile.write(f'{len(bookmark):x}\r\n'.encode()+bookmark+b'\r\n');self.wfile.flush()
                     # legacy-watch.json: objects sent as MODIFIED, in order, as the list grows.
-                    feed=state/'legacy-watch.json';sent=0;end=time.monotonic()+15
+                    feed=state/'legacy-watch.json';sent=0;end=time.monotonic()+(25 if widget_watch else 15)
                     while time.monotonic()<end:
                         events=json.loads(feed.read_text()) if path.endswith('/pods') and feed.exists() else []
                         for item in events[sent:]:
