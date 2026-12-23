@@ -955,17 +955,24 @@ fn table_memory_header_clicks_sort_once_and_leave_room_for_the_chevrons() {
     let (mut app, observed) = start(Size::new(px(1440.), px(900.)));
     let check_header = || {
         let g = observed.lock().unwrap().clone();
-        let indicator = g.button("sort:memory").1;
-        let title = text_rects(&g, "Memory")
-            .into_iter()
-            .find(|r| (r.y - indicator.y).abs() < 11.)
-            .unwrap();
-        assert!(indicator.w >= 20. && indicator.h >= 20., "{indicator:?}");
-        assert!(
-            title.right() <= indicator.x + 0.5 && title.w >= 44.,
-            "{title:?} {indicator:?}"
-        );
-        indicator.x
+        for (key, label, required) in [
+            ("memory", "Memory", 50.),
+            ("ready", "Ready", 36.),
+            ("age", "Age", 24.),
+            ("cpu", "CPU", 26.),
+        ] {
+            let indicator = g.button(&format!("sort:{key}")).1;
+            let title = text_rects(&g, label)
+                .into_iter()
+                .find(|r| (r.y - indicator.y).abs() < 11.)
+                .unwrap();
+            assert!(indicator.w >= 20. && indicator.h >= 20., "{indicator:?}");
+            assert!(
+                title.right() <= indicator.x + 0.5 && title.w >= required,
+                "{label}: {title:?} {indicator:?}"
+            );
+        }
+        g.button("sort:memory").1.x
     };
     let initial = check_header();
     let order = |app: &mut Headless, a: &str, b: &str| {

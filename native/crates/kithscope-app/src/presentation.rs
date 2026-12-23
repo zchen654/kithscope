@@ -375,7 +375,13 @@ pub fn table_classes() -> DataTableClasses {
         )
         .into(),
     );
-    c.header_cell = Some(format!("px-[10px] text-[12px] text-[{}]", hex(theme::muted())).into());
+    c.header_cell = Some(
+        format!(
+            "pl-[10px] pr-[6px] text-[12px] text-[{}]",
+            hex(theme::muted())
+        )
+        .into(),
+    );
     c.cell = Some("px-[10px]".into());
     // A transparent 3pt lane on every row and the header; attention rows
     // colour it (workspace `row_classes`) without shifting their cells.

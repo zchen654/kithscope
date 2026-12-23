@@ -673,7 +673,7 @@ fn columns(
         (
             "ready",
             "Ready",
-            visible(!small, if pods { 70. } else { 90. }),
+            visible(!small, if pods { 80. } else { 90. }),
         ),
         ("updated", "Up-to-date", visible(!pods && !small, 110.)),
         ("available", "Available", visible(!pods && !small, 110.)),
@@ -681,7 +681,7 @@ fn columns(
         (
             "cpu",
             "CPU",
-            visible(metrics && !narrow && extras & 1 != 0, 64.),
+            visible(metrics && !narrow && extras & 1 != 0, 68.),
         ),
         (
             "memory",
@@ -693,7 +693,7 @@ fn columns(
             "Node",
             visible(pods && !narrow && extras & 4 != 0, 94.),
         ),
-        ("age", "Age", visible(!small && extras & 8 != 0, 56.)),
+        ("age", "Age", visible(!small && extras & 8 != 0, 66.)),
         // Spare width belongs after the data, not to an oversized Name column.
         ("spacer", "", 0.),
         ("logs", "", visible(pods || live_workloads, 34.)),

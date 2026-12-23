@@ -407,7 +407,14 @@ fn columns(
     };
     let namespace = if namespaced { 140. } else { 0. };
     let status = if health { 120. } else { 0. };
-    let (cpu, memory) = if usage { (80., 104.) } else { (0., 0.) };
+    let (cpu, memory) = if !usage {
+        (0., 0.)
+    } else if !namespaced {
+        // Nodes also show the share of allocatable next to each quantity.
+        (126., 134.)
+    } else {
+        (92., 104.)
+    };
     // The 3pt attention lane and a little slack keep the last column from
     // triggering a horizontal scroller.
     let room = width - name - namespace - status - cpu - memory - AGE.width - 38. - 20. - 8.;

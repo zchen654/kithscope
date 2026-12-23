@@ -244,6 +244,7 @@ fn node_headers_sort_all_samples_across_pages_without_refetching() {
             (0, "old", "4", "7Gi"),
             (1, "uid-1", "750m", "900Mi"),
             (2, "uid-2", "0", "0"),
+            (3, "uid-3", "10m", "1Mi"),
             (5, "uid-5", "150m", "1Gi"),
             (134, "uid-134", "250m", highest),
         ]
@@ -260,16 +261,18 @@ fn node_headers_sort_all_samples_across_pages_without_refetching() {
     connect(&mut app, &fixture);
     app.press("label:Overview").unwrap();
     app.wait_state("text:11%").unwrap();
+    app.wait_state("text:<1%").unwrap();
+    app.wait_state("text:0%").unwrap();
     app.press("label:Sort nodes by Memory").unwrap();
     wait_order(
         &mut app,
-        &["node-005", "node-134", "node-001", "node-002", "node-000"],
+        &["node-005", "node-134", "node-001", "node-003", "node-002"],
     );
     app.press("label:Sort nodes by Memory · Descending")
         .unwrap();
     wait_order(
         &mut app,
-        &["node-002", "node-001", "node-134", "node-005", "node-000"],
+        &["node-002", "node-003", "node-001", "node-134", "node-005"],
     );
     app.press("label:Sort nodes by Memory · Ascending").unwrap();
     wait_order(

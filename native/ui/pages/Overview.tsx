@@ -125,7 +125,7 @@ function NodeUsageCard(props:{summary:ClusterSummary;view?:()=>void;sort:SortNod
       <If when={amount!=null}><View class="h-full rounded-full" classList={{"bg-primary":!memory,"bg-[#5093ca] dark:bg-[#8cbbe2]":memory}}
         style={{width:`${Math.min(100,amount??0)}%`}}/></If>
     </View>
-    <Text class={`${font.caption} text-foreground tabular-nums text-right w-10`}>{amount==null?"—":amount+"%"}</Text>
+    <Text class={`${font.caption} text-foreground tabular-nums text-right w-10`}>{amount==null?"—":amount>0&&amount<1?"<1%":Math.round(amount)+"%"}</Text>
   </View>;
   const stale=()=>props.summary.nodeUsage.some(n=>n.stale);
   return <Card label="Node usage">

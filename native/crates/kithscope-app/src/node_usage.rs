@@ -11,8 +11,9 @@ use std::time::Duration;
 pub struct NodePreview {
     pub uid: String,
     pub name: String,
-    pub cpu: Option<u32>,
-    pub memory: Option<u32>,
+    // Keep sub-percent differences on large virtual nodes until display.
+    pub cpu: Option<f64>,
+    pub memory: Option<f64>,
     pub stale: bool,
 }
 
@@ -39,20 +40,20 @@ fn partial_overview_sample_keeps_only_values_from_the_same_node() {
     let old = NodePreview {
         uid: "a".into(),
         name: "node".into(),
-        cpu: Some(80),
-        memory: Some(42),
+        cpu: Some(80.),
+        memory: Some(42.),
         stale: false,
     };
     let mut sample = NodePreview {
         uid: "a".into(),
         name: "node".into(),
-        cpu: Some(0),
+        cpu: Some(0.),
         ..Default::default()
     };
     sample.preserve_missing(&old);
     assert_eq!(
         (sample.cpu, sample.memory, sample.stale),
-        (Some(0), Some(42), true)
+        (Some(0.), Some(42.), true)
     );
     let mut replaced = NodePreview {
         uid: "b".into(),
@@ -123,7 +124,7 @@ impl NodeRanks {
                         _ => (None, None),
                     };
                     let order = match pair {
-                        (Some(x), Some(y)) => x.cmp(&y),
+                        (Some(x), Some(y)) => x.total_cmp(&y),
                         (Some(_), None) => return std::cmp::Ordering::Less,
                         (None, Some(_)) => return std::cmp::Ordering::Greater,
                         _ if key == "name" => a.name.cmp(&b.name),
@@ -175,7 +176,7 @@ pub(crate) async fn overview_metrics(
     let percent = |amount: Option<f64>, capacity: Option<f64>| {
         let (n, d) = amount.zip(capacity)?;
         let value = n * 100. / d;
-        (d > 0. && value.is_finite() && value >= 0.).then_some(value.round() as u32)
+        (d > 0. && value.is_finite() && value >= 0.).then_some(value)
     };
     let rows = nodes
         .into_iter()

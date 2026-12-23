@@ -455,8 +455,9 @@ any background. With Reduce transparency they draw solid.
   allocatable. Match metrics by UID or the resource creation and sample
   times. Keep known values on a failed refresh and mark them stale. Missing
   values use a dash. Node, CPU and Memory sort across all loaded nodes before
-  the card takes five. Here usage sorts by the displayed percentage of
-  allocatable. View all opens Nodes, where usage sorts by cores or bytes.
+  the card takes five. Rank by the unrounded share of allocatable. Positive
+  shares below 1% read `<1%`. A reported zero reads `0%`. View all opens
+  Nodes, where usage sorts by cores or bytes.
 - **Cluster details.** Show available provider, region, version, API server
   and Kubernetes user. Cluster-wide resources opens the catalogue with that
   scope selected.

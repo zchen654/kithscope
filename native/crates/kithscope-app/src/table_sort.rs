@@ -9,10 +9,10 @@ pub(crate) fn headings(mut columns: Vec<DataTableColumn>, active: &str) -> Vec<D
         let name = matches!(col.key.as_str(), "name" | "/metadata/name");
         col.header_class = Some(
             match (name, col.key == active) {
-                (true, true) => "pl-[20px] pr-[6px] hover:bg-hover text-foreground font-medium",
-                (true, false) => "pl-[20px] pr-[6px] hover:bg-hover",
-                (false, true) => "pr-[6px] hover:bg-hover text-foreground font-medium",
-                (false, false) => "pr-[6px] hover:bg-hover",
+                (true, true) => "pl-[20px] hover:bg-hover text-foreground font-medium",
+                (true, false) => "pl-[20px] hover:bg-hover",
+                (false, true) => "hover:bg-hover text-foreground font-medium",
+                (false, false) => "hover:bg-hover",
             }
             .into(),
         );
