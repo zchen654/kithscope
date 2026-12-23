@@ -118,9 +118,11 @@ fn context_picker_shows_last_used_while_sessions_keep_running() {
     app.press("label:Owned resource workflows · Live").unwrap();
     let other_option = "role:option[/^Other context · /]";
     app.wait_state(other_option).unwrap();
-    assert!(!app.screen().shows("other.kubeconfig"));
-    assert!(!app.screen().matches("role:heading[Current]").unwrap());
-    assert!(!app.screen().matches("role:heading[Recent]").unwrap());
+    // Group labels are part of the switcher now, including the source
+    // of a never-used context. No recent group until a second success.
+    app.wait_state("text:Current").unwrap();
+    app.wait_state("text:other.kubeconfig").unwrap();
+    assert!(!app.screen().matches("text:Recent").unwrap());
     app.press(other_option).unwrap();
     let card = "label:Other context · Live";
     app.wait_state(card).unwrap();
@@ -129,7 +131,11 @@ fn context_picker_shows_last_used_while_sessions_keep_running() {
         .unwrap();
     app.wait_state("text:just now").unwrap();
     let current = "role:option[/^Other context · .* · Live$/]";
-    assert!(app.screen().selected(current).unwrap());
+    assert_eq!(
+        app.screen().accessibility_state(current).unwrap().checked,
+        Some(nsh_core::Checked::True)
+    );
+    app.wait_state("text:Recent").unwrap();
     assert!(
         !app.screen()
             .matches("role:option[/^Owned resource workflows .* (log stream|port forward)/]")

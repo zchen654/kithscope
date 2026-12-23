@@ -373,3 +373,83 @@ fn a_new_version_of_the_inspected_pod_reads_its_detail_again_in_place() {
     assert!(app.shows("Containers"), "the body kept its values");
     assert!(fixture.requests().iter().all(|r| r["method"] == "GET"));
 }
+
+#[test]
+fn pod_headers_sort_reported_quantities_and_keep_unknowns_last() {
+    let fixture = fixture("2Gi");
+    fixture.control(
+        "legacy-extra-pods.json",
+        &json!(["alpha", "big", "empty", "zero"]),
+    );
+    let metrics = [
+        ("alpha", "1", "900Mi"),
+        ("big", "100m", "1Gi"),
+        ("zero", "0", "0"),
+    ]
+    .map(|(name, cpu, memory)| {
+        let mut data = sample(Some(&format!("owned-extra-{name}")), cpu, memory)[0].take();
+        data["metadata"]["name"] = json!(name);
+        data
+    });
+    fixture.control("metrics.json", &json!(metrics));
+    let mut app = crate::tsx::tests::start_profile(
+        nsh_core::Size::new(nsh_core::Points(1440.), nsh_core::Points(900.)),
+        nsh_core::platform::ColorScheme::Light,
+    );
+    connect(&mut app, &fixture);
+    pods(&mut app);
+    app.wait_state("text:900 MiB").unwrap();
+    let missing = "owned-legacy-resource";
+    let first = ["alpha", "big", "empty", missing, "zero"];
+    super::wait_order(&mut app, &first);
+    app.press("text:Memory").unwrap();
+    super::wait_order(&mut app, &["big", "alpha", "zero", "empty", missing]);
+    app.press("id:sort:memory").unwrap();
+    super::wait_order(&mut app, &["zero", "alpha", "big", "empty", missing]);
+    app.press("text:Memory").unwrap();
+    super::wait_order(&mut app, &first);
+    app.press("id:sort:cpu").unwrap();
+    super::wait_order(&mut app, &["alpha", "big", "zero", "empty", missing]);
+    app.press("text:CPU").unwrap();
+    super::wait_order(&mut app, &["zero", "big", "alpha", "empty", missing]);
+    assert!(fixture.requests().iter().all(|r| r["method"] == "GET"));
+}
+
+#[test]
+fn workload_headers_sort_sums_and_skip_unreported_selectors() {
+    let fixture = Fixture::new();
+    let workload = |name: &str| {
+        json!({"apiVersion":"apps/v1","kind":"StatefulSet",
+        "metadata":{"name":name,"namespace":"test","uid":format!("uid-{name}"),"resourceVersion":"1"},
+        "spec":{"replicas":2,"selector":{"matchLabels":{"app":name}}},
+        "status":{"readyReplicas":2,"replicas":2}})
+    };
+    fixture.control(
+        "workloads-audit.json",
+        &json!({"statefulsets":[workload("cache"),workload("db"),workload("absent")]}),
+    );
+    fixture.metric_pods(&[("db-0", "db"), ("db-1", "db"), ("cache-0", "cache")]);
+    let pod = |name: &str, cpu: &str, memory: &str| {
+        json!({"metadata":{"name":name,"namespace":"test"},"window":"30s",
+          "containers":[{"name":"app","usage":{"cpu":cpu,"memory":memory}}]})
+    };
+    fixture.control(
+        "metrics.json",
+        &json!([
+            pod("db-0", "200m", "512Mi"),
+            pod("db-1", "300m", "512Mi"),
+            pod("cache-0", "900m", "900Mi")
+        ]),
+    );
+    let mut app = crate::tsx::tests::start();
+    connect(&mut app, &fixture);
+    app.press("label:StatefulSets").unwrap();
+    app.wait_state("text:1.0 GiB").unwrap();
+    app.press("text:Memory").unwrap();
+    super::wait_order(&mut app, &["db", "cache", "absent"]);
+    app.press("text:CPU").unwrap();
+    super::wait_order(&mut app, &["cache", "db", "absent"]);
+    app.press("text:CPU").unwrap();
+    super::wait_order(&mut app, &["db", "cache", "absent"]);
+    assert!(fixture.requests().iter().all(|r| r["method"] == "GET"));
+}

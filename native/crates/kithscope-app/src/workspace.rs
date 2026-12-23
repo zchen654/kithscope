@@ -60,13 +60,16 @@ pub struct State {
     pub developer_fixtures: bool,
     pub connections: Signal<crate::connections::Catalog>,
     pub connection_message: Signal<String>,
+    pub(crate) cloud: crate::cloud_ui::Controller,
+    pub(crate) import: crate::import_ui::Controller,
+    pub(crate) identity: Signal<crate::connections_ui::Identity>,
     /// A credential plugin awaiting the user's review before it first runs.
     pub connect_intent: Stored<u64>,
     pub auth_review: Signal<Option<crate::connections::AuthReview>>,
     /// Plugins approved this app session, by review fingerprint; never saved.
     pub auth_approvals: Stored<Vec<(String, kithscope_kube::auth::ExecTrust)>>,
     /// Each remembered kubeconfig file as last read, by path.
-    pub remembered_approvals: Signal<bool>,
+    pub remembered_approvals: Signal<Vec<crate::connections_ui::ApprovalView>>,
     pub kubeconfigs:
         Signal<std::collections::BTreeMap<String, crate::connections_ui::FileContexts>>,
     /// The one interactive sign-in sheet for a credential plugin.
@@ -121,6 +124,7 @@ pub struct State {
     pub search_ref: ElementRef,
     pub table_ref: ComponentRef<DataTable>,
     pub table_region_ref: ElementRef,
+    pub table_shortcuts: Memo<bool>,
     pub settings: Signal<theme::Settings>,
     pub settings_warning: Signal<String>,
     pub detail_tab: Signal<u8>,
@@ -583,17 +587,6 @@ impl State {
         }
     }
 }
-// Keep definition identities stable across responsive layouts. At this pinned
-// NSH revision header labels do not invalidate when definitions are removed.
-/// Live rows show usage metrics-server reported; fixture rows their own.
-fn usage_shown(live: bool, pod: &kithscope_core::PodRow, reported: bool) -> bool {
-    if live {
-        reported
-    } else {
-        demo::metrics_available(pod)
-    }
-}
-/// `250m`, then cores with two decimals from 1 core.
 /// Millicores below one core, then cores with a unit: "250m", "1.45 cores",
 /// "1,920,000 cores" (virtual nodes advertise huge capacity).
 pub(crate) fn cpu_text(milli: u32) -> String {
@@ -650,6 +643,8 @@ fn grouped(value: u64) -> String {
     }
     out
 }
+// Keep definition identities stable across responsive layouts. NSH builds
+// the header and its indicator when a column first mounts.
 /// `metrics`: per-row CPU and memory exist (fixture rows, or live metrics).
 fn columns(
     width: f32,
@@ -679,7 +674,7 @@ fn columns(
         (
             "ready",
             "Ready",
-            visible(!small, if pods { 70. } else { 90. }),
+            visible(!small, if pods { 80. } else { 90. }),
         ),
         ("updated", "Up-to-date", visible(!pods && !small, 110.)),
         ("available", "Available", visible(!pods && !small, 110.)),
@@ -687,7 +682,7 @@ fn columns(
         (
             "cpu",
             "CPU",
-            visible(metrics && !narrow && extras & 1 != 0, 64.),
+            visible(metrics && !narrow && extras & 1 != 0, 68.),
         ),
         (
             "memory",
@@ -699,7 +694,7 @@ fn columns(
             "Node",
             visible(pods && !narrow && extras & 4 != 0, 94.),
         ),
-        ("age", "Age", visible(!small && extras & 8 != 0, 56.)),
+        ("age", "Age", visible(!small && extras & 8 != 0, 66.)),
         // Spare width belongs after the data, not to an oversized Name column.
         ("spacer", "", 0.),
         ("logs", "", visible(pods || live_workloads, 34.)),
@@ -741,7 +736,6 @@ fn columns(
             }
             if key == "name" {
                 col.cell_class = Some("px-[20px]".into());
-                col.header_class = Some("px-[20px]".into());
             }
             if matches!(
                 key,
@@ -749,11 +743,8 @@ fn columns(
             ) {
                 col.align = DataTableAlign::End;
             }
-            col.sortable = !matches!(
-                key,
-                "actions" | "logs" | "updated" | "available" | "scrollbar" | "spacer"
-            );
-            col.selectable = Some(!matches!(key, "actions" | "logs" | "scrollbar" | "spacer"));
+            col.sortable = !matches!(key, "actions" | "logs" | "scrollbar" | "spacer");
+            col.selectable = Some(col.sortable);
             col.resizable =
                 Some(width > 0. && !matches!(key, "logs" | "actions" | "scrollbar" | "spacer"));
             col.movable = Some(false);
@@ -846,7 +837,7 @@ fn rows(s: &Snapshot, live: bool, now: u64) -> DataTableRows {
         .texts(
             "cpu",
             s.page.iter().map(|p| {
-                if usage_shown(live, p, p.cpu_reported) {
+                if s.facts.usage_shown(p, p.cpu_reported) {
                     cpu_text(p.cpu_milli)
                 } else {
                     "—".into()
@@ -856,7 +847,7 @@ fn rows(s: &Snapshot, live: bool, now: u64) -> DataTableRows {
         .texts(
             "memory",
             s.page.iter().map(|p| {
-                if usage_shown(live, p, p.memory_reported) {
+                if s.facts.usage_shown(p, p.memory_reported) {
                     memory_text(p.memory_mib)
                 } else {
                     "—".into()
@@ -1042,6 +1033,36 @@ pub(crate) fn layout(c: State) -> impl IntoElement {
             }
         }
     });
+    let table_columns = move || {
+        let metrics = usage_columns.get();
+        let defs = columns(
+            c.workspace_width.get(),
+            c.spaces.get().len() == 1,
+            extras.get(),
+            c.resource_kind.get() == kithscope_kube::Kind::Pods,
+            metrics,
+            c.live_mode.get() && c.resource_kind.get() == kithscope_kube::Kind::Deployments,
+        );
+        c.sort.with(|sort| {
+            crate::table_sort::headings(defs, sort.as_ref().map_or("", |s| s.key.as_str()))
+        })
+    };
+    let advance_sort = move |key: Option<&str>| {
+        let sort = crate::table_sort::advance(c.sort.get_untracked().as_ref(), key);
+        c.sort.set(sort.clone());
+        c.service.with(|s| {
+            s.change(|r| {
+                r.query.sort = sort.as_ref().map(|v| v.key.to_string()).unwrap_or_default();
+                r.query.descending = sort
+                    .as_ref()
+                    .is_some_and(|v| v.direction == DataTableSortDirection::Descending);
+                r.start = 0;
+            })
+        });
+        if let Some(table) = c.table_ref.api::<DataTableApi>() {
+            table.scroll_to_row(0, Some(false));
+        }
+    };
     let table = data_table()
         .component_ref(&c.table_ref)
         .flex_1()
@@ -1049,17 +1070,7 @@ pub(crate) fn layout(c: State) -> impl IntoElement {
         .row_height(move || px(crate::presentation::ROW_HEIGHT))
         .header_height(px(32.))
         .classes(move || crate::presentation::table_classes_for(c.details.get()))
-        .columns(move || {
-            let metrics = usage_columns.get();
-            columns(
-                c.workspace_width.get(),
-                c.spaces.get().len() == 1,
-                extras.get(),
-                c.resource_kind.get() == kithscope_kube::Kind::Pods,
-                metrics,
-                c.live_mode.get() && c.resource_kind.get() == kithscope_kube::Kind::Deployments,
-            )
-        })
+        .columns(table_columns)
         .row_classes(move || {
             let menu_uid = menu.and_then(|m| m.menu_uid());
             c.snapshot.with(|s| {
@@ -1204,20 +1215,31 @@ pub(crate) fn layout(c: State) -> impl IntoElement {
                     }
                 })),
         )
+        .on_column_press(move |press: &nsh_base::DataTableColumnPress| {
+            if let Some(key) = crate::table_sort::header(&table_columns(), press) {
+                advance_sort(Some(&key));
+            }
+        })
         .on_sort_change(move |v: &Option<DataTableSort>| {
-            c.sort.set(v.clone());
-            c.service.with(|s| {
-                s.change(|r| {
-                    r.query.sort = v.as_ref().map(|v| v.key.to_string()).unwrap_or_default();
-                    r.query.descending = v
-                        .as_ref()
-                        .is_some_and(|v| v.direction == DataTableSortDirection::Descending);
-                    r.start = 0;
-                })
-            });
+            advance_sort(v.as_ref().map(|s| s.key.as_str()));
         })
         .on_visible_rows_change(move |v: &DataTableRange| {
             c.service.with(|s| s.page(v.start as usize, v.end as usize))
+        })
+        .on_row_activate(move |row: &u32| {
+            // Enter belongs to the table. Its index must still designate the
+            // selected UID in the current cluster and query.
+            let shown = c.snapshot.get_untracked();
+            if c.table_shortcuts.get()
+                && c.list_shown.get()
+                && !c.logs_expanded.get()
+                && !c.ports_keyboard.get()
+                && shown.selected_index == Some(*row as usize)
+                && let Some(pod) = &shown.selected
+                && c.service.with(|s| s.allows_target(&shown, &pod.uid))
+            {
+                c.details.set(true);
+            }
         })
         .on_context_menu(move |event: &nsh_base::DataTableContextMenu| {
             if let (Some(actions), Some(row)) = (actions, event.row) {
@@ -1869,7 +1891,9 @@ fn dock(c: State) -> impl IntoElement {
 /// The list's failure, above the rows: what failed and how old the rows are.
 fn list_notice(c: State) -> impl IntoElement {
     let expanded = signal(false);
-    dynamic(move || {
+    // Keep the pressed button mounted when another resource publishes a
+    // snapshot. A new connection or list must still replace its actions.
+    let content = computed(move || {
         let covered = c.generic_route.get()
             || c.overview_open.get()
             || c.settings_open.get()
@@ -1885,20 +1909,24 @@ fn list_notice(c: State) -> impl IntoElement {
         } else {
             "pods"
         };
-        let notice = c.kube_view.with(|v| {
-            v.list_notice(plural, crate::worker::now()).or_else(|| {
+        let (epoch, generation, notice) = c.kube_view.with(|v| {
+            let notice = v.list_notice(plural, crate::worker::now()).or_else(|| {
                 (!v.namespace_error.is_empty()).then(|| crate::live::ListNotice {
                     title: "Cannot load namespace choices".into(),
                     detail: v.namespace_error.clone(),
                     trust: "You can still enter a namespace you have permission to read.".into(),
                     danger: false,
                 })
-            })
+            })?;
+            Some((v.epoch, v.generation, notice))
         })?;
+        let actions = crate::sign_in::Controller::notice_actions(c);
+        Some((epoch, generation, notice, actions))
+    });
+    dynamic(move || {
+        let (_, _, notice, actions) = content.get()?;
         let watch_denied = notice.title.starts_with("Cannot watch ");
         let danger = notice.danger;
-        // The failure's own recovery first ("Sign in with AWS").
-        let actions = crate::sign_in::Controller::notice_actions(c);
         Some(
             view()
                 .label("List notice")
@@ -1997,6 +2025,64 @@ fn list_notice(c: State) -> impl IntoElement {
                 })),
         )
     })
+}
+
+#[cfg(test)]
+mod notice_tests {
+    use super::*;
+    use kithscope_kube::{Error, ErrorKind, State as ListState};
+
+    #[component]
+    fn NoticeFixture() -> impl IntoElement {
+        let mut c = crate::create_state(false, true);
+        // Drive this component directly, independently of the service poller.
+        c.live_mode = signal(true);
+        c.kube_view = signal(Arc::new(crate::live::View {
+            resource_state: Some(ListState::Stale(Error {
+                kind: ErrorKind::Authentication,
+                message: "AWS profile p: EKS rejected the token.".into(),
+                retry_after: None,
+            })),
+            ..Default::default()
+        }));
+        view().child(list_notice(c)).child(
+            button()
+                .accessibility_label("Publish snapshot")
+                .on_press(move || {
+                    let mut next = c.kube_view.get().as_ref().clone();
+                    next.revision += 1;
+                    match next.revision {
+                        1 => next.metrics = crate::overview_metrics::Status::Available,
+                        2 => next.generation += 1,
+                        3 => next.epoch += 1,
+                        _ => next.resource_state = Some(ListState::Ready),
+                    }
+                    c.kube_view.set(Arc::new(next));
+                })
+                .child(text("Publish snapshot")),
+        )
+    }
+
+    #[test]
+    fn sign_in_button_survives_metrics_refresh_but_never_crosses_a_list_or_connection() {
+        let mut app = nsh_testing::Headless::start(nsh_engine::EngineConfig::new(
+            nsh_core::element::Root::of::<NoticeFixture>(),
+        ))
+        .unwrap();
+        app.first_render().unwrap();
+        let check = "label:Check AWS credentials";
+        app.wait_for(check).unwrap();
+        let button = app.screen().id(check).unwrap();
+        app.press("label:Publish snapshot").unwrap();
+        assert_eq!(app.screen().id(check).unwrap(), button);
+        app.press("label:Publish snapshot").unwrap();
+        let new_list = app.screen().id(check).unwrap();
+        assert_ne!(new_list, button);
+        app.press("label:Publish snapshot").unwrap();
+        assert_ne!(app.screen().id(check).unwrap(), new_list);
+        app.press("label:Publish snapshot").unwrap();
+        assert!(!app.screen().matches(check).unwrap());
+    }
 }
 
 #[cfg(test)]

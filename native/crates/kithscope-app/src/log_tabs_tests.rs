@@ -35,13 +35,16 @@ fn follow(app: &nsh_testing::Headless) -> bool {
 fn two_pods_logs_open_in_two_tabs_and_switching_keeps_each_reader() {
     let fixture = Fixture::new();
     fixture.control("legacy-lists.json", &json!(true));
-    fixture.control(
-        "legacy-object.json",
-        &json!({"apiVersion":"v1","kind":"Pod","metadata":{"name":"owned-legacy-resource","namespace":"test","uid":"owned-legacy-Pod","resourceVersion":"legacy-rv"},
-            "spec":{"containers":[{"name":"app","image":"f"}]},
-            "status":{"phase":"Running"}}),
-    );
     fixture.control("legacy-extra-pods.json", &json!([SECOND]));
+    // The single-line fixture closes immediately. A live reader is supposed to
+    // reconnect after EOF, independently of tab switches. Keep both streams open.
+    fixture.control(
+        "workload-logs.json",
+        &json!({"hold": 120, "pods": [
+            {"name": "owned-legacy-resource", "uid": "owned-legacy-Pod"},
+            {"name": SECOND, "uid": format!("owned-extra-{SECOND}")},
+        ]}),
+    );
     let mut app = crate::tsx::tests::start();
     let reader = crate::owned_cluster_tests::observe_native_reader(&mut app);
     connect(&mut app, &fixture);
@@ -53,9 +56,9 @@ fn two_pods_logs_open_in_two_tabs_and_switching_keeps_each_reader() {
     app.wait_state("text:Logs · test / owned-legacy-resource")
         .unwrap();
     wait_text(&mut app, &reader, "the first Pod's lines", |text| {
-        text.contains("owned current log fixture")
+        text.contains("request 0 from resource")
     });
-    app.type_text("label:Find in logs", "owned").unwrap();
+    app.type_text("label:Find in logs", "resource").unwrap();
     app.press("label:Pause or follow logs").unwrap();
     assert!(!follow(&app));
 
@@ -65,7 +68,7 @@ fn two_pods_logs_open_in_two_tabs_and_switching_keeps_each_reader() {
     app.wait_state(&format!("text:Logs · test / {SECOND}"))
         .unwrap();
     wait_text(&mut app, &reader, "the second Pod's lines", |text| {
-        text.contains("second-pod current log fixture") && !text.contains("owned current")
+        text.contains("request 0 from pod") && !text.contains("from resource")
     });
     assert!(
         app.screen()
@@ -85,10 +88,13 @@ fn two_pods_logs_open_in_two_tabs_and_switching_keeps_each_reader() {
 
     // Switching back shows the first session as it was left, without
     // reconnecting either one.
-    let requests = (
-        log_requests(&fixture, "owned-legacy-resource"),
-        log_requests(&fixture, SECOND),
-    );
+    let requests = || {
+        (
+            log_requests(&fixture, "owned-legacy-resource"),
+            log_requests(&fixture, SECOND),
+        )
+    };
+    assert_eq!(requests(), (1, 1));
     app.press("label:Work tab Logs · owned-legacy-resource")
         .unwrap();
     app.wait_state("text:Logs · test / owned-legacy-resource")
@@ -97,11 +103,11 @@ fn two_pods_logs_open_in_two_tabs_and_switching_keeps_each_reader() {
         &mut app,
         &reader,
         "the first Pod's retained lines",
-        |text| text.contains("owned current log fixture") && !text.contains("second-pod"),
+        |text| text.contains("request 0 from resource") && !text.contains("from pod"),
     );
     assert_eq!(
         app.screen().input_text("label:Find in logs").unwrap(),
-        Some("owned")
+        Some("resource")
     );
     assert!(!follow(&app));
     app.press(&format!("label:Work tab Logs · {SECOND}"))
@@ -110,20 +116,14 @@ fn two_pods_logs_open_in_two_tabs_and_switching_keeps_each_reader() {
         &mut app,
         &reader,
         "the second Pod's retained lines",
-        |text| text.contains("second-pod current log fixture"),
+        |text| text.contains("request 0 from pod") && !text.contains("from resource"),
     );
     assert_eq!(
         app.screen().input_text("label:Find in logs").unwrap(),
         Some("")
     );
     assert!(follow(&app));
-    assert_eq!(
-        (
-            log_requests(&fixture, "owned-legacy-resource"),
-            log_requests(&fixture, SECOND),
-        ),
-        requests
-    );
+    assert_eq!(requests(), (1, 1));
 
     // Closing the shown tab ends its session and shows its neighbour's.
     app.press(&format!("label:Close Logs · {SECOND}")).unwrap();

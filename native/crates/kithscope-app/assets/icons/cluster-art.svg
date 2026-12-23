@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 360 150" fill="none" stroke="currentColor" stroke-linejoin="round">
+  <defs>
+    <pattern id="grid" width="44" height="22" patternUnits="userSpaceOnUse"><path d="M0 0 44 22M0 22 44 0" stroke-width=".65"/></pattern>
+    <radialGradient id="shade"><stop stop-color="white"/><stop offset="1" stop-color="white" stop-opacity="0"/></radialGradient>
+    <mask id="fade"><ellipse cx="180" cy="75" rx="200" ry="96" fill="url(#shade)" stroke="none"/></mask>
+    <g id="tower">
+      <path d="M-31 13 0-3 31 13 0 29Z" fill="currentColor" opacity=".09"/>
+      <path d="m-25 9 25 13 25-13" opacity=".55"/>
+      <path d="M-23 0 0 12 23 0V6L0 18-23 6ZM-23-10 0 2 23-10v6L0 8-23-4ZM-23-20 0-8 23-20v6L0-2-23-14Z" fill="currentColor" fill-opacity=".13"/>
+      <path d="M0 12v6l23-12V0ZM0 2v6l23-12v-6ZM0-8v6l23-12v-6Z" fill="currentColor" fill-opacity=".26"/>
+      <path d="M-23-20 0-32 23-20 0-8Z" fill="currentColor" fill-opacity=".36"/>
+      <path d="M-8-20 0-24 8-20 0-16Z" fill="currentColor"/>
+      <path d="m-19 5 2 1m2 1 2 1m-6-13 2 1m2 1 2 1m-6-13 2 1m2 1 2 1" stroke-width="1.6"/>
+    </g>
+  </defs>
+  <rect width="360" height="150" mask="url(#fade)" fill="url(#grid)" opacity=".34" stroke="none"/>
+  <path opacity=".45" d="M36 107 95 78M265 78l59 29M74 48l22 11m168 0 22-11" stroke-dasharray="3 4"/>
+  <path d="M130 73 180 48 230 73M114 86l40 20m52 0 40-20" opacity=".78"/>
+  <g fill="currentColor"><circle cx="147" cy="65" r="1.8"/><circle cx="211" cy="64" r="1.8"/><circle cx="139" cy="98.5" r="1.7"/><circle cx="221" cy="98.5" r="1.7"/></g>
+  <use xlink:href="#tower" transform="translate(114 67) scale(.84)"/>
+  <use xlink:href="#tower" transform="translate(246 67) scale(.84)"/>
+  <use xlink:href="#tower" transform="translate(180 102) scale(1.12)"/>
+</svg>

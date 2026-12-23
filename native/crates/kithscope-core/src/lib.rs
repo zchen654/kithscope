@@ -193,6 +193,21 @@ pub fn query_rows<R: std::borrow::Borrow<PodRow>>(
     request: &Query,
     now: u64,
 ) -> Vec<usize> {
+    query_rows_with_values(rows, request, now, |row| match request.sort.as_str() {
+        "cpu" => Some(i64::from(row.cpu_milli)),
+        "memory" => Some(i64::from(row.memory_mib)),
+        _ => None,
+    })
+}
+
+/// The browser knows which live cells have measurements and which replica
+/// counts belong to this publication. Extract those keys once per row.
+pub fn query_rows_with_values<R: std::borrow::Borrow<PodRow>>(
+    rows: &[R],
+    request: &Query,
+    now: u64,
+    value: impl Fn(&PodRow) -> Option<i64>,
+) -> Vec<usize> {
     let matches = request.row_filter(now);
     let mut indices: Vec<_> = rows
         .iter()
@@ -204,11 +219,22 @@ pub fn query_rows<R: std::borrow::Borrow<PodRow>>(
         })
         .map(|(i, _)| i)
         .collect();
+    if matches!(
+        request.sort.as_str(),
+        "cpu" | "memory" | "updated" | "available"
+    ) {
+        indices.sort_by_cached_key(|&index| {
+            let row = rows[index].borrow();
+            let number = value(row);
+            // Keep absent samples last, including when zero is a real sample.
+            let rank = number.map(|v| if request.descending { !v } else { v });
+            (rank.is_none(), rank, row.name.as_str(), row.uid.as_str())
+        });
+        return indices;
+    }
     indices.sort_unstable_by(|&a, &b| {
         let (a, b) = (rows[a].borrow(), rows[b].borrow());
         let order = match request.sort.as_str() {
-            "cpu" => a.cpu_milli.cmp(&b.cpu_milli),
-            "memory" => a.memory_mib.cmp(&b.memory_mib),
             "restarts" => a.restarts.cmp(&b.restarts),
             "namespace" => a.namespace.cmp(&b.namespace),
             "status" => a.status.cmp(&b.status),

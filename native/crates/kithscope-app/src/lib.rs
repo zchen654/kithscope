@@ -20,6 +20,7 @@ mod adversarial;
 mod appearance;
 mod bench;
 mod clock;
+mod cloud_ui;
 mod cluster_flavour;
 mod connections;
 mod connections_ui;
@@ -34,6 +35,7 @@ mod gitops_overview;
 mod helm_repositories;
 mod helm_ui;
 mod hydration;
+mod import_ui;
 mod input_focus;
 mod inspection;
 #[cfg(test)]
@@ -74,6 +76,7 @@ mod sign_in;
 mod surface_motion;
 #[cfg(test)]
 mod tab_strip_tests;
+mod table_sort;
 mod tabs;
 mod templates;
 mod terminal;
@@ -354,6 +357,7 @@ fn create_state(demo_mode: bool, developer_fixtures: bool) -> workspace::State {
                             next.epoch,
                             next.rows.clone(),
                             worker::RowFacts {
+                                live: true,
                                 readiness: next.readiness.clone(),
                                 replicas: next.deployment_replicas.clone(),
                             },
@@ -372,6 +376,8 @@ fn create_state(demo_mode: bool, developer_fixtures: bool) -> workspace::State {
     let table_ref = component_ref::<nsh_base::DataTable>();
     let table_region_ref = element_ref();
     let table_has_focus = signal(false);
+    #[cfg(test)]
+    tsx::tests::bind_table_refocus(table_ref, table_has_focus);
     table_region_ref.on_focus_in(move || {
         table_has_focus.set(true);
         if let Some(table) = table_ref.api::<nsh_base::DataTableApi>() {
@@ -412,7 +418,7 @@ fn create_state(demo_mode: bool, developer_fixtures: bool) -> workspace::State {
             if edit.open.get() && !edit.dismiss() {
                 return;
             }
-            connections_open.set(false);
+            // Retain the library underneath Settings, including for ⌘,.
             settings_open.set(true);
             if let Some(table) = table_ref.api::<nsh_base::DataTableApi>() {
                 table.blur();
@@ -484,10 +490,21 @@ fn create_state(demo_mode: bool, developer_fixtures: bool) -> workspace::State {
             ..Default::default()
         },
         move |_| {
-            if shell_open.get() {
+            // Dismiss the topmost page before touching a covered session.
+            if settings_open.get() {
+                settings_open.set(false);
+                if !connections_open.get() && !detail_full.get() && !generic_route.get() {
+                    table_region_ref.focus();
+                }
                 return;
             }
-            if generic_route.get() && !settings_open.get() && !connections_open.get() {
+            if connections_open.get() {
+                if live_mode.get() || developer_fixtures {
+                    connections_open.set(false);
+                }
+                return;
+            }
+            if shell_open.get() || generic_route.get() {
                 return;
             }
             if edit.open.get() {
@@ -496,19 +513,8 @@ fn create_state(demo_mode: bool, developer_fixtures: bool) -> workspace::State {
                 }
                 return;
             }
-            if connections_open.get() {
-                connections_open.set(false);
-                return;
-            }
             if logs_expanded.get() {
                 logs_expanded.set(false);
-                return;
-            }
-            if settings_open.get() {
-                settings_open.set(false);
-                if !detail_full.get() && !generic_route.get() {
-                    table_region_ref.focus();
-                }
                 return;
             }
             if detail_full.get() {
@@ -535,7 +541,7 @@ fn create_state(demo_mode: bool, developer_fixtures: bool) -> workspace::State {
                 ..Default::default()
             },
             move |_| {
-                if generic_route.get() || shell_open.get() {
+                if connections_open.get() || generic_route.get() || shell_open.get() {
                     return;
                 }
                 if edit.open.get() {
@@ -555,44 +561,19 @@ fn create_state(demo_mode: bool, developer_fixtures: bool) -> workspace::State {
             },
         );
     }
-    effect(move || {
-        if table_has_focus.get()
+    let table_shortcuts = computed(move || {
+        table_has_focus.get()
             && !generic_route.get()
             && !overview_open.get()
             && !settings_open.get()
             && !connections_open.get()
             && !edit.open.get()
             && !detail_full.get()
-            && !ports_keyboard.get()
-        {
-            on_key_with(
-                "enter",
-                KeyOptions {
-                    when: nsh_core::keymap::When::NotEditing,
-                    repeat: false,
-                    ..Default::default()
-                },
-                move |_| {
-                    if let Some(pod) = selected_pod.get()
-                        && service.with(|s| s.allows_target(&snapshot.get(), &pod.uid))
-                    {
-                        details.set(true);
-                    }
-                },
-            );
-        }
     });
     let live = signal(initial_updates);
     let sort = signal(None::<DataTableSort>);
     effect(move || {
-        if table_has_focus.get()
-            && !generic_route.get()
-            && !overview_open.get()
-            && !settings_open.get()
-            && !connections_open.get()
-            && !edit.open.get()
-            && !detail_full.get()
-        {
+        if table_shortcuts.get() {
             for (key, tab) in [("e", 1u8), ("y", 2), ("l", 3)] {
                 on_key_with(
                     key,
@@ -692,9 +673,12 @@ fn create_state(demo_mode: bool, developer_fixtures: bool) -> workspace::State {
         connections: signal(catalog),
         connection_message,
         connect_intent: stored(0),
+        cloud: crate::cloud_ui::Controller::new(),
+        import: crate::import_ui::Controller::new(),
+        identity: signal(Default::default()),
         auth_review: signal(None),
         auth_approvals: stored(Vec::new()),
-        remembered_approvals: signal(false),
+        remembered_approvals: signal(vec![]),
         kubeconfigs: signal(Default::default()),
         sign_in: sign_in::Controller::new(),
         terminal_notice: signal(None),
@@ -741,6 +725,7 @@ fn create_state(demo_mode: bool, developer_fixtures: bool) -> workspace::State {
         search_ref,
         table_ref,
         table_region_ref,
+        table_shortcuts,
         settings,
         settings_warning,
         detail_tab,

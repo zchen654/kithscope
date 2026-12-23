@@ -1,5 +1,7 @@
 //! Explicit multi-source configuration and trusted, bounded exec credentials.
 //! No default locations, shell, helper output logging or request replay.
+pub mod cloud;
+
 use super::*;
 use chrono::{DateTime, Utc};
 use kube::config::{ExecAuthCluster, ExecConfig, ExecInteractiveMode};
@@ -812,13 +814,7 @@ pub(super) async fn load(
             config: prepared.config,
             exec,
             request,
-            state: tokio::sync::Mutex::new(ExecState {
-                clients: None,
-                refresh_at: Instant::now(),
-                failed_until: Instant::now(),
-                generation: 0,
-                error: None,
-            }),
+            state: tokio::sync::Mutex::new(ExecState::empty()),
         });
         // Construction is local and does not run a helper. First explicit request/renewal does.
         let ordinary = provider.client(false);
@@ -839,14 +835,34 @@ pub(super) async fn load(
             None => (ordinary, logs, None),
         }
     };
-    Ok(AuthenticatedConnection {
+    Ok(connected(
+        prepared.id,
+        context,
+        prepared.endpoint,
+        prepared.shell,
+        epoch,
+        (client, log_client),
+        authentication,
+    ))
+}
+
+fn connected(
+    id: Arc<str>,
+    context: &str,
+    endpoint: String,
+    shell: Option<Arc<ShellContext>>,
+    epoch: u64,
+    (client, log_client): (Client, Client),
+    authentication: Option<AuthSession>,
+) -> AuthenticatedConnection {
+    AuthenticatedConnection {
         connection: Connection {
             client,
             log_client,
-            id: prepared.id,
+            id,
             context: context.into(),
-            endpoint: prepared.endpoint.into(),
-            shell: prepared.shell,
+            endpoint: endpoint.into(),
+            shell,
             epoch,
             requests: Arc::new(Semaphore::new(crate::MAX_REQUESTS)),
             subscriptions: Arc::new(Semaphore::new(crate::MAX_SUBSCRIPTIONS)),
@@ -854,7 +870,7 @@ pub(super) async fn load(
             budget: Default::default(),
         },
         authentication,
-    })
+    }
 }
 /// A certificate user's client: a 401 once the certificate expired names
 /// its expiry. The request is not replayed.
@@ -877,7 +893,14 @@ fn certificate_client(inner: Client, expires: DateTime<Utc>, namespace: String) 
     )
 }
 fn prepare(paths: &[PathBuf], context: &str, trust: Option<ExecTrust>) -> Result<Prepared, Error> {
-    let mut selected = selected(paths, context)?;
+    prepare_selected(selected(paths, context)?, context, trust)
+}
+
+fn prepare_selected(
+    mut selected: Selected,
+    context: &str,
+    trust: Option<ExecTrust>,
+) -> Result<Prepared, Error> {
     let configured_exec = exec_config(&selected.kubeconfig, context)?;
     if trust.is_some() && configured_exec.is_none() {
         return Err(err(
@@ -1006,19 +1029,29 @@ struct ExecProvider {
     request: ExecTrustRequest,
     state: tokio::sync::Mutex<ExecState>,
 }
-impl ExecProvider {
-    /// An `aws eks get-token` helper's 401: the AWS profile EKS rejected.
-    fn rejected(&self) -> Option<Error> {
-        let request = &self.request;
-        (Provider::of(&request.executable, &request.arguments) == Some(Provider::Aws)).then(|| {
-            let subject = Provider::Aws.subject(&request.arguments, &request.environment);
-            err(
-                ErrorKind::Authentication,
-                &ProviderFailure::new(Provider::Aws, FailureKind::Rejected)
-                    .message(subject.as_deref()),
-            )
-        })
+impl ExecState {
+    fn empty() -> Self {
+        Self {
+            clients: None,
+            refresh_at: Instant::now(),
+            failed_until: Instant::now(),
+            generation: 0,
+            error: None,
+        }
     }
+}
+
+// Both reviewed kubeconfig plugins and first-party provider sessions share one
+// serialized renewal lane for all requests and log streams. A 401 expires a
+// generation but never replays the request.
+trait Renewing: Send + Sync + 'static {
+    fn config(&self) -> &Config;
+    fn state(&self) -> &tokio::sync::Mutex<ExecState>;
+    fn rejected(&self) -> Option<Error>;
+    fn acquire(
+        &self,
+        interaction: Option<InteractionIo>,
+    ) -> impl std::future::Future<Output = Result<(Config, Instant), Error>> + Send;
     fn client(self: &Arc<Self>, log_only: bool) -> Client {
         let provider = self.clone();
         Client::new(
@@ -1035,7 +1068,7 @@ impl ExecProvider {
                     if response.status() == http::StatusCode::UNAUTHORIZED {
                         // Never replay this request, including writes/terminal commands.
                         let rejected = provider.rejected();
-                        let mut state = provider.state.lock().await;
+                        let mut state = provider.state().lock().await;
                         if state.generation == clients.generation {
                             state.refresh_at = Instant::now();
                             state.failed_until = Instant::now() + FAILURE_COOLDOWN;
@@ -1053,55 +1086,78 @@ impl ExecProvider {
                     Ok::<_, Error>(response)
                 }
             }),
-            self.config.default_namespace.clone(),
+            self.config().default_namespace.clone(),
         )
     }
-    async fn refresh(
+    fn refresh(
         &self,
         explicit: bool,
         interaction: Option<InteractionIo>,
-    ) -> Result<Clients, Error> {
-        let mut state = self.state.lock().await;
-        if !explicit
-            && Instant::now() < state.refresh_at
-            && let Some(clients) = &state.clients
-        {
-            return Ok(clients.clone());
-        }
-        if !explicit
-            && Instant::now() < state.failed_until
-            && let Some(error) = &state.error
-        {
-            return Err(error.clone());
-        }
-        let result = self
-            .acquire(interaction)
-            .await
-            .and_then(|(mut config, refresh_at)| {
-                let ordinary = configured_client(config.clone(), false, None)?;
-                config.read_timeout = None;
-                let logs = configured_client(config, true, None)?;
-                Ok((ordinary, logs, refresh_at))
-            });
-        match result {
-            Ok((ordinary, logs, refresh_at)) => {
-                state.generation = state.generation.wrapping_add(1);
-                let clients = Clients {
-                    ordinary,
-                    logs,
-                    generation: state.generation,
-                };
-                state.clients = Some(clients.clone());
-                state.refresh_at = refresh_at;
-                state.error = None;
-                Ok(clients)
+    ) -> impl std::future::Future<Output = Result<Clients, Error>> + Send {
+        async move {
+            let mut state = self.state().lock().await;
+            if !explicit
+                && Instant::now() < state.refresh_at
+                && let Some(clients) = &state.clients
+            {
+                return Ok(clients.clone());
             }
-            Err(error) => {
-                state.error = Some(error.clone());
-                state.failed_until = Instant::now() + FAILURE_COOLDOWN;
-                Err(error)
+            if !explicit
+                && Instant::now() < state.failed_until
+                && let Some(error) = &state.error
+            {
+                return Err(error.clone());
+            }
+            let result = self
+                .acquire(interaction)
+                .await
+                .and_then(|(mut config, refresh_at)| {
+                    let ordinary = configured_client(config.clone(), false, None)?;
+                    config.read_timeout = None;
+                    let logs = configured_client(config, true, None)?;
+                    Ok((ordinary, logs, refresh_at))
+                });
+            match result {
+                Ok((ordinary, logs, refresh_at)) => {
+                    state.generation = state.generation.wrapping_add(1);
+                    let clients = Clients {
+                        ordinary,
+                        logs,
+                        generation: state.generation,
+                    };
+                    state.clients = Some(clients.clone());
+                    state.refresh_at = refresh_at;
+                    state.error = None;
+                    Ok(clients)
+                }
+                Err(error) => {
+                    state.error = Some(error.clone());
+                    state.failed_until = Instant::now() + FAILURE_COOLDOWN;
+                    Err(error)
+                }
             }
         }
+    }
+}
+
+impl Renewing for ExecProvider {
+    fn config(&self) -> &Config {
+        &self.config
+    }
+    fn state(&self) -> &tokio::sync::Mutex<ExecState> {
+        &self.state
+    }
+    /// An `aws eks get-token` helper's 401: the AWS profile EKS rejected.
+    fn rejected(&self) -> Option<Error> {
+        let request = &self.request;
+        (Provider::of(&request.executable, &request.arguments) == Some(Provider::Aws)).then(|| {
+            let subject = Provider::Aws.subject(&request.arguments, &request.environment);
+            err(
+                ErrorKind::Authentication,
+                &ProviderFailure::new(Provider::Aws, FailureKind::Rejected)
+                    .message(subject.as_deref()),
+            )
+        })
     }
     async fn acquire(
         &self,

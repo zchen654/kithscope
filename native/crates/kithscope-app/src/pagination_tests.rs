@@ -280,7 +280,7 @@ fn component() -> nsh_testing::Headless {
 }
 fn connect(app: &mut nsh_testing::Headless, config: &Path) {
     app.press("label:Developer fixtures").unwrap();
-    app.press("role:option[Manage connections]").unwrap();
+    app.press("label:Manage connections").unwrap();
     crate::connections_ui::testing::add_context(
         app,
         config,
@@ -430,7 +430,7 @@ fn explicit_loopback_frontend_metrics_and_ephemeral_resource() {
         "Overview omits unrequested metrics instead of showing diagnostic copy"
     );
     app.press("label:Developer fixtures").unwrap();
-    app.press("role:option[Manage connections]").unwrap();
+    app.press("label:Manage connections").unwrap();
     crate::connections_ui::testing::add_context(
         &mut app,
         &fixture.config(),

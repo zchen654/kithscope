@@ -1,24 +1,39 @@
 import { effect, Scroll, signal, Text, View, type JSX } from "nsh";
-import type { ResourceWorkflowView, WorkspaceAction, WorkspaceView } from "kithscope/workspace";
-import { WorkspaceIcon } from "kithscope/workspace";
-import { Control, FlavourTile, Motion, Notice, StatusText, font, statusTone } from "../components/Controls";
+import { Button } from "nsh/base";
+import { ClusterFact } from "./ClusterLibrary";
+import { providerFor } from "../components/CloudConnect";
+import type { ContextView, Identity, ResourceWorkflowView, WorkspaceAction, WorkspaceView } from "kithscope/workspace";
+import { OverviewScope, WorkspaceIcon } from "kithscope/workspace";
+import { Control, Motion, Notice, StatusText, font, statusTone } from "../components/Controls";
 
 /** Kithscope Glass card: raised fill, hairline and a soft shadow. Cards group real data. */
 function Card(props:{children:JSX.Element;class?:string;danger?:boolean;label?:string}) {
   return <View accessibilityLabel={props.label} class={`rounded-xl border border-line shadow-sm p-4 gap-3 ${props.class??""}`} classList={{"bg-raised":!props.danger,"bg-danger-surface":!!props.danger}}>{props.children}</View>;
 }
 
-/** One key number: a quiet label above a 34pt tabular value. Its card holds its
- * place from the first frame with a dash until the answer fades in. */
-function Metric(props:{label:string;icon:string;value:string;of?:string;detail:string;tone?:"success"|"danger";pending?:boolean}) {
+/** Health stays on screen during refresh. A card opens the list it summarizes. */
+function Metric(props:{label:string;icon:string;value:string;of?:string;detail:string;tone?:"success"|"danger";pending?:boolean;open?:()=>void;action?:string}) {
   const reduced=Motion();
-  const fade={transitionProperty:"opacity" as const,transitionDuration:reduced()?0:220,transitionTimingFunction:"ease-out" as const};
-  return <Card class="flex-1 min-w-0 gap-1" danger={!props.pending&&props.tone==="danger"} label={`${props.label} ${props.pending?"loading":props.value}`}>
-    <View class="flex items-center gap-[6px]"><WorkspaceIcon name={props.icon} class="size-[14px] shrink-0"/><Text class={`${font.caption} text-muted-foreground`}>{props.label}</Text></View>
-    <View class="flex items-baseline gap-1 pt-1" style={{...fade,opacity:props.pending?0.35:1}}><Text class="text-[34px] leading-[40px] font-semibold tabular-nums tracking-tight" classList={{"text-destructive":!props.pending&&props.tone==="danger","text-foreground":props.pending||props.tone!=="danger"}}>{props.pending?"—":props.value}</Text>
-      <If when={!props.pending&&props.of}><Text class="text-[15px] leading-5 tabular-nums text-muted-foreground">{`/ ${props.of}`}</Text></If></View>
-    <Text class={`${font.caption} text-muted-foreground`} style={{...fade,opacity:props.pending?0:1}}>{props.pending?" ":props.detail}</Text>
-  </Card>;
+  const fade={transitionProperty:"opacity" as const,transitionDuration:reduced()?0:180,transitionTimingFunction:"ease-out" as const};
+  const title=()=>`${props.label} ${props.pending?"loading":props.value}`;
+  const contents=()=> <View accessibilityLabel={title()} class="gap-[7px] w-full min-w-0">
+    <View class="flex-row items-center gap-2">
+      <WorkspaceIcon name={props.icon} tone={props.tone==="danger"?"warning":"muted"} class="size-[15px] shrink-0"/>
+      <Text class={`${font.section} text-foreground truncate flex-1 min-w-0`}>{props.label}</Text>
+      <If when={props.open}><WorkspaceIcon name="chevron-right" tone="muted" class="size-3 shrink-0"/></If>
+    </View>
+    <View class="flex-row items-baseline gap-1" style={{...fade,opacity:props.pending?0.35:1}}>
+      <Text class="text-[28px] leading-[34px] font-semibold tabular-nums tracking-tight shrink min-w-0 truncate" classList={{"text-warning":!props.pending&&props.tone==="danger","text-foreground":props.pending||props.tone!=="danger"}}>{props.pending?"—":props.value}</Text>
+      <If when={!props.pending&&props.of}><Text class="text-[14px] leading-5 tabular-nums text-muted-foreground shrink min-w-0 truncate">{`/ ${props.of}`}</Text></If>
+    </View>
+    <Text class={`${font.caption} text-muted-foreground truncate`} tooltip={props.detail} style={{...fade,opacity:props.pending?0:1}}>{props.pending?" ":props.detail}</Text>
+  </View>;
+  return <If when={props.open} else={<Card class="flex-1 min-w-0">{contents()}</Card>}>
+    <Button accessibilityLabel={props.action??props.label} onPress={()=>props.open?.()}
+      class="flex-1 min-w-0 p-4 rounded-xl border border-line bg-raised hover:bg-hover focus-visible:outline-2 focus-visible:outline-ring active:opacity-80">
+      {contents()}
+    </Button>
+  </If>;
 }
 
 type Bar={label:string;detail?:string;value:number;valueLabel:string;tone?:string};
@@ -26,7 +41,7 @@ const toneFill=(tone?:string)=>({"bg-success":tone==="success","bg-warning":tone
 /** Comparable current observations, with values readable independently of colour. */
 function Bars(props:{title:string;description:string;bars:Bar[];total?:number|null}) {
   const maximum=()=>props.total??Math.max(0,...props.bars.map(b=>b.value));
-  return <View class="flex-1 min-w-0 gap-2">
+  return <View class="grow shrink basis-auto min-w-0 gap-2">
     <View class="gap-1"><Text role="header" class={`${font.section} text-foreground`}>{props.title}</Text><Text class={`${font.caption} text-muted-foreground`}>{props.description}</Text></View>
     <Each of={props.bars} key={b=>`${b.detail??""}/${b.label}`}>{bar=><View class="gap-[3px]">
       <View class="flex items-center gap-2 min-w-0"><Text class={`${font.caption} text-foreground flex-1 min-w-0 truncate select-text`}>{bar().label}</Text><Text class={`${font.label} tabular-nums text-foreground shrink-0`}>{bar().valueLabel}</Text></View>
@@ -45,7 +60,7 @@ type Named=Attention["items"][number];
 const unreadable=(c?:ClusterSummary)=>!!c&&(c.state==="Failed"||c.state==="Stale");
 /** Pods in each of the largest namespaces in the scope. */
 function NamespacesCard(props:{summary:WorkspaceView["overview"]}) {
-  return <Card class="flex-1 min-w-0" label="Pods by namespace">
+  return <Card class="min-w-0" label="Pods by namespace">
     <Bars title="Namespaces" description="Pods in each" bars={props.summary.namespaces.map(s=>({label:s.label,value:s.count,valueLabel:String(s.count),tone:s.label==="Other namespaces"?"muted":"code"}))}/>
   </Card>;
 }
@@ -53,7 +68,7 @@ function NamespacesCard(props:{summary:WorkspaceView["overview"]}) {
  * apart from those about objects Needs attention names. */
 function RecentWarnings(props:{warnings:Warnings;openEvents?:()=>void}) {
   const w=()=>props.warnings;
-  return <Card class="flex-1 min-w-0" label="Recent warnings">
+  return <Card class="min-w-0" label="Recent warnings">
     <View class="flex items-center gap-2"><Text role="header" class={`${font.section} text-foreground flex-1`}>Recent warnings</Text>
       <If when={w().total>0}><Text class={`${font.caption} tabular-nums text-muted-foreground`}>{`${w().total} in the last hour`}</Text></If>
       <If when={props.openEvents}><Control compact label="Events" onPress={()=>props.openEvents?.()}/></If></View>
@@ -82,7 +97,81 @@ function NamedRow(props:{item:Named;inspect?:(uid:string)=>void}) {
     <If when={i().detail}><Text class={`${font.caption} text-muted-foreground truncate select-text px-3 pb-1`} tooltip={i().detail}>{i().detail}</Text></If>
   </View>;
 }
-export function Overview(props: { model: WorkspaceView; cluster?: ClusterSummary; warnings?: Warnings; attention?: Attention; chooseFile?: ()=>void; pageIssues?: (step:number)=>void; inspect?: (uid:string)=>void; openEvents?: ()=>void; navigate: (action: WorkspaceAction, tabId?:number, container?:string, previous?:boolean, related?:string) => void }) {
+
+type SortNodes = (key:string, descending:boolean)=>void;
+function NodeUsageCard(props:{summary:ClusterSummary;view?:()=>void;sort:SortNodes}){
+  const heading=(key:string,title:string)=>{
+    const active=()=>props.summary.nodeSort===key;
+    const firstDescending=key!=="name";
+    const detail=()=>!active()?"":props.summary.nodeDescending?" · Descending":" · Ascending";
+    const apply=()=>{
+      if (!active()) props.sort(key,firstDescending);
+      else if (props.summary.nodeDescending===firstDescending) props.sort(key,!firstDescending);
+      else props.sort("",false);
+    };
+    return <Button accessibilityLabel={`Sort nodes by ${title}${detail()}`} tooltip={`Sort by ${title}${detail()}`}
+      onPress={apply} class="h-7 rounded-md hover:bg-hover focus-visible:outline-2 focus-visible:outline-ring"
+      classList={{"w-[40%]":key==="name","flex-1":key!=="name"}}>
+      <View class="flex-row gap-1 items-center h-full min-w-0">
+        <Text class={font.meta} classList={{"text-muted-foreground":!active(),"text-foreground font-semibold":active()}}>{title}</Text>
+        <If when={active()} else={<WorkspaceIcon name="chevrons-up-down" tone="muted" class="size-[10px]"/>}>
+          <Text class={`${font.caption} text-foreground`}>{props.summary.nodeDescending?"↓":"↑"}</Text>
+        </If>
+      </View>
+    </Button>;
+  };
+  const meter=(amount?:number|null,memory=false)=><View class="flex-row items-center gap-2 flex-1 min-w-0">
+    <View class="h-[6px] flex-1 bg-foreground/10 rounded-full overflow-hidden">
+      <If when={amount!=null}><View class="h-full rounded-full" classList={{"bg-primary":!memory,"bg-[#5093ca] dark:bg-[#8cbbe2]":memory}}
+        style={{width:`${Math.min(100,amount??0)}%`}}/></If>
+    </View>
+    <Text class={`${font.caption} text-foreground tabular-nums text-right w-10`}>{amount==null?"—":amount>0&&amount<1?"<1%":Math.round(amount)+"%"}</Text>
+  </View>;
+  const stale=()=>props.summary.nodeUsage.some(n=>n.stale);
+  return <Card label="Node usage">
+    <View class="flex-row items-center gap-2">
+      <Text role="header" class={`${font.section} text-foreground`}>Node usage</Text>
+      <Text class={`${font.caption} text-muted-foreground flex-1 min-w-0 truncate`}>{(props.summary.nodes??0)>props.summary.nodeUsage.length?`${props.summary.nodeUsage.length} of ${props.summary.nodes} nodes`:"All nodes"}</Text>
+      <If when={props.view}><Control compact label="View all" accessibilityLabel="View all nodes" onPress={()=>props.view?.()}><WorkspaceIcon name="chevron-right" tone="muted" class="size-3"/></Control></If>
+    </View>
+    <View class="border-t border-line pt-1">
+      <View class="flex-row items-center gap-4 pb-1">
+        {heading("name","Node")}
+        {heading("cpu","CPU")}
+        {heading("memory","Memory")}
+      </View>
+      <Each of={props.summary.nodeUsage} key={n=>n.uid}>{n=>
+        <View class="flex-row gap-4 items-center h-9">
+          <Text tooltip={n().name} class={`${font.caption} text-foreground w-[40%] truncate select-text`}>{n().name}</Text>
+          {meter(n().cpu)}
+          {meter(n().memory,true)}
+        </View>
+      }</Each>
+      <If when={props.summary.nodeMessage||stale()}>
+        <Text class={`${font.caption} text-warning pt-1`}>{[stale()?"Stale":"",props.summary.nodeMessage].filter(Boolean).join(" · ")}</Text>
+      </If>
+    </View>
+  </Card>;
+}
+
+function ClusterDetails(props:{context?:ContextView;identity:Identity;types:()=>void}){
+  const c=()=>props.context;
+  return <Card label="Cluster details">
+    <View class="flex-row items-center gap-2">
+      <Text role="header" class={`${font.section} text-foreground flex-1 min-w-0 truncate`}>Cluster details</Text>
+      <Control compact label="Cluster-wide resources" onPress={props.types}><WorkspaceIcon name="chevron-right" tone="muted" class="size-3"/></Control>
+    </View>
+    <View class="pt-[6px] border-t border-line">
+      <ClusterFact icon="cloud" label="Provider" value={providerFor(c()?.tint??"")?.title||c()?.badge||""}/>
+      <ClusterFact icon="pin" label="Region" value={c()?.region||""}/>
+      <ClusterFact icon="hexagon" label="Kubernetes" value={props.identity.version}/>
+      <ClusterFact icon="server" label="API server" value={c()?.server.replace(/^https:\/\//,"")||""}/>
+      <ClusterFact icon="user" label="Kubernetes user" value={props.identity.user||"Unavailable"} verified={!!props.identity.user}/>
+    </View>
+  </Card>;
+}
+
+export function Overview(props: { model: WorkspaceView; identity:Identity; context?:ContextView; openTypes:()=>void; openNodes?:()=>void; sortNodes:SortNodes; cluster?: ClusterSummary; warnings?: Warnings; attention?: Attention; pageIssues?: (step:number)=>void; inspect?: (uid:string)=>void; openEvents?: ()=>void; navigate: (action: WorkspaceAction, tabId?:number, container?:string, previous?:boolean, related?:string) => void }) {
   // A refresh never blanks the page: the last answer for this connection and
   // scope stays until the next one arrives.
   const key = () => `${props.model.overview.scopeKey}`;
@@ -105,37 +194,23 @@ export function Overview(props: { model: WorkspaceView; cluster?: ClusterSummary
   const nodes=()=>attention().items.filter(i=>i.kind==="Node");
   const workloads=()=>attention().items.filter(i=>i.kind!=="Node");
   const issues=()=>summary().activeIssues==null?null:summary().activeIssues!+attention().total;
-  return <Scroll class="flex-1 bg-background" contentClass="px-7 py-7">
+  const narrow=signal(false);
+  const metadata=()=>[props.model.connection,props.context?.account||summary().scope].filter(Boolean).join(" · ");
+  return <Scroll class="flex-1 bg-background" contentClass="px-7 py-6" onLayout={({bounds})=>{if(bounds.size.width)narrow.set(bounds.size.width<856);}}>
     {/* A faint accent wash at the top of the page: the gradient is light, not paint. */}
     <View class="absolute inset-x-0 top-0 h-[240px] bg-linear-to-b from-primary/10 to-transparent pointer-events-none"/>
-    <View class="max-w-[1120px] gap-5">
-      <View class="flex items-end gap-3">
+    <View class="max-w-[1350px] gap-[18px]">
+      <View class="flex-row items-center gap-3">
         <View class="flex-1 min-w-0 gap-1">
-          <Text role="header" class="text-[26px] leading-8 font-bold tracking-tight text-foreground">{connected()?"Overview":"Choose a cluster"}</Text>
-          <If when={connected()}><Text class={`${font.body} text-muted-foreground`}>{`${summary().fixture?"Developer fixtures":props.model.connection} · ${summary().scope}`}</Text></If>
+          <Text role="header" class="text-[24px] leading-8 font-semibold tracking-tight text-foreground">{connected()?"Overview":"Choose a cluster"}</Text>
+          <If when={connected()}><Text tooltip={metadata()} class={`${font.body} text-muted-foreground truncate`}>{metadata()}</Text></If>
         </View>
         <If when={connected()}><View class="flex items-center gap-2">
+          <If when={!summary().fixture}><View class="rounded-[8px] bg-raised h-8 border border-line w-[184px]"><OverviewScope class="flex-1 min-w-0"/></View></If>
           <Control variant="primary" label="Browse Pods" icon="box" onPress={()=>props.navigate("pods")}/>
-          <Control label="Browse Deployments" icon="layers" outlined onPress={()=>props.navigate("deployments")}/>
         </View></If>
       </View>
-      <If when={connected()} else={<View class="gap-4 max-w-[640px]">
-        <If when={props.model.connections.length} else={<Card class="items-start p-5 gap-4">
-          <WorkspaceIcon name="server" class="size-5 text-muted-foreground"/>
-          <Text role="header" class={`${font.title} text-foreground`}>Add a kubeconfig</Text>
-          <Control variant="primary" label="Choose kubeconfig" icon="folder" onPress={()=>props.chooseFile?.()}/><Control compact label="Manage connections" onPress={()=>props.navigate("connections")}/>
-        </Card>}>
-          {/* Recent contexts first; at most eight here, all of them on Connections. */}
-          <Card class="gap-0 p-0">
-            <View class="flex items-center justify-between px-4 pt-3 pb-2"><Text role="header" class={`${font.section} text-foreground`}>Contexts</Text><Control compact label="Manage connections" onPress={()=>props.navigate("connections")}/></View>
-            <Each of={[...props.model.connections].sort((a,b)=>(a.recent||99)-(b.recent||99)).slice(0,8)} key={connection=>connection.id}>{connection=><View class="flex items-center gap-4 px-4 py-3 border-t border-line">
-              <FlavourTile size="lg" badge={connection().badge} tint={connection().tint} name={connection().name}/>
-              <View class="flex-1 min-w-0 gap-1"><Text class={`${font.bodyStrong} text-foreground truncate`}>{connection().name}</Text><If when={connection().detail||connection().scope}><Text class={`${font.caption} text-muted-foreground truncate`}>{[connection().detail,connection().scope].filter(Boolean).join(" · ")}</Text></If></View>
-              <Control label="Connect" accessibilityLabel={`Connect ${connection().name}`} outlined onPress={()=>props.navigate("connect",connection().id)}/>
-            </View>}</Each>
-          </Card>
-        </If>
-      </View>}>
+      <If when={connected()} else={<View class="items-start"><Control variant="primary" icon="layers" label="All clusters" onPress={()=>props.navigate("connections")}/></View>}>
         {/* The page keeps its layout from the first frame: cards wait with a
             quiet dash; only an unreadable Pods list adds a notice above them. */}
         <If when={summary().total==null&&!summary().loading}><View class="-mx-3"><Notice warning message="Pods unavailable" detail={props.model.status||undefined}
@@ -143,17 +218,20 @@ export function Overview(props: { model: WorkspaceView; cluster?: ClusterSummary
         <View class="gap-5">
           {/* Four answers at one height: what runs it, what runs, what should run, what does not. */}
           <View accessibilityLabel="Cluster health" class="flex gap-3 items-stretch">
-            <Metric label="Nodes" icon="server" pending={cluster()?.nodes==null&&!unreadable(cluster())} value={cluster()?.nodes==null?"—":value(cluster()?.nodesReady)} of={cluster()?.nodes==null?undefined:`${cluster()?.nodes} ready`}
+            <Metric label="Nodes" action="Browse Nodes" open={props.openNodes} icon="server" pending={cluster()?.nodes==null&&!unreadable(cluster())} value={cluster()?.nodes==null?"—":value(cluster()?.nodesReady)} of={cluster()?.nodes==null?undefined:`${cluster()?.nodes} ready`}
               detail={cluster()?.nodes==null?"Not readable":(cluster()?.nodesCordoned??0)>0?`${cluster()?.nodesCordoned} cordoned`:"All schedulable"} tone={(cluster()?.nodesReady??0)<(cluster()?.nodes??0)?"danger":undefined}/>
-            <Metric label="Pods" icon="box" pending={summary().total==null} value={value(summary().ready)} of={summary().ready==null?undefined:`${total()-completed()} ready`}
+            <Metric label="Pods" action="View Pods" open={()=>props.navigate("pods")} icon="box" pending={summary().total==null} value={value(summary().ready)} of={summary().ready==null?undefined:`${total()-completed()} ready`}
               detail={completed()>0?`${completed()} completed · ${total()} in scope`:`${total()} in scope`}/>
-            <Metric label="Deployments" icon="layers" pending={cluster()?.deployments==null&&!unreadable(cluster())} value={cluster()?.deployments==null?"—":value(cluster()?.deploymentsAvailable)} of={cluster()?.deployments==null?undefined:`${cluster()?.deployments} available`}
+            <Metric label="Deployments" action="Browse Deployments" open={()=>props.navigate("deployments")} icon="layers" pending={cluster()?.deployments==null&&!unreadable(cluster())} value={cluster()?.deployments==null?"—":value(cluster()?.deploymentsAvailable)} of={cluster()?.deployments==null?undefined:`${cluster()?.deployments} available`}
               detail={cluster()?.deployments==null?"Not readable":(cluster()?.deployments??0)-(cluster()?.deploymentsAvailable??0)>0?`${(cluster()?.deployments??0)-(cluster()?.deploymentsAvailable??0)} not available`:"All available"}/>
-            <Metric label="Needs attention" icon="triangle-alert" pending={summary().total==null} value={value(issues())} tone={(issues()??0)>0?"danger":undefined}
+            <Metric label="Needs attention" action="View failing Pods" open={summary().activeIssues?()=>props.navigate("investigate"):undefined} icon="triangle-alert" pending={summary().total==null} value={value(issues())} tone={(issues()??0)>0?"danger":undefined}
               detail={(summary().recovered??0)>0?`${summary().recovered} recovered recently`:(issues()??0)>0?"Named below":"Nothing failing"}/>
           </View>
-          <View class="flex gap-3 items-stretch">
-            <Card class="flex-1 min-w-0" label="Named issues">
+          <View class="gap-4 min-w-0" classList={{"flex-row":!narrow()}}>
+            <View class="min-w-0 gap-4" classList={{"flex-1":!narrow()}}>
+              <If when={cluster()?.nodeUsage.length}><NodeUsageCard summary={cluster()!} view={props.openNodes} sort={props.sortNodes}/></If>
+              <If when={summary().fixture||!!summary().issues.length||attention().total>0||!props.warnings?.state}>
+              <Card class="min-w-0" label="Named issues">
               <View class="flex items-center gap-2"><Text role="header" class={`${font.section} text-foreground flex-1`}>Needs attention</Text><If when={summary().issues.length>0}><Control compact label="Investigate Pods" onPress={()=>props.navigate("investigate")}/></If></View>
               <If when={summary().issues.length||attention().items.length} else={<If when={summary().total!=null}><View class="flex items-center gap-3 py-2"><WorkspaceIcon name="check" class="size-4 text-success"/><Text class={`${font.body} text-foreground`}>{summary().activeIssues==null?"Readiness has not been reported for this scope.":"No active issues in this scope."}</Text></View></If>}>
                 <View class="-mx-2">
@@ -167,11 +245,15 @@ export function Overview(props: { model: WorkspaceView; cluster?: ClusterSummary
                 <If when={attention().total>8}><View class="flex-row items-center gap-2"><Control compact label="Previous issues" disabled={!attention().page} onPress={()=>props.pageIssues?.(-1)}/><Text class={font.caption}>{attention().page*8+1}–{attention().page*8+attention().items.length} of {attention().total}</Text><Control compact label="Next issues" disabled={(attention().page+1)*8>=attention().total} onPress={()=>props.pageIssues?.(1)}/></View></If>
                 </View>
               </If>
-            </Card>
-            <If when={props.warnings&&props.warnings.state} else={<NamespacesCard summary={summary()}/>}><RecentWarnings warnings={props.warnings!} openEvents={props.openEvents}/></If>
+              </Card>
+              </If>
+              <If when={props.warnings&&props.warnings.state}><RecentWarnings warnings={props.warnings!} openEvents={props.openEvents}/></If>
+            </View>
+            <View class="min-w-0 gap-4" classList={{"w-[39%]":!narrow()}}>
+              <If when={!summary().fixture}><ClusterDetails context={props.context} identity={props.identity} types={props.openTypes}/></If>
+              <NamespacesCard summary={summary()}/>
+            </View>
           </View>
-          {/* With warnings beside the issues, Namespaces gets its own row. */}
-          <If when={props.warnings&&props.warnings.state}><View class="flex gap-3 items-stretch"><NamespacesCard summary={summary()}/></View></If>
         </View>
         <If when={metrics()&&!metrics().includes("not requested")}><Card label="Pod resource usage">
           <View class="gap-1"><Text role="header" class={`${font.section} text-foreground`}>Pod resource usage</Text><Text class={`${font.caption} text-muted-foreground`}>{usage().samples?`${usage().samples} reported Pod samples`:metrics()}</Text></View>

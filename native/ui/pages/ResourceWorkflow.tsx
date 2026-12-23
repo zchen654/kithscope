@@ -1,13 +1,13 @@
 import { SchemaBrowser } from "../components/SchemaBrowser";
 import { PodShellAction, WorkloadLogsAction } from "kithscope/workspace";
 import { DetailSections } from "../components/DetailSections";
-import { computed, effect, Scroll, signal, Text, View, untracked, type JSX } from "nsh";
+import { computed, effect, List, Scroll, signal, Text, View, untracked, type JSX } from "nsh";
 
 import { Button, Collapsible, Progress, Select } from "nsh/base";
 import { NodeUsage, WorkflowForwardPorts, WorkspaceSearch, ResourceWorkflowSearch, ResourceWorkflowScope, ResourceWorkflowTable, ResourceWorkflowInspector, ResourceWorkflowDocument, ResourceDataCopy, ResourceDataValue, ResourceWorkflowEditor, ResourceWorkflowDiff, type ResourceWorkflowView, type TypeCountView, type ResourceWorkflowAction, type ResourceWorkflowCommand, type ResourceTypeView, WorkspaceIcon } from "kithscope/workspace";
 import { Control, DocumentPager, FormatChoice, MENU_ITEM, PopupLabel, Disclosure, Solid, popupSurface, popupGlass, Empty, IconButton, Inert, InertWhen, ListCount, Motion, Notice, ScopeBar, ScopeHeader, Section, SectionTabs, StatusText, font } from "../components/Controls";
 
-export const emptyWorkflow:ResourceWorkflowView = {connection:"Disconnected",state:"Disconnected",message:"",listTrust:"",catalogue:[],navigationTypes:[],catalogueOffset:0,catalogueSearch:"",catalogueResults:[],catalogueMatches:0,catalogueTotal:0,catalogueGeneration:0,canonicalEventType:null,selectedType:null,selectedResource:null,namespaces:[],search:"",sort:"",descending:false,rowTotal:0,knownTotal:null,rowOffset:0,loading:false,refreshing:false,selectedRow:null,inspector:false,inspectorWidth:0,pages:[],activePage:null,resource:null,draftTarget:null,section:"overview",facts:[],detail:{sections:[],status:"",tone:"",limited:false,ports:[],links:[],owners:[]},references:[],managed:[],managedTotal:0,sectionState:"",sectionMessage:"",documentFailure:"",events:[],eventCount:null,valuesHidden:true,dataSupported:false,dataKeys:[],selectedDataKey:null,dataKeyVisible:false,schema:{kind:"",version:"",versions:[],nodes:[],limited:false,message:""},instancesType:null,canEdit:false,editing:false,review:false,editState:"draft",editDirty:false,observationRequired:false,busy:false,editMessage:"",reviewSummary:"",documentFormat:"yaml",documentOffset:0,documentTotal:0,documentNextOffset:null,recent:[],creating:false,serverDefaults:"",summary:{state:""},warnings:{state:"",message:"",total:0,named:0,items:[]},attention:{total:0,items:[],page:0},reveal:0,logs:0};
+export const emptyWorkflow:ResourceWorkflowView = {connection:"Disconnected",state:"Disconnected",message:"",listTrust:"",catalogue:[],navigationTypes:[],catalogueOffset:0,catalogueSearch:"",catalogueScope:"all",resultsOffset:0,catalogueResults:[],catalogueMatches:0,catalogueTotal:0,catalogueGeneration:0,canonicalEventType:null,selectedType:null,selectedResource:null,namespaces:[],search:"",sort:"",descending:false,rowTotal:0,knownTotal:null,rowOffset:0,loading:false,refreshing:false,selectedRow:null,inspector:false,inspectorWidth:0,pages:[],activePage:null,resource:null,draftTarget:null,section:"overview",facts:[],detail:{sections:[],status:"",tone:"",limited:false,ports:[],links:[],owners:[]},references:[],managed:[],managedTotal:0,sectionState:"",sectionMessage:"",documentFailure:"",events:[],eventCount:null,valuesHidden:true,dataSupported:false,dataKeys:[],selectedDataKey:null,dataKeyVisible:false,schema:{kind:"",version:"",versions:[],nodes:[],limited:false,message:""},instancesType:null,canEdit:false,editing:false,review:false,editState:"draft",editDirty:false,observationRequired:false,busy:false,editMessage:"",reviewSummary:"",documentFormat:"yaml",documentOffset:0,documentTotal:0,documentNextOffset:null,recent:[],creating:false,serverDefaults:"",summary:{state:"",nodeUsage:[],nodeMessage:"",nodeSort:"",nodeDescending:false},warnings:{state:"",message:"",total:0,named:0,items:[]},attention:{total:0,items:[],page:0},reveal:0,logs:0};
 export type SendWorkflow = (action:ResourceWorkflowAction, fields?:Partial<ResourceWorkflowCommand>)=>void;
 const groups = [
   {label:"Cluster",icon:"server",kinds:["Node","Namespace","Event","PriorityClass","RuntimeClass","APIService","CertificateSigningRequest","MutatingWebhookConfiguration","ValidatingWebhookConfiguration","ValidatingAdmissionPolicy","ValidatingAdmissionPolicyBinding"]},
@@ -30,14 +30,23 @@ export const apiVersion = (type:ResourceTypeView) => type.group?`${type.group}/$
 
 type SidebarCount={total:number;issues?:number};
 /** The sidebar's kinds by purpose. Standard destinations stay visible; only kinds the cluster serves enable them. */
-export function ResourceNavigation(props:{countForKind:(id:number)=>TypeCountView|null;model:ResourceWorkflowView;active:boolean;nativeRoute:string;podCount?:SidebarCount|null;deploymentCount?:SidebarCount|null;connected:boolean;select:(type:ResourceTypeView)=>void;discover:()=>void;nativeGo:(route:"pods"|"deployments")=>void;send:SendWorkflow}) {
-  // Workloads opens once a cluster is connected (closed before), and never
-  // closes on its own: a reconnect or a brief state change does not flicker it.
-  const expanded=signal<string[]>(untracked(()=>props.connected)?["Workloads"]:[]);
-  let chosen=false;
+export function ResourceNavigation(props:{countForKind:(id:number)=>TypeCountView|null;model:ResourceWorkflowView;active:boolean;nativeRoute:string;podCount?:SidebarCount|null;deploymentCount?:SidebarCount|null;connected:boolean;fixture:boolean;select:(type:ResourceTypeView)=>void;discover:()=>void;nativeGo:(route:"pods"|"deployments")=>void;send:SendWorkflow}) {
+  // A new workspace starts with the cluster resources visible. An existing
+  // workload workspace keeps its group and subsequent disclosure choices.
+  const expanded=signal<string[]>([]);
+  let initialized=false;
   effect(()=>{
-    if(!props.connected||chosen) return;
-    if(!untracked(()=>expanded()).includes("Workloads")) expanded.set([...untracked(()=>expanded()),"Workloads"]);
+    if(!props.connected||initialized)return;
+    initialized=true;
+    expanded.set(props.fixture?["Workloads"]:["Cluster"]);
+  });
+  let priorRoute="";
+  effect(()=>{
+    const route=props.nativeRoute;
+    if(route===priorRoute)return;
+    priorRoute=route;
+    if((route==="pods"||route==="deployments")&&!untracked(expanded).includes("Workloads"))
+      expanded.set([...untracked(expanded),"Workloads"]);
   });
   // Each generic list's size, remembered per connection and namespace scope once
   // it has loaded without a search. Only the selected type's list is watched;
@@ -110,7 +119,7 @@ export function ResourceNavigation(props:{countForKind:(id:number)=>TypeCountVie
           <If when={!custom().length}><Text class={`${font.caption} text-muted-foreground px-3 py-1`}>{!props.connected?"Connect a cluster to discover custom resources":props.model.state==="Loading"?"Discovering custom resources…":"No custom resources reported"}</Text></If>
         </If>
       </View>}>
-      <Disclosure label={g().label} icon={g().icon} expanded={expanded().includes(g().label)} onPress={()=>{chosen=true;expanded.set(expanded().includes(g().label)?expanded().filter(v=>v!==g().label):[...expanded(),g().label]);}}/>
+      <Disclosure label={g().label} icon={g().icon} expanded={expanded().includes(g().label)} onPress={()=>{initialized=true;expanded.set(expanded().includes(g().label)?expanded().filter(v=>v!==g().label):[...expanded(),g().label]);}}/>
     </Collapsible>}</Each>
     <Control align="start" compact weight="medium" label="All resource types" accessibilityLabel="All resource types" icon="compass" selected={props.active&&props.model.selectedType==null&&props.model.activePage==null&&!props.model.editing} onPress={props.discover} />
     <If when={props.model.catalogueTotal>128}><View class="px-3 gap-1"><Text class={`${font.meta} tabular-nums text-muted-foreground`}>Types {props.model.catalogueOffset+1}–{props.model.catalogueOffset+props.model.catalogue.length} of {props.model.catalogueTotal}</Text><View class="flex gap-1"><Control align="start" compact label="Previous types" disabled={!props.model.catalogueOffset} onPress={()=>props.send("cataloguePage",{offset:Math.max(0,props.model.catalogueOffset-128)})}/><Control align="start" compact label="Next types" disabled={props.model.catalogueOffset+props.model.catalogue.length>=props.model.catalogueTotal} onPress={()=>props.send("cataloguePage",{offset:props.model.catalogueOffset+128})}/></View></View></If>
@@ -309,44 +318,96 @@ function Detail(props:{model:ResourceWorkflowView;send:SendWorkflow;inspector?:b
   </View>;
 }
 
-/** Discover's result: every served type, grouped as the sidebar groups them. */
-function TypeList(props:{model:ResourceWorkflowView;openType:(type:ResourceTypeView)=>void;send:SendWorkflow}) {
-  const inert=Inert();
-  const sections=computed(()=>{
-    const model=props.model;
-    const standard=new Set(model.navigationTypes.map(t=>t.id));
-    const byGroup=new Map(groups.map(g=>[g.label,[] as ResourceTypeView[]]));
-    for(const t of model.catalogueSearch?model.catalogueResults:model.catalogue) {
-      const group=standard.has(t.id)?groups.find(g=>g.kinds.includes(t.kind))?.label??"Cluster":"Custom resources";
-      byGroup.get(group)!.push(t);
-    }
-    return [...byGroup].filter(([,types])=>types.length);
+/** Discovery filters run before pagination, independent of the sidebar page. */
+function TypeList(props:{model:ResourceWorkflowView;openType:(type:ResourceTypeView)=>void;send:SendWorkflow;countForKind:(id:number)=>TypeCountView|null}){
+  const inert=Inert(),width=signal(900);
+  const m=()=>props.model;
+  const wide=()=>width()>800;
+  const scopes=[{id:"all",title:"All"},{id:"cluster",title:"Cluster-wide"},{id:"namespaced",title:"Namespaced"}];
+  const count=()=>m().catalogueMatches===m().catalogueTotal?String(m().catalogueTotal):`${m().catalogueMatches} of ${m().catalogueTotal}`;
+  const rows=computed(()=>{
+    const standard=new Set(m().navigationTypes.map(t=>t.id));
+    return m().catalogueResults.map(t=>{
+      const g=standard.has(t.id)?groups.find(g=>g.kinds.includes(t.kind))??groups[0]:groups[groups.length-1];
+      return {t,g};
+    }).sort((a,b)=>groups.indexOf(a.g)-groups.indexOf(b.g)||a.g.kinds.indexOf(a.t.kind)-b.g.kinds.indexOf(b.t.kind));
   });
-  return <Scroll accessibilityLabel="Resource type list" class="flex-1 min-h-0"><View class="px-5 py-[18px] max-w-[960px]">
-    <If when={props.model.catalogueTotal} else={<View class="gap-3 items-start">
-      <Text class={`${font.section} text-foreground`}>{!props.model.connection?"Connect a cluster to browse resources":props.model.state==="Loading"?"Checking available resource types":"Resource catalogue unavailable"}</Text>
-      <If when={props.model.connection}><Control label="Refresh resource types" icon="refresh-cw" disabled={props.model.loading} onPress={()=>props.send("refreshCatalogue")}/></If>
+  const query=(value:string)=>props.send("searchCatalogue",{text:value});
+  return <View class="flex-1 min-h-0 min-w-0" onLayout={({bounds})=>{if(bounds.size.width)width.set(bounds.size.width);}}>
+    <View class="px-5 pt-4 pb-3 gap-3 shrink-0">
+      <View class="flex-row flex-wrap items-center gap-3">
+        <View class="flex-1 min-w-[210px] gap-[2px]">
+          <View class="flex-row items-center gap-2">
+            <Text role="header" class={`${font.display} text-foreground`}>All resource types</Text>
+            <If when={m().catalogueTotal}><Text class={`${font.caption} text-muted-foreground bg-raised rounded-[5px] px-[6px] py-[2px] tabular-nums`}>{count()}</Text></If>
+          </View>
+          <Text class={`${font.caption} text-muted-foreground truncate`}>{m().connection} · API discovery</Text>
+        </View>
+        <View class="flex-row rounded-[9px] p-[2px] bg-raised">
+          <Each of={scopes} key={v=>v.id}>{scope=>
+            <Control compact selected={m().catalogueScope===scope().id} label={scope().title} accessibilityLabel={scope().id==="all"?"Both resource scopes":`${scope().title} resource types`}
+              onPress={()=>props.send("searchCatalogue",{value:scope().id})}/>
+          }</Each>
+        </View>
+        <IconButton regular icon="refresh-cw" label="Refresh types" disabled={m().loading||m().state==="Disconnected"} onPress={()=>props.send("refreshCatalogue")}/>
+      </View>
+      <If when={m().catalogueTotal}><View class="flex-row items-center gap-2">
+        <WorkspaceSearch listShortcut disabled={inert()} label="Search resource types" placeholder="Find a kind or API group" value={m().catalogueSearch} onChange={({value})=>query(value)} class="flex-1 min-w-0"/>
+        <If when={m().catalogueSearch}><Control compact label="Clear search" onPress={()=>query("")}/></If>
+      </View></If>
+    </View>
+    <If when={m().catalogueTotal} else={<View class="px-5 gap-3 items-start">
+      <Text class={`${font.section} text-foreground`}>{m().state==="Disconnected"?"Connect a cluster to browse resources":m().state==="Loading"?"Checking available resource types":"Resource catalogue unavailable"}</Text>
+      <If when={m().state!=="Disconnected"}><Control label="Refresh resource types" icon="refresh-cw" disabled={m().loading} onPress={()=>props.send("refreshCatalogue")}/></If>
     </View>}>
-      <Text class={`${font.body} text-muted-foreground mb-5`}>{`${props.model.catalogueTotal} types`}</Text>
-      <View class="flex items-center gap-2 mb-5"><WorkspaceSearch disabled={inert()} label="Search resource types" placeholder="Search names, kinds or API groups" value={props.model.catalogueSearch} onChange={({value})=>props.send("searchCatalogue",{text:value})} class="flex-1 min-w-0"/><If when={props.model.catalogueSearch}><Control compact label="Clear search" onPress={()=>props.send("searchCatalogue",{text:""})}/></If></View>
-      <If when={props.model.catalogueSearch}><Text class={`${font.caption} text-muted-foreground mb-3`}>{props.model.catalogueMatches>128?`${props.model.catalogueMatches} matches · showing the first 128. Refine your search to see more.`:`${props.model.catalogueMatches} matching ${props.model.catalogueMatches===1?"type":"types"}`}</Text></If>
-      <If when={props.model.catalogueSearch&&!props.model.catalogueMatches}><Empty message="No resource types match"/></If>
-      <Each of={sections()} key={g=>g[0]}>{g=><Section title={g()[0]} count={g()[1].length}>
-        <View><Each of={g()[1]} key={t=>t.id}>{t=>
-          <Button accessibilityLabel={`List ${typeTitle(t())}`} disabled={inert()} onPress={()=>props.openType(t())} class="h-8 px-2 -mx-2 rounded-(--radius) hover:bg-hover focus:bg-hover focus:outline-2 focus:outline-ring">
-            <View class="flex items-center gap-3 min-w-0 h-8 border-b border-line">
-              <Text class={`${font.body} text-foreground w-[220px] shrink-0 truncate`}>{typeTitle(t())}</Text>
-              <Text class={`${font.caption} text-muted-foreground flex-1 min-w-0 truncate`}>{apiVersion(t())} · {t().kind}</Text>
-              <Text class={`${font.caption} text-muted-foreground shrink-0`}>{t().namespaced?"Namespaced":"Cluster-scoped"}</Text>
-              <WorkspaceIcon name="chevron-right" class="size-3 shrink-0"/>
-            </View>
-          </Button>}</Each></View>
-      </Section>}</Each>
+      <View class="flex-row items-center px-5 gap-3 h-9 bg-raised border-y border-line shrink-0">
+        <Text class={`${font.label} flex-1 min-w-0 text-muted-foreground`}>Kind</Text>
+        <Text class={`${font.label} flex-1 min-w-0 text-muted-foreground`}>API version</Text>
+        <Text class={`${font.label} w-[114px] text-muted-foreground`}>Scope</Text>
+        <If when={wide()}>
+          <Text class={`${font.label} w-[132px] text-muted-foreground`}>Group</Text>
+          <Text class={`${font.label} w-[80px] text-muted-foreground`}>Resources</Text>
+        </If>
+        <View class="size-3"/>
+      </View>
+      <If when={m().catalogueMatches} else={<Empty message="No resource types match"/>}>
+        <List accessibilityLabel="Resource type list" class="flex-1 min-h-0" each={rows()} keyExtractor={item=>String(item.t.id)} estimatedItemSize={42}>
+          {item=>{
+            const t=()=>item().t;
+            return <Button accessibilityLabel={`List ${typeTitle(t())}`} disabled={inert()} tooltip={`${t().kind} · ${apiVersion(t())}`} onPress={()=>props.openType(t())}
+              class="h-[42px] px-5 border-b border-line justify-center hover:bg-hover focus:bg-selection focus-visible:outline-2 focus-visible:outline-ring">
+              <View class="w-full min-w-0 flex-row gap-3 items-center">
+                <View class="flex-1 min-w-0 flex-row items-center gap-2">
+                  <WorkspaceIcon tone="muted" name={item().g.icon} class="size-[14px] shrink-0"/>
+                  <Text class={`${font.body} text-foreground flex-1 min-w-0 truncate`}>{typeTitle(t())}</Text>
+                </View>
+                <Text class={`${font.caption} font-mono text-muted-foreground flex-1 min-w-0 truncate`}>{apiVersion(t())}</Text>
+                <View class="flex-row items-center gap-2 w-[114px]">
+                  <WorkspaceIcon tone="muted" name={t().namespaced?"box":"globe"} class="size-3"/>
+                  <Text class={`${font.caption} text-muted-foreground`}>{t().namespaced?"Namespaced":"Cluster-wide"}</Text>
+                </View>
+                <If when={wide()}>
+                  <Text class={`${font.caption} w-[132px] truncate text-muted-foreground`}>{item().g.label}</Text>
+                  <Text class={`${font.caption} w-[80px] tabular-nums text-foreground`}>{props.countForKind(t().id)?.total??"—"}</Text>
+                </If>
+                <WorkspaceIcon name="chevron-right" tone="muted" class="size-3"/>
+              </View>
+            </Button>;
+          }}
+        </List>
+      </If>
+      <If when={m().catalogueMatches>128}>
+        <View class="px-5 py-2 flex-row items-center gap-2 border-t border-line">
+          <Text class={`${font.caption} text-muted-foreground tabular-nums flex-1`}>{m().resultsOffset+1}–{m().resultsOffset+rows().length} of {m().catalogueMatches}</Text>
+          <Control label="Previous" compact disabled={!m().resultsOffset} onPress={()=>props.send("searchCatalogue",{offset:Math.max(0,m().resultsOffset-128)})}/>
+          <Control label="Next" compact disabled={m().resultsOffset+rows().length>=m().catalogueMatches} onPress={()=>props.send("searchCatalogue",{offset:m().resultsOffset+128})}/>
+        </View>
+      </If>
     </If>
-  </View></Scroll>;
+  </View>;
 }
 
-export function ResourceWorkflowPage(props:{model:ResourceWorkflowView;send:SendWorkflow;openType:(type:ResourceTypeView)=>void}) {
+export function ResourceWorkflowPage(props:{countForKind:(id:number)=>TypeCountView|null;model:ResourceWorkflowView;send:SendWorkflow;openType:(type:ResourceTypeView)=>void}) {
   // One bounded presentation snapshot survives only to draw the inspector exit.
   // The host immediately disables its actions/AX when the accepted preview closes.
   const preview=signal(props.model);
@@ -359,8 +420,7 @@ export function ResourceWorkflowPage(props:{model:ResourceWorkflowView;send:Send
   return <View class="flex-1 min-w-0 min-h-0 bg-background">
     <InertWhen when={props.model.editing||props.model.activePage!=null}><View accessibilityElementsHidden={props.model.editing||props.model.activePage!=null} class={`flex-1 min-h-0 ${props.model.editing||props.model.activePage!=null?"hidden":""}`}>
       <If when={props.model.selectedResource} else={<View class="flex-1 min-h-0">
-        <ScopeHeader title="Resource types" count={props.model.catalogueTotal?String(props.model.catalogueTotal):undefined} tools={<Control compact icon="refresh-cw" label="Refresh types" disabled={props.model.loading||props.model.state==="Disconnected"} onPress={()=>props.send("refreshCatalogue")}/>}/>
-        <TypeList model={props.model} openType={props.openType} send={props.send}/>
+        <TypeList model={props.model} openType={props.openType} send={props.send} countForKind={props.countForKind}/>
       </View>}>
         <ScopeHeader title={props.model.selectedResource?typeTitle(props.model.selectedResource):""} count={count()}
           tools={<View class="flex-row items-center gap-1"><If when={props.model.selectedResource?.creatable}><IconButton regular icon="plus" label={`New ${props.model.selectedResource?.kind}`} tooltip={`New ${props.model.selectedResource?.kind} (⌘N)`} onPress={()=>props.send("newResource",{id:props.model.selectedType??undefined,namespaces:props.model.namespaces.length===1?props.model.namespaces:undefined})}/></If><Control compact icon="refresh-cw" label="Refresh" accessibilityLabel="Refresh list" disabled={props.model.loading} onPress={()=>props.send("selectType",{id:props.model.selectedType??undefined})}/></View>}>

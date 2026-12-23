@@ -6,11 +6,12 @@ license.workspace = true
 publish.workspace = true
 
 [dependencies]
+base64 = "0.22"
 kithscope-core = { path = "../kithscope-core" }
 kithscope-kube = { path = "../kithscope-kube" }
-nsh-core = { git = "https://github.com/longbridge/nsh", rev = "138a434c038b0d7604eb8eaf82719aeb882629b2" }
-nsh-base = { git = "https://github.com/longbridge/nsh", rev = "138a434c038b0d7604eb8eaf82719aeb882629b2", default-features = false, features = ["editor", "highlight", "plot", "term"] }
-nsh-engine = { git = "https://github.com/longbridge/nsh", rev = "138a434c038b0d7604eb8eaf82719aeb882629b2", default-features = false, features = ["js-core"] }
+nsh-core = { git = "https://github.com/longbridge/nsh", rev = "b799cb02bf7b01ffec81b2d2df6b42fee56f9b74" }
+nsh-base = { git = "https://github.com/longbridge/nsh", rev = "b799cb02bf7b01ffec81b2d2df6b42fee56f9b74", default-features = false, features = ["editor", "highlight", "plot", "term"] }
+nsh-engine = { git = "https://github.com/longbridge/nsh", rev = "b799cb02bf7b01ffec81b2d2df6b42fee56f9b74", default-features = false, features = ["js-core"] }
 hashbrown = { version = "=0.17.1", default-features = false, features = ["equivalent"] }
 serde_json = "1"
 serde-saphyr = "=0.0.29"
@@ -23,20 +24,19 @@ jiff = "=0.2.38"
 
 [target.'cfg(target_os = "macos")'.dependencies]
 # `svg` draws the Lucide icons: NSH 0.6+ makes it an optional default feature.
-nsh-platform-macos = { git = "https://github.com/longbridge/nsh", rev = "138a434c038b0d7604eb8eaf82719aeb882629b2", default-features = false, features = ["svg", "updater"] }
+nsh-platform-macos = { git = "https://github.com/longbridge/nsh", rev = "b799cb02bf7b01ffec81b2d2df6b42fee56f9b74", default-features = false, features = ["svg", "updater"] }
 objc2-app-kit = { version = "=0.3.2", default-features = false, features = ["NSWorkspace"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
-nsh-platform-linux = { git = "https://github.com/longbridge/nsh", rev = "138a434c038b0d7604eb8eaf82719aeb882629b2", default-features = false, features = ["js", "svg"] }
+nsh-platform-linux = { git = "https://github.com/longbridge/nsh", rev = "b799cb02bf7b01ffec81b2d2df6b42fee56f9b74", default-features = false, features = ["js", "svg"] }
 
 [target.'cfg(target_os = "windows")'.dependencies]
-nsh-platform-windows = { git = "https://github.com/longbridge/nsh", rev = "138a434c038b0d7604eb8eaf82719aeb882629b2", default-features = false, features = ["js", "svg"] }
+nsh-platform-windows = { git = "https://github.com/longbridge/nsh", rev = "b799cb02bf7b01ffec81b2d2df6b42fee56f9b74", default-features = false, features = ["js", "svg"] }
 
 [target.'cfg(target_os = "macos")'.dev-dependencies]
 # The synthetic comparison retains the earlier TextKit reader as its reference.
 objc2-app-kit = { version = "=0.3.2", default-features = false, features = ["NSLayoutManager", "NSClipView"] }
 
 [dev-dependencies]
-nsh-testing = { git = "https://github.com/longbridge/nsh", rev = "138a434c038b0d7604eb8eaf82719aeb882629b2", default-features = false }
+nsh-testing = { git = "https://github.com/longbridge/nsh", rev = "b799cb02bf7b01ffec81b2d2df6b42fee56f9b74", default-features = false }
 rcgen = { version = "0.14", default-features = false, features = ["ring", "pem", "crypto"] }
-base64 = "0.22"

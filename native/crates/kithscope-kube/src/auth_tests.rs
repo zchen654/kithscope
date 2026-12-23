@@ -1,14 +1,14 @@
 use super::*;
 #[cfg(unix)]
 #[path = "cloud_auth_tests.rs"]
-mod cloud_simulation;
+pub(super) mod cloud_simulation;
 use serde_json::json;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 static NEXT: AtomicUsize = AtomicUsize::new(0);
-struct Fixture(PathBuf);
+pub(super) struct Fixture(pub(super) PathBuf);
 impl Fixture {
-    fn new() -> Self {
+    pub(super) fn new() -> Self {
         let path = std::env::temp_dir().join(format!(
             "kithscope-auth-owned-{}-{}",
             std::process::id(),
@@ -22,7 +22,7 @@ impl Fixture {
         std::fs::write(&path, body).unwrap();
         path
     }
-    fn helper(&self, body: &str) -> PathBuf {
+    pub(super) fn helper(&self, body: &str) -> PathBuf {
         let path = self.file("synthetic-helper", &format!("#!/bin/sh\n{body}\n"));
         #[cfg(unix)]
         {

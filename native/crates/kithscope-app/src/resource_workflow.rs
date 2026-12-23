@@ -10,6 +10,7 @@ const MAX_PAGES: usize = 12;
 const MAX_DOCUMENT: usize = 4 * 1024 * 1024;
 const MAX_EDIT: usize = 1024 * 1024;
 const DOCUMENT_PAGE: usize = 32 * 1024;
+const OVERVIEW_METRICS_OWNER: u32 = u32::MAX - 10;
 const DISCOVERY_OWNER: u32 = u32::MAX - 1;
 /// Opening an object Needs attention names.
 const ATTENTION_OWNER: u32 = u32::MAX - 5;
@@ -29,6 +30,7 @@ pub enum ResourceWorkflowAction {
     SetNamespaces,
     SetSearch,
     SetSort,
+    SortNodes,
     RowPage,
     SelectRow,
     OpenSelected,
@@ -95,6 +97,10 @@ pub struct ClusterSummaryView {
     pub nodes: Option<u32>,
     pub nodes_ready: Option<u32>,
     pub nodes_cordoned: Option<u32>,
+    pub node_usage: Vec<crate::node_usage::NodePreview>,
+    pub node_message: String,
+    pub node_sort: String,
+    pub node_descending: bool,
 }
 /// A sidebar kind's size, counted in the background (`limit=1` plus the
 /// server's remaining-item count).
@@ -716,9 +722,40 @@ fn count_health(snapshot: &api::ResourceSnapshot, resource: &api::ResourceType) 
     count.total = Some(snapshot.objects.len() as u32);
     count
 }
+/// An index belongs to one snapshot, sort choice and (for usage) metric
+/// reading. A sort never starts a Kubernetes request or copies whole objects.
+struct PageOrder {
+    key: String,
+    descending: bool,
+    cached: Option<Arc<[usize]>>,
+    metrics: Option<Arc<ListMetrics>>,
+}
+impl PageOrder {
+    fn resolve(
+        self,
+        snapshot: &api::ResourceSnapshot,
+        resource: &api::ResourceType,
+    ) -> Option<Arc<[usize]>> {
+        if self.key.is_empty() {
+            return None;
+        }
+        if let Some(order) = self.cached {
+            return Some(order);
+        }
+        let memory = self.key == "memory";
+        Some(
+            service::resource_order(snapshot, &self.key, self.descending, |object| {
+                let used = self.metrics.as_ref()?.usage_for(resource, object)?;
+                if memory { used.1 } else { used.0 }
+            })
+            .into(),
+        )
+    }
+}
 /// One page of a list snapshot as rows, formatted at `now`.
 struct Projected {
     page: service::ResourcePage,
+    order: Option<Arc<[usize]>>,
     printer: Option<Arc<Printer>>,
     now: u64,
     /// When its first relative text (Age included) next reads differently.
@@ -730,16 +767,22 @@ fn project_page(
     offset: usize,
     printer: Option<Arc<Printer>>,
     now: u64,
+    order: PageOrder,
 ) -> Result<Projected, kithscope_kube::Error> {
+    let order = order.resolve(snapshot, resource);
     let offset = offset.min(snapshot.objects.len().saturating_sub(1));
     let (page, due) = kithscope_kube::columns::relative::at(now as i64, || {
-        let mut page = service::resource_page(snapshot, resource, offset, PAGE_ROWS)?;
+        let mut page = service::resource_page_ordered(
+            snapshot,
+            resource,
+            offset,
+            PAGE_ROWS,
+            order.as_deref(),
+        )?;
         if let Some(printer) = &printer {
-            for (row, object) in page
-                .rows
-                .iter_mut()
-                .zip(snapshot.objects.iter().skip(page.offset))
-            {
+            for (i, row) in page.rows.iter_mut().enumerate() {
+                let at = page.offset + i;
+                let object = &snapshot.objects[order.as_ref().map_or(at, |p| p[at])];
                 row.cells = printer.cells(object);
                 row.tones.clear();
             }
@@ -755,6 +798,7 @@ fn project_page(
     let due = ages.chain(due).min().map(|t| t.max(0) as u64);
     Ok(Projected {
         page,
+        order,
         printer,
         now,
         due,
@@ -827,6 +871,9 @@ pub struct ResourceWorkflowView {
     pub navigation_types: Vec<ResourceTypeView>,
     pub catalogue_offset: u32,
     pub catalogue_search: String,
+    /// Scope of the type browser, independent of the workspace namespace.
+    pub catalogue_scope: String,
+    pub results_offset: u32,
     pub catalogue_results: Vec<ResourceTypeView>,
     pub catalogue_matches: u32,
     pub catalogue_total: u32,
@@ -1162,35 +1209,82 @@ struct NodeUsage {
     stale: bool,
 }
 
-/// metrics-server's CPU cores and memory bytes for each Node, by name.
-pub(crate) type NodeSamples = BTreeMap<String, (Option<f64>, Option<f64>)>;
-/// Node samples for the Nodes list, by name, from one connection.
-#[derive(Clone, Debug, PartialEq)]
-struct NodeMetrics {
-    connection: String,
-    samples: NodeSamples,
+type Usage = (Option<f64>, Option<f64>);
+pub(crate) type NodeSamples = BTreeMap<String, (kithscope_kube::metrics::SampleIdentity, Usage)>;
+/// Index once on the metrics worker. Narrow a selector by its rarest
+/// label, then intersect the remaining posting lists. Indices are local to
+/// this namespace and are appended in increasing order.
+#[derive(Debug, Default, PartialEq)]
+struct NamespaceSamples {
+    usage: Vec<Usage>,
+    labels: BTreeMap<String, BTreeMap<String, Vec<usize>>>,
 }
 
-/// Each namespace's Pod samples: labels, CPU cores and memory bytes.
-pub(crate) type PodSamples =
-    BTreeMap<String, Vec<(BTreeMap<String, String>, Option<f64>, Option<f64>)>>;
+#[derive(Debug, Default, PartialEq)]
+pub(crate) struct PodSamples {
+    namespaces: BTreeMap<String, NamespaceSamples>,
+    by_name: BTreeMap<(String, String, String), Usage>,
+}
+impl PodSamples {
+    pub(crate) fn index(samples: Arc<crate::overview_metrics::UsageMap>) -> Self {
+        let mut result = Self::default();
+        let mut samples: Vec<_> = Arc::unwrap_or_clone(samples).into_iter().collect();
+        // Stable indices make equal refreshes compare equal, regardless of
+        // the metrics response and hash order.
+        samples.sort_unstable_by(|a, b| a.0.cmp(&b.0));
+        for ((namespace, name), sample) in samples {
+            let group = result.namespaces.entry(namespace.clone()).or_default();
+            let usage = (sample.cpu_cores, sample.memory_bytes);
+            let id = group.usage.len();
+            group.usage.push(usage);
+            for (key, value) in sample.labels {
+                group
+                    .labels
+                    .entry(key)
+                    .or_default()
+                    .entry(value)
+                    .or_default()
+                    .push(id);
+            }
+            if let Some(uid) = sample.identity.uid {
+                result.by_name.insert((namespace, name, uid), usage);
+            }
+        }
+        result
+    }
+
+    fn selected(&self, namespace: &str, selector: &BTreeMap<String, String>) -> Option<Usage> {
+        let group = self.namespaces.get(namespace)?;
+        let mut matches = selector
+            .iter()
+            .map(|(key, value)| group.labels.get(key)?.get(value))
+            .collect::<Option<Vec<_>>>()?;
+        matches.sort_unstable_by_key(|ids| ids.len());
+        let (candidates, rest) = matches.split_first()?;
+        let sum = crate::overview_metrics::sum_usage(
+            candidates
+                .iter()
+                .filter(|id| rest.iter().all(|ids| ids.binary_search(id).is_ok()))
+                .map(|&id| group.usage[id]),
+        );
+        (sum.0.is_some() || sum.1.is_some()).then_some(sum)
+    }
+}
+
 /// Pod samples for a workload list to sum by selector, from one connection and
 /// namespace scope.
 #[derive(Clone, Debug, PartialEq)]
 struct WorkloadMetrics {
     connection: String,
     namespaces: Vec<String>,
-    pods: PodSamples,
+    pods: Arc<PodSamples>,
 }
-/// A Pod's usage by namespace and name.
-pub(crate) type PodUsage = BTreeMap<(String, String, String), (Option<f64>, Option<f64>)>;
 /// One connection's latest list samples: Nodes by name, or Pods (by labels for
 /// workload sums and by name for Pod rows).
 #[derive(Clone, Debug, Default, PartialEq)]
 struct ListMetrics {
     nodes: Option<NodeSamples>,
-    pods: Option<PodSamples>,
-    by_name: PodUsage,
+    pods: Option<Arc<PodSamples>>,
 }
 /// Workloads whose lists sum their Pods' usage by `matchLabels`.
 fn sums_pod_usage(resource: &api::ResourceType) -> bool {
@@ -1204,15 +1298,46 @@ fn workload_usage(metrics: &WorkloadMetrics, row: &Row) -> Option<(Option<f64>, 
     pods_usage(&metrics.pods, row)
 }
 /// A workload row's Pods summed by its `matchLabels` selector.
-fn pods_usage(pods: &PodSamples, row: &Row) -> Option<(Option<f64>, Option<f64>)> {
-    let selector = row.selector.as_ref()?;
-    let sum = crate::overview_metrics::sum_usage(
-        pods.get(&row.namespace)?
-            .iter()
-            .filter(|(labels, _, _)| selector.iter().all(|(k, v)| labels.get(k) == Some(v)))
-            .map(|(_, c, m)| (*c, *m)),
-    );
-    (sum.0.is_some() || sum.1.is_some()).then_some(sum)
+fn pods_usage(pods: &PodSamples, row: &Row) -> Option<Usage> {
+    pods.selected(&row.namespace, row.selector.as_ref()?)
+}
+
+impl ListMetrics {
+    fn node_usage(&self, name: &str, uid: &str, created: Option<i64>) -> Option<Usage> {
+        let (identity, usage) = self.nodes.as_ref()?.get(name)?;
+        // Creation in the table is whole seconds. Only a complete window
+        // after that second can stand in for an absent sample UID.
+        identity
+            .matches(
+                Some(uid),
+                created.map(|s| (i128::from(s) + 1) * 1_000_000_000),
+            )
+            .then_some(*usage)
+    }
+    fn usage_for(&self, resource: &api::ResourceType, object: &serde_json::Value) -> Option<Usage> {
+        let meta = &object["metadata"];
+        let name = meta["name"].as_str()?;
+        let uid = meta["uid"].as_str()?;
+        if resource.group.is_empty() && resource.kind == "Node" {
+            let created = meta["creationTimestamp"]
+                .as_str()
+                .and_then(|v| v.parse::<jiff::Timestamp>().ok())
+                .map(|t| t.as_second());
+            return self.node_usage(name, uid, created);
+        }
+        let namespace = meta["namespace"].as_str()?;
+        if resource.group.is_empty() && resource.kind == "Pod" {
+            return self
+                .pods
+                .as_ref()?
+                .by_name
+                .get(&(namespace.into(), name.into(), uid.into()))
+                .copied();
+        }
+        self.pods
+            .as_ref()?
+            .selected(namespace, &service::workload_selector(resource, object)?)
+    }
 }
 
 struct State {
@@ -1245,16 +1370,22 @@ struct State {
     attention: AttentionListView,
     /// The connection and namespaces Overview's answers are for.
     overview_scope: Option<(kithscope_kube::Stamp, Vec<String>)>,
+    node_ranks: Arc<crate::node_usage::NodeRanks>,
     node_usage: Option<NodeUsage>,
-    node_metrics: Option<NodeMetrics>,
     workload_metrics: Option<WorkloadMetrics>,
     /// Every listed connection's samples for list cells, by connection id.
-    list_metrics: BTreeMap<String, ListMetrics>,
+    list_metrics: BTreeMap<String, Arc<ListMetrics>>,
+    /// Indices only. Reuse across virtual pages and age ticks.
+    order: Option<Arc<[usize]>>,
     engine: Option<api::ResourceEngine>,
     discovery: Option<api::DiscoverySnapshot>,
     catalogue: Vec<(u32, api::ResourceType)>,
     catalogue_offset: usize,
     catalogue_search: String,
+    catalogue_scope: Option<bool>,
+    results_offset: usize,
+    /// Discovery indices, computed once per search rather than every frame.
+    matches: Vec<usize>,
     selected_type: Option<u32>,
     /// The browsing connection's namespace selection.
     namespaces: Vec<String>,
@@ -1329,15 +1460,19 @@ impl Default for State {
             named_pods: Vec::new(),
             attention: AttentionListView::default(),
             overview_scope: None,
+            node_ranks: Arc::default(),
             node_usage: None,
-            node_metrics: None,
             workload_metrics: None,
             list_metrics: BTreeMap::new(),
+            order: None,
             engine: None,
             discovery: None,
             catalogue: vec![],
             catalogue_offset: 0,
             catalogue_search: String::new(),
+            catalogue_scope: None,
+            results_offset: 0,
+            matches: Vec::new(),
             selected_type: None,
             namespaces: vec![],
             query: api::ResourceQuery::default(),
@@ -1385,6 +1520,18 @@ impl State {
     }
     fn list_namespaces(&self, namespaced: bool) -> &[String] {
         if namespaced { &self.namespaces } else { &[] }
+    }
+    fn page_order(&self) -> PageOrder {
+        PageOrder {
+            key: self.query.sort.clone(),
+            descending: self.query.descending,
+            cached: self.order.clone(),
+            metrics: self
+                .connection
+                .as_ref()
+                .and_then(|c| self.list_metrics.get(&*c.id))
+                .cloned(),
+        }
     }
     /// A list's cache key: its type, scope and query.
     fn list_key(&self, resource: &api::ResourceType) -> String {
@@ -1475,9 +1622,36 @@ impl State {
             .then(|| self.type_counts.get(&id).map(|c| c.total))
             .flatten()
     }
-    /// Discovery assigns fresh IDs. A count for the old catalogue cannot be
-    /// used by any new kind, even on the same connection and namespace scope.
+    /// Filter all discovered types before cutting pages, including CRDs.
+    fn filter_catalogue(&mut self, scope: Option<&str>, text: Option<String>) {
+        if let Some(value) = scope {
+            self.catalogue_scope = match value {
+                "namespaced" => Some(true),
+                "cluster" => Some(false),
+                _ => None,
+            };
+        }
+        if let Some(text) = text {
+            self.catalogue_search = text.chars().take(1024).collect();
+        }
+        self.results_offset = 0;
+        self.matches = self
+            .catalogue
+            .iter()
+            .enumerate()
+            .filter(|(_, (_, resource))| {
+                self.catalogue_scope
+                    .is_none_or(|ns| ns == resource.namespaced)
+                    && (self.catalogue_search.is_empty()
+                        || catalogue_matches(resource, &self.catalogue_search))
+            })
+            .map(|(index, _)| index)
+            .collect();
+    }
+
     fn clear_catalogue(&mut self) {
+        self.results_offset = 0;
+        self.matches.clear();
         self.catalogue.clear();
         self.type_views.clear();
         self.counts_token += 1;
@@ -1632,6 +1806,8 @@ pub struct Controller {
     data: Stored<State>,
     revision: Signal<u64>,
     count_revision: Signal<(u64, Option<u32>)>,
+    /// Epoch for which discovery advertised a non-persistent SelfSubjectReview.
+    pub(crate) identity_review: Signal<Option<u64>>,
     runtime: Stored<tokio::runtime::Handle>,
     owner: Owner,
     jobs: Stored<Jobs>,
@@ -1684,6 +1860,7 @@ impl Controller {
             data: stored(State::default()),
             revision: signal(0),
             count_revision: signal((0, None)),
+            identity_review: signal(None),
             runtime: stored(runtime),
             owner: Owner::current(),
             jobs: stored(Jobs(BTreeMap::new())),
@@ -1819,94 +1996,73 @@ impl Controller {
         self,
         connection: String,
         namespaces: Vec<String>,
-        pods: Option<(PodSamples, PodUsage)>,
+        pods: Option<PodSamples>,
         cleared: bool,
     ) {
-        let listed = if cleared {
-            Some(ListMetrics::default())
-        } else {
-            pods.as_ref().map(|(samples, by_name)| ListMetrics {
-                nodes: None,
-                pods: Some(samples.clone()),
-                by_name: by_name.clone(),
-            })
-        };
-        if let Some(listed) = listed
-            && self
-                .data
-                .with(|s| s.list_metrics.get(&connection) != Some(&listed))
-        {
-            self.data
-                .with(|s| s.list_metrics.insert(connection.clone(), listed));
-            self.changed();
-        }
-        let is_primary = self
-            .data
-            .with(|s| s.connection.as_ref().is_some_and(|c| *c.id == *connection));
-        if !is_primary {
+        let active = self
+            .usage_lists()
+            .iter()
+            .any(|(c, scope)| *c.id == *connection && scope.as_ref() == Some(&namespaces));
+        if !active {
             return;
         }
-        let pods = pods.map(|(samples, _)| samples);
-        let next = if cleared {
-            None
-        } else if let Some(pods) = pods {
-            Some(WorkloadMetrics {
-                connection,
+        let next = match pods {
+            Some(pods) => ListMetrics {
+                pods: Some(Arc::new(pods)),
+                ..Default::default()
+            },
+            None if cleared => ListMetrics::default(),
+            None => return,
+        };
+        self.data.with(|s| {
+            s.workload_metrics = next.pods.clone().map(|pods| WorkloadMetrics {
+                connection: connection.clone(),
                 namespaces,
                 pods,
             })
-        } else {
-            return;
-        };
-        if self.data.with(|s| s.workload_metrics != next) {
-            self.data.with(|s| s.workload_metrics = next);
-            self.changed();
-        }
+        });
+        self.publish_metrics(connection, next);
     }
-    /// New Node samples by name; `None` keeps the shown ones (a failed refresh
-    /// never blanks them). Denied or missing metrics clear them.
     pub(crate) fn set_node_metrics(
         self,
         connection: String,
         samples: Option<NodeSamples>,
         cleared: bool,
     ) {
-        let listed = if cleared {
-            Some(ListMetrics::default())
-        } else {
-            samples.as_ref().map(|nodes| ListMetrics {
-                nodes: Some(nodes.clone()),
-                ..Default::default()
-            })
-        };
-        if let Some(listed) = listed
-            && self
-                .data
-                .with(|s| s.list_metrics.get(&connection) != Some(&listed))
-        {
-            self.data
-                .with(|s| s.list_metrics.insert(connection.clone(), listed));
-            self.changed();
-        }
         if !self
-            .data
-            .with(|s| s.connection.as_ref().is_some_and(|c| *c.id == *connection))
+            .usage_lists()
+            .iter()
+            .any(|(c, scope)| *c.id == *connection && scope.is_none())
         {
             return;
         }
-        let next = if cleared {
-            None
-        } else if let Some(samples) = samples {
-            Some(NodeMetrics {
+        if samples.is_some() || cleared {
+            self.publish_metrics(
                 connection,
-                samples,
-            })
-        } else {
-            return;
-        };
-        if self.data.with(|s| s.node_metrics != next) {
-            self.data.with(|s| s.node_metrics = next);
-            self.changed();
+                ListMetrics {
+                    nodes: samples,
+                    ..Default::default()
+                },
+            );
+        }
+    }
+    fn publish_metrics(self, connection: String, next: ListMetrics) {
+        let changed = self.data.with(|s| {
+            if s.list_metrics.get(&connection).map(AsRef::as_ref) == Some(&next) {
+                return None;
+            }
+            s.list_metrics.insert(connection, Arc::new(next));
+            let sorted = matches!(s.query.sort.as_str(), "cpu" | "memory");
+            if sorted {
+                s.order = None;
+            }
+            Some(sorted && s.snapshot.is_some())
+        });
+        match changed {
+            // Publish the refreshed order and cells together.
+            Some(true) => self.project(),
+            Some(false) => self.changed(),
+            None => {}
         }
     }
     /// The list's CPU and Memory cells, once metrics-server answered for this
@@ -1931,7 +2087,12 @@ impl Controller {
             };
             // The columns show once the connection answered; rows another
             // scope's samples do not cover read "—".
-            if !s.list_metrics.get(&*primary.id).is_some_and(answered) {
+            if !s
+                .list_metrics
+                .get(&*primary.id)
+                .map(Arc::as_ref)
+                .is_some_and(answered)
+            {
                 return None;
             }
             let dash = || ("—".to_owned(), "—".to_owned());
@@ -1947,10 +2108,8 @@ impl Controller {
                         };
                         if node {
                             let (cpu, memory) = metrics
-                                .nodes
-                                .as_ref()
-                                .and_then(|n| n.get(&row.name).copied())
-                                .unwrap_or((None, None));
+                                .node_usage(&row.name, &row.uid, row.created)
+                                .unwrap_or_default();
                             return (
                                 cpu.map_or_else(
                                     || "—".into(),
@@ -1972,8 +2131,15 @@ impl Controller {
                         }
                         let used = if pod {
                             metrics
-                                .by_name
-                                .get(&(row.namespace.clone(), row.name.clone(), row.uid.clone()))
+                                .pods
+                                .as_ref()
+                                .and_then(|pods| {
+                                    pods.by_name.get(&(
+                                        row.namespace.clone(),
+                                        row.name.clone(),
+                                        row.uid.clone(),
+                                    ))
+                                })
                                 .copied()
                                 .filter(|(c, m)| c.is_some() || m.is_some())
                         } else {
@@ -2077,7 +2243,11 @@ impl Controller {
         {
             task.abort();
         }
-        self.data.with(|s| s.subscription = None);
+        self.data.with(|s| {
+            s.subscription = None;
+            s.snapshot = None;
+            s.order = None;
+        });
     }
     fn close_ephemeral(self) {
         let ids = self.data.with(|s| {
@@ -2094,6 +2264,7 @@ impl Controller {
     /// Watches Nodes and Deployments for Overview's cards; `false` drops the
     /// watches. Counts are made off the UI thread.
     fn watch_overview(self, on: bool) {
+        self.cancel_owner(OVERVIEW_METRICS_OWNER);
         let plan = self.data.with(|s| {
             s.overview_on = on;
             s.summary_token += 1;
@@ -2108,6 +2279,7 @@ impl Controller {
             if s.overview_scope != scope {
                 s.overview_scope = scope;
                 s.summary = Default::default();
+                s.node_ranks = Arc::default();
                 s.named.clear();
                 s.warning_groups.clear();
                 s.warning_total = 0;
@@ -2416,10 +2588,16 @@ impl Controller {
                                 revision: 0,
                                 objects: Arc::new(objects),
                             };
-                            compute(&snapshot)
+                            let nodes = (resource.group.is_empty()
+                                && resource.kind == "Node"
+                                && matches!(snapshot.state, api::ResourceState::Ready))
+                            .then(|| crate::node_usage::overview_nodes(&snapshot.objects));
+                            (compute(&snapshot), nodes)
                         })
                     });
-                    let Ok(answer) = task.await else { break };
+                    let Ok((answer, nodes)) = task.await else {
+                        break;
+                    };
                     if !c.data.with(|s| {
                         if s.summary_token != token {
                             return false;
@@ -2429,11 +2607,57 @@ impl Controller {
                     }) {
                         break;
                     }
+                    if let Some(nodes) = nodes {
+                        c.refresh_node_usage(token, nodes);
+                    }
                     c.changed();
                     timer(std::time::Duration::from_secs(15)).await;
                 }
             })
         });
+    }
+    /// Keep the last good sample across refreshes, but never across UIDs.
+    fn refresh_node_usage(self, token: u64, nodes: Vec<crate::node_usage::Allocation>) {
+        let (connection, previous) = self.data.with(|s| {
+            if nodes.is_empty() {
+                s.summary.node_usage.clear();
+                s.summary.node_message.clear();
+                s.node_ranks = Arc::default();
+            } else if s.summary.node_usage.is_empty() {
+                s.summary.node_usage = nodes.iter().take(5).map(|n| n.row.clone()).collect();
+            }
+            (s.connection.clone(), s.node_ranks.clone())
+        });
+        self.cancel_owner(OVERVIEW_METRICS_OWNER);
+        let Some(connection) = connection.filter(|_| !nodes.is_empty()) else {
+            return;
+        };
+        self.run(
+            OVERVIEW_METRICS_OWNER,
+            crate::node_usage::overview_metrics(connection, token, nodes, previous),
+            move |c, answer| {
+                c.data.with(|s| {
+                    if s.summary_token != token {
+                        return;
+                    }
+                    match answer {
+                        Ok((rows, message)) => {
+                            s.node_ranks = Arc::new(rows);
+                            s.summary.node_usage = s
+                                .node_ranks
+                                .visible(&s.summary.node_sort, s.summary.node_descending);
+                            s.summary.node_message = message;
+                        }
+                        Err(message) => {
+                            for n in &mut s.summary.node_usage {
+                                n.stale = n.cpu.is_some() || n.memory.is_some();
+                            }
+                            s.summary.node_message = message;
+                        }
+                    }
+                })
+            },
+        );
     }
     /// Watches the browsing cluster's Warning events in the Overview's scope and
     /// keeps the last hour's, grouped, for the Recent warnings card.
@@ -2490,6 +2714,7 @@ impl Controller {
         if same {
             return;
         }
+        self.identity_review.set(None);
         self.close_ephemeral();
         self.stop_browser();
         self.cancel_owner(0);
@@ -2499,9 +2724,13 @@ impl Controller {
             s.discovery_generation += 1;
             s.engine = connection.clone().map(api::ResourceEngine::new);
             s.connection = connection;
+            s.order = None;
+            s.list_metrics.clear();
+            s.workload_metrics = None;
             s.overview_scope = None;
             s.summary_token += 1;
             s.summary = Default::default();
+            s.node_ranks = Arc::default();
             s.attention = Default::default();
             s.warnings = Default::default();
             s.named.clear();
@@ -2514,6 +2743,8 @@ impl Controller {
             s.listed = None;
             s.clear_catalogue();
             s.discovery = None;
+            s.catalogue_scope = None;
+            s.catalogue_search.clear();
             s.selected_type = None;
             s.snapshot = None;
             s.rows = Arc::default();
@@ -2783,6 +3014,20 @@ impl Controller {
                 .catalogue
                 .iter()
                 .find(|(id, _)| Some(*id) == s.selected_type);
+            let type_view = |(id, r): &(u32, api::ResourceType)| ResourceTypeView {
+                id: *id,
+                group: r.group.clone(),
+                version: r.version.clone(),
+                plural: r.plural.clone(),
+                kind: r.kind.clone(),
+                namespaced: r.namespaced,
+                creatable: r.supports("create"),
+                preferred: s
+                    .discovery
+                    .as_ref()
+                    .and_then(|d| d.preferred_versions.get(&r.group))
+                    == Some(&r.version),
+            };
             ResourceWorkflowView {
                 connection: s
                     .connection
@@ -2802,86 +3047,38 @@ impl Controller {
                     .iter()
                     .skip(s.catalogue_offset)
                     .take(PAGE_ROWS)
-                    .map(|(id, r)| ResourceTypeView {
-                        id: *id,
-                        group: r.group.clone(),
-                        version: r.version.clone(),
-                        plural: r.plural.clone(),
-                        kind: r.kind.clone(),
-                        namespaced: r.namespaced,
-                        creatable: r.supports("create"),
-                        preferred: s
-                            .discovery
-                            .as_ref()
-                            .and_then(|d| d.preferred_versions.get(&r.group))
-                            == Some(&r.version),
-                    })
+                    .map(type_view)
                     .collect(),
                 navigation_types: s
                     .catalogue
                     .iter()
                     .filter(|(_, r)| built_in_group(&r.group))
                     .take(256)
-                    .map(|(id, r)| ResourceTypeView {
-                        id: *id,
-                        group: r.group.clone(),
-                        version: r.version.clone(),
-                        plural: r.plural.clone(),
-                        kind: r.kind.clone(),
-                        namespaced: r.namespaced,
-                        creatable: r.supports("create"),
-                        preferred: s
-                            .discovery
-                            .as_ref()
-                            .and_then(|d| d.preferred_versions.get(&r.group))
-                            == Some(&r.version),
-                    })
+                    .map(type_view)
                     .collect(),
                 catalogue_search: s.catalogue_search.clone(),
+                catalogue_scope: match s.catalogue_scope {
+                    Some(true) => "namespaced",
+                    Some(false) => "cluster",
+                    None => "all",
+                }
+                .into(),
+                results_offset: s.results_offset as u32,
                 catalogue_results: s
-                    .catalogue
+                    .matches
                     .iter()
-                    .filter(|(_, r)| catalogue_matches(r, &s.catalogue_search))
+                    .skip(s.results_offset)
                     .take(PAGE_ROWS)
-                    .map(|(id, r)| ResourceTypeView {
-                        id: *id,
-                        group: r.group.clone(),
-                        version: r.version.clone(),
-                        plural: r.plural.clone(),
-                        kind: r.kind.clone(),
-                        namespaced: r.namespaced,
-                        creatable: r.supports("create"),
-                        preferred: s
-                            .discovery
-                            .as_ref()
-                            .and_then(|d| d.preferred_versions.get(&r.group))
-                            == Some(&r.version),
-                    })
+                    .filter_map(|i| s.catalogue.get(*i))
+                    .map(type_view)
                     .collect(),
-                catalogue_matches: s
-                    .catalogue
-                    .iter()
-                    .filter(|(_, r)| catalogue_matches(r, &s.catalogue_search))
-                    .count() as u32,
+                catalogue_matches: s.matches.len() as u32,
                 catalogue_offset: s.catalogue_offset as u32,
                 catalogue_total: s.catalogue.len() as u32,
                 catalogue_generation: s.discovery_generation,
                 canonical_event_type: canonical_event_type(&s.catalogue),
                 selected_type: s.selected_type,
-                selected_resource: selected_type.map(|(id, r)| ResourceTypeView {
-                    id: *id,
-                    group: r.group.clone(),
-                    version: r.version.clone(),
-                    plural: r.plural.clone(),
-                    kind: r.kind.clone(),
-                    namespaced: r.namespaced,
-                    creatable: r.supports("create"),
-                    preferred: s
-                        .discovery
-                        .as_ref()
-                        .and_then(|d| d.preferred_versions.get(&r.group))
-                        == Some(&r.version),
-                }),
+                selected_resource: selected_type.map(type_view),
                 namespaces: s
                     .list_namespaces(selected_type.is_some_and(|(_, resource)| resource.namespaced))
                     .to_vec(),
@@ -3167,6 +3364,10 @@ impl Controller {
         match command.action {
             RefreshCatalogue => self.discover(),
             ShowCatalogue => {
+                if let Some(scope) = command.value.as_deref() {
+                    self.data
+                        .with(|s| s.filter_catalogue(Some(scope), Some(String::new())));
+                }
                 self.close_ephemeral();
                 self.stop_browser();
                 self.cancel_owner(0);
@@ -3176,6 +3377,9 @@ impl Controller {
                             .insert(id, (s.namespaces.clone(), s.query.clone(), s.row_offset));
                     }
                     s.selected_type = None;
+                    if let Some(edit) = &mut s.edit {
+                        edit.visible = false;
+                    }
                     s.active_page = None;
                     s.generation = s.next_generation();
                     s.snapshot = None;
@@ -3199,12 +3403,13 @@ impl Controller {
                 });
             }
             SearchCatalogue => self.data.with(|s| {
-                s.catalogue_search = command
-                    .text
-                    .unwrap_or_default()
-                    .chars()
-                    .take(1024)
-                    .collect::<String>();
+                if let Some(offset) = command.offset {
+                    s.results_offset = (offset as usize).min(s.matches.len().saturating_sub(1))
+                        / PAGE_ROWS
+                        * PAGE_ROWS;
+                } else {
+                    s.filter_catalogue(command.value.as_deref(), command.text);
+                }
             }),
             CataloguePage => self.data.with(|s| {
                 s.catalogue_offset =
@@ -3245,6 +3450,9 @@ impl Controller {
                     } else {
                         0
                     };
+                    if let Some(edit) = &mut s.edit {
+                        edit.visible = false;
+                    }
                     s.active_page = None;
                     true
                 });
@@ -3260,29 +3468,60 @@ impl Controller {
                 });
                 self.subscribe();
             }
+            SortNodes => self.data.with(|s| {
+                let key = command.value.unwrap_or_default();
+                if !matches!(key.as_str(), "" | "name" | "cpu" | "memory") {
+                    return;
+                }
+                s.summary.node_sort = key;
+                s.summary.node_descending = command.enabled.unwrap_or(false);
+                let nodes = s
+                    .node_ranks
+                    .visible(&s.summary.node_sort, s.summary.node_descending);
+                if !nodes.is_empty() {
+                    s.summary.node_usage = nodes;
+                }
+            }),
             SetSort => {
-                let value = command.value.unwrap_or_default();
-                let column = self.data.with(|s| {
-                    s.selected_resource().is_some_and(|r| {
-                        kithscope_kube::columns::sortable(&r.group, &r.kind, &value)
-                            || s.printer(&r).flatten().is_some_and(|p| p.sortable(&value))
-                    })
+                let key = command.value.unwrap_or_default();
+                let changed = self.data.with(|s| {
+                    let Some(r) = s.selected_resource() else {
+                        return false;
+                    };
+                    let valid = match key.as_str() {
+                        ""
+                        | "/metadata/name"
+                        | "/metadata/namespace"
+                        | "/metadata/creationTimestamp"
+                        | "summary" => true,
+                        "health" => service::reports_health(&r.group, &r.kind),
+                        "cpu" | "memory" => {
+                            sums_pod_usage(&r)
+                                || r.group.is_empty() && matches!(r.kind.as_str(), "Pod" | "Node")
+                        }
+                        _ => {
+                            kithscope_kube::columns::sortable(&r.group, &r.kind, &key)
+                                || s.printer(&r).flatten().is_some_and(|p| p.sortable(&key))
+                        }
+                    };
+                    if !valid {
+                        return false;
+                    }
+                    s.query.descending = !key.is_empty() && command.enabled.unwrap_or(false);
+                    s.query.sort = if key.is_empty() {
+                        kithscope_kube::columns::cluster::default_sort(&r.group, &r.kind)
+                            .unwrap_or_default()
+                            .into()
+                    } else {
+                        key
+                    };
+                    s.row_offset = 0;
+                    s.order = None;
+                    s.listed = Some((s.list_key(&r), r));
+                    true
                 });
-                if column
-                    || [
-                        "",
-                        "/metadata/name",
-                        "/metadata/namespace",
-                        "/metadata/creationTimestamp",
-                    ]
-                    .contains(&value.as_str())
-                {
-                    self.data.with(|s| {
-                        s.query.sort = value;
-                        s.query.descending = command.enabled.unwrap_or(false);
-                        s.row_offset = 0;
-                    });
-                    self.subscribe();
+                if changed {
+                    self.project();
                 }
             }
             RowPage => {
@@ -3306,7 +3545,12 @@ impl Controller {
             }
             OpenSelected => self.retain_selected(),
             ShowList => {
-                self.data.with(|s| s.active_page = None);
+                self.data.with(|s| {
+                    s.active_page = None;
+                    if let Some(edit) = &mut s.edit {
+                        edit.visible = false;
+                    }
+                });
                 // An inspector that went stale behind a resource tab reads again.
                 if self.data.with(|s| s.inspector_open) {
                     self.load_section(false);
@@ -3327,7 +3571,12 @@ impl Controller {
             SelectPage => {
                 let accepted = self.data.with(|s| {
                     if s.pages.iter().any(|p| Some(p.id) == command.id) {
+                        // The tab selection and hiding the retained draft must
+                        // land together, even when TSX batches two actions.
                         s.active_page = command.id;
+                        if let Some(edit) = &mut s.edit {
+                            edit.visible = false;
+                        }
                         s.document_offset = 0;
                         true
                     } else {
@@ -3515,7 +3764,6 @@ impl Controller {
             s.selected_type = None;
             s.clear_catalogue();
             s.catalogue_offset = 0;
-            s.catalogue_search.clear();
         });
         self.counts_changed(None);
         let Some((connection, generation)) = self.data.with(|s| {
@@ -3544,6 +3792,7 @@ impl Controller {
                                     s.catalogue.push((id, resource.clone()));
                                 }
                             }
+                            s.filter_catalogue(None, None);
                             s.state = if discovery.failures.is_empty() {
                                 "Ready"
                             } else {
@@ -3557,6 +3806,16 @@ impl Controller {
                                 .map(|f| format!("{}: {}", f.route, f.error.message))
                                 .collect::<Vec<_>>()
                                 .join("\n");
+                            if discovery.resources.iter().any(|resource| {
+                                resource.group == "authentication.k8s.io"
+                                    && resource.version == "v1"
+                                    && resource.plural == "selfsubjectreviews"
+                                    && resource.kind == "SelfSubjectReview"
+                                    && !resource.namespaced
+                                    && resource.verbs.contains("create")
+                            }) {
+                                c.identity_review.set(Some(discovery.stamp.epoch));
+                            }
                             s.discovery = Some(discovery);
                         }
                         Err(error) => {
@@ -3747,6 +4006,7 @@ impl Controller {
             s.listed = Some((key.clone(), resource.clone()));
             s.generation = s.next_generation();
             s.snapshot = None;
+            s.order = None;
             s.selected_row = None;
             let generation = s.generation;
             s.rows = s
@@ -3776,7 +4036,11 @@ impl Controller {
         }) else {
             return;
         };
-        let (engine, resource, ns, query, generation, printer_known) = subscription;
+        let (engine, resource, ns, mut query, generation, printer_known) = subscription;
+        // The subscription provides a stable base order. Presentation order
+        // belongs to this browser, so clicks need no list/watch restart.
+        query.sort.clear();
+        query.descending = false;
         self.run(
             0,
             async move {
@@ -3841,10 +4105,16 @@ impl Controller {
                         break;
                     }
                     let snapshot = receiver.borrow_and_update().clone();
-                    let (offset, projection) = c.data.with(|s| {
+                    let (offset, projection, order) = c.data.with(|s| {
                         s.projection += 1;
+                        // Only a new subscription answer confirms freshness.
+                        // Paging and sorting project this same snapshot.
+                        if matches!(snapshot.state, api::ResourceState::Ready) {
+                            s.confirmed = Some((generation, crate::worker::now()));
+                        }
                         s.snapshot = Some(snapshot.clone());
-                        (s.row_offset, s.projection)
+                        s.order = None;
+                        (s.row_offset, s.projection, s.page_order())
                     });
                     let work_snapshot = snapshot.clone();
                     let work_resource = resource.clone();
@@ -3852,7 +4122,14 @@ impl Controller {
                     let now = c.clock.current();
                     let task = c.runtime.with(|r| {
                         r.spawn(async move {
-                            project_page(&work_snapshot, &work_resource, offset, printer, now)
+                            project_page(
+                                &work_snapshot,
+                                &work_resource,
+                                offset,
+                                printer,
+                                now,
+                                order,
+                            )
                         })
                     });
                     let id = c.next_job.get();
@@ -3875,7 +4152,6 @@ impl Controller {
                     }
                     match result {
                         Ok(Ok(page)) => {
-                            c.data.with(|s| s.snapshot = Some(snapshot));
                             c.install_rows(page);
                         }
                         Ok(Err(error)) => c.data.with(|s| {
@@ -3896,6 +4172,7 @@ impl Controller {
         self,
         Projected {
             page,
+            order,
             printer,
             now,
             due,
@@ -3913,6 +4190,7 @@ impl Controller {
                 return None;
             }
             s.restored = false;
+            s.order = order;
             s.revision += 1;
             let old_uid = s
                 .rows
@@ -3958,9 +4236,6 @@ impl Controller {
                 api::ResourceState::Degraded(e) => ("Degraded", e.to_string()),
                 api::ResourceState::Failed(e) => ("Failed", e.to_string()),
             };
-            if state == "Ready" {
-                s.confirmed = Some((s.generation, crate::worker::now()));
-            }
             let follow = s.inspector_follows(&rows);
             s.state = state.into();
             s.message = message;
@@ -4017,7 +4292,7 @@ impl Controller {
         }
     }
     fn project(self) {
-        let Some((snapshot, resource, offset, generation, projection, printer)) =
+        let Some((snapshot, resource, offset, generation, projection, printer, order)) =
             self.data.with(|s| {
                 s.projection += 1;
                 let snapshot = s.snapshot.clone()?;
@@ -4035,6 +4310,7 @@ impl Controller {
                     s.generation,
                     s.projection,
                     printer,
+                    s.page_order(),
                 ))
             })
         else {
@@ -4044,7 +4320,8 @@ impl Controller {
         self.run(
             0,
             async move {
-                project_page(&snapshot, &resource, offset, printer, now).map_err(|e| e.to_string())
+                project_page(&snapshot, &resource, offset, printer, now, order)
+                    .map_err(|e| e.to_string())
             },
             move |c, result| {
                 if c.data
@@ -4133,7 +4410,7 @@ impl Controller {
     /// page or projection wins; rows keep their ids and the page its
     /// revision, so selection, an open row menu and scrolling stay.
     fn reformat(self, now: u64) {
-        let Some((snapshot, resource, offset, generation, projection, printer)) =
+        let Some((snapshot, resource, offset, generation, projection, printer, order)) =
             self.data.with(|s| {
                 let rows = &s.rows;
                 if rows.now >= now
@@ -4156,6 +4433,7 @@ impl Controller {
                     s.generation,
                     s.projection,
                     printer,
+                    s.page_order(),
                 ))
             })
         else {
@@ -4164,7 +4442,8 @@ impl Controller {
         self.run(
             0,
             async move {
-                project_page(&snapshot, &resource, offset, printer, now).map_err(|e| e.to_string())
+                project_page(&snapshot, &resource, offset, printer, now, order)
+                    .map_err(|e| e.to_string())
             },
             move |c, result| {
                 let Ok(Projected { page, now, due, .. }) = result else {
@@ -5965,6 +6244,49 @@ mod safety_tests {
     use super::*;
 
     #[test]
+    fn workload_index_intersects_labels_within_its_namespace_and_preserves_missing_usage() {
+        use crate::overview_metrics::{PodUsage, UsageMap};
+        let mut samples = UsageMap::default();
+        for (namespace, pod, service, tier, cpu) in [
+            ("a", "one", "api", "canary", Some(0.0)),
+            ("a", "two", "api", "stable", Some(2.0)),
+            ("a", "three", "api", "stable", None),
+            ("a", "four", "db", "stable", Some(3.0)),
+            ("b", "one", "api", "canary", Some(9.0)),
+        ] {
+            samples.insert(
+                (namespace.into(), pod.into()),
+                PodUsage {
+                    labels: BTreeMap::from([
+                        ("service".into(), service.into()),
+                        ("tier".into(), tier.into()),
+                    ]),
+                    cpu_cores: cpu,
+                    memory_bytes: Some(100.0),
+                    ..Default::default()
+                },
+            );
+        }
+        let samples = PodSamples::index(Arc::new(samples));
+        let selector = |tier: &str| {
+            BTreeMap::from([
+                ("service".into(), "api".into()),
+                ("tier".into(), tier.into()),
+            ])
+        };
+        assert_eq!(
+            samples.selected("a", &selector("canary")),
+            Some((Some(0.), Some(100.)))
+        );
+        assert_eq!(
+            samples.selected("a", &selector("stable")),
+            Some((None, Some(200.)))
+        );
+        assert_eq!(samples.selected("b", &selector("stable")), None);
+        assert_eq!(samples.selected("a", &BTreeMap::new()), None);
+    }
+
+    #[test]
     fn rediscovery_discards_obsolete_kind_counts_and_rejects_late_answers_in_the_same_scope() {
         let scope = "benchmark|test";
         let mut state = State {
@@ -6114,6 +6436,39 @@ mod safety_tests {
         assert_eq!(canonical_event_type(&catalogue[2..]), None);
         assert_eq!(catalogue.len(), 3);
     }
+    #[test]
+    fn catalogue_scope_precedes_paging_and_keeps_sidebar_independent() {
+        let mut state = State {
+            catalogue_offset: PAGE_ROWS,
+            ..Default::default()
+        };
+        for i in 0..(PAGE_ROWS * 2 + 3) {
+            state.catalogue.push((
+                i as u32,
+                api::ResourceType {
+                    namespaced: i < PAGE_ROWS,
+                    kind: format!("Widget{i}"),
+                    group: "example.test".into(),
+                    ..Default::default()
+                },
+            ));
+        }
+        state.filter_catalogue(Some("cluster"), None);
+        assert_eq!(state.matches.len(), PAGE_ROWS + 3);
+        assert_eq!(state.matches[0], PAGE_ROWS);
+        assert_eq!(state.matches[PAGE_ROWS], 2 * PAGE_ROWS);
+        state.filter_catalogue(
+            None,
+            Some(format!("example.test Widget{}", 2 * PAGE_ROWS + 2)),
+        );
+        assert_eq!(state.matches, vec![2 * PAGE_ROWS + 2]);
+        state.filter_catalogue(Some("namespaced"), None);
+        assert!(state.matches.is_empty());
+        state.filter_catalogue(None, Some(String::new()));
+        assert_eq!(state.matches.len(), PAGE_ROWS);
+        assert_eq!(state.catalogue_offset, PAGE_ROWS);
+    }
+
     #[test]
     fn catalogue_search_matches_all_words_across_descriptor_fields() {
         let resource = api::ResourceType {

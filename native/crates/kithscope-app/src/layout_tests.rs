@@ -373,6 +373,7 @@ struct Mounted {
     text: Option<String>,
     role: Option<AccessibilityRole>,
     hidden: bool,
+    cursor: nsh_core::Cursor,
     clips: bool,
     overflow: Option<Rect>,
     scroll: bool,
@@ -434,6 +435,7 @@ impl Geometry {
                 MountItem::ViewStyle { id, style } => {
                     let node = self.nodes.entry(*id).or_default();
                     node.hidden = style.hidden;
+                    node.cursor = style.cursor;
                     node.clips = style.overflow_hidden;
                 }
                 MountItem::Overflow { id, extent } => {
@@ -639,11 +641,11 @@ fn actual_tsx_buttons_and_resource_menu_labels_are_vertically_centered() {
             assert_contained(&geometry, "geometry at line 614");
             let (_, navigation) = geometry.button("Overview");
             // Headless reports no window buttons (as in full screen): the title
-            // lane is 2pt under the 6pt sidebar inset, the connection card 56pt,
+            // lane is 2pt under the 6pt sidebar inset, the connection card 50pt,
             // and navigation starts 8pt below it.
             near(
                 navigation.y,
-                72.,
+                66.,
                 "navigation follows the titlebar and connection picker",
             );
             assert!(
@@ -702,9 +704,15 @@ fn actual_tsx_buttons_and_resource_menu_labels_are_vertically_centered() {
             );
             (hit, text)
         };
-        for label in ["Browse Pods", "Browse Deployments"] {
-            assert_centered(label, AccessibilityRole::Button, label);
-        }
+        assert_centered("Browse Pods", AccessibilityRole::Button, "Browse Pods");
+        // The Deployment health card is itself the target now.
+        let geometry = observed.lock().unwrap().clone();
+        let (card, label) = geometry.control_text(
+            "Browse Deployments",
+            AccessibilityRole::Button,
+            "Deployments",
+        );
+        inside(card, label, "Deployments stays inside its clickable card");
         app.press("label:Pods").unwrap();
         app.wait_state("label:Search pods").unwrap();
         app.wait_state("label:Work tab Pods").unwrap();
@@ -744,11 +752,12 @@ fn actual_tsx_buttons_and_resource_menu_labels_are_vertically_centered() {
         app.wait_state("label:Add kubeconfig path").unwrap();
         for (label, value) in [
             ("Use ~/.kube/config", "Use ~/.kube/config"),
-            ("Add kubeconfig", "Choose file"),
+            ("Import kubeconfig", "Import kubeconfig"),
+            ("Connect to cloud", "Connect to cloud"),
             ("Add kubeconfig path", "Add"),
         ] {
             let (hit, text) = assert_centered(label, AccessibilityRole::Button, value);
-            if label != "Add kubeconfig" {
+            if !matches!(label, "Import kubeconfig" | "Connect to cloud") {
                 near(
                     text.x + text.w / 2.,
                     hit.x + hit.w / 2.,
@@ -925,22 +934,97 @@ fn deployment_header_and_columns_stay_inside_each_desktop_viewport() {
 #[test]
 fn column_drag_moves_header_and_survives_sorting() {
     let (mut app, observed) = start(Size::new(px(1440.), px(900.)));
-    let before = observed.lock().unwrap().clone().button("sort:status").1.x;
-    app.drag(
+    let g = observed.lock().unwrap().clone();
+    let before = g.button("sort:status").1.x;
+    let handle = g.id("resize:name", None);
+    let band = g.nodes[&handle].parent.unwrap();
+    let hit = g.root_rect(band).unwrap();
+    assert_eq!(g.root_rect(handle).unwrap(), hit);
+    assert_eq!(g.nodes[&handle].cursor, nsh_core::Cursor::EwResize);
+    assert!(g.button("sort:name").1.right() <= hit.x);
+    for fixed in ["logs", "actions", "spacer", "scrollbar"] {
+        assert!(g.find(&format!("resize:{fixed}"), None).is_empty());
+    }
+    let divider = |app: &Headless| app.screen().view_style("id:resize:name").unwrap().unwrap();
+    let idle = divider(&app);
+    app.hover("id:resize:name").unwrap();
+    let hovered = divider(&app);
+    assert_eq!(idle.border_widths[1], px(1.));
+    assert_eq!(hovered.border_widths[1], px(2.));
+    assert_ne!(idle.border_colors[1], hovered.border_colors[1]);
+    app.drag_and_hold(
         "id:resize:name",
         Point::new(px(64.), px(0.)),
         nsh_testing::DragOptions::default(),
     )
     .unwrap();
+    assert_eq!(divider(&app), hovered);
+    app.drop_held().unwrap();
+    app.hover("id:sort:name").unwrap();
+    assert_eq!(divider(&app), idle);
     let resized = observed.lock().unwrap().clone().button("sort:status").1.x;
     near(
         resized - before,
         64.,
         "column separator follows pointer drag",
     );
-    app.press("id:sort:name").unwrap();
+    app.press("text:Name").unwrap();
     let sorted = observed.lock().unwrap().clone().button("sort:status").1.x;
     near(sorted, resized, "sorting retains user column width");
+}
+
+#[test]
+fn table_memory_header_clicks_sort_once_and_leave_room_for_the_chevrons() {
+    let (mut app, observed) = start(Size::new(px(1440.), px(900.)));
+    let check_header = || {
+        let g = observed.lock().unwrap().clone();
+        for (key, label, required) in [
+            ("memory", "Memory", 50.),
+            ("ready", "Ready", 36.),
+            ("age", "Age", 24.),
+            ("cpu", "CPU", 26.),
+        ] {
+            let indicator = g.button(&format!("sort:{key}")).1;
+            let title = text_rects(&g, label)
+                .into_iter()
+                .find(|r| (r.y - indicator.y).abs() < 11.)
+                .unwrap();
+            assert!(indicator.w >= 20. && indicator.h >= 20., "{indicator:?}");
+            assert!(
+                title.right() <= indicator.x + 0.5 && title.w >= required,
+                "{label}: {title:?} {indicator:?}"
+            );
+        }
+        g.button("sort:memory").1.x
+    };
+    let initial = check_header();
+    let order = |app: &mut Headless, a: &str, b: &str| {
+        app.wait_until("visible Pod order", Duration::from_secs(4), |screen| {
+            let texts = screen.texts();
+            let index = |name: &str| texts.iter().position(|s| *s == name);
+            index(a).zip(index(b)).is_some_and(|(a, b)| a < b)
+        })
+        .unwrap();
+    };
+    app.press("text:Memory").unwrap();
+    order(&mut app, "redis-0", "api-gateway-6f9c7b-x2h8n");
+    near(
+        check_header(),
+        initial,
+        "direction change keeps the column width",
+    );
+    app.press("id:sort:memory").unwrap();
+    order(
+        &mut app,
+        "checkout-api-7d8f5c-9fpx3",
+        "api-gateway-6f9c7b-x2h8n",
+    );
+    app.press("text:Memory").unwrap();
+    order(
+        &mut app,
+        "api-gateway-6f9c7b-x2h8n",
+        "checkout-api-7d8f5c-9fpx3",
+    );
 }
 
 #[component]

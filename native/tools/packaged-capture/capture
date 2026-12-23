@@ -54,7 +54,7 @@ def diagnostic_app(app):
     return executable
 
 
-def launch(app, settings, out):
+def launch(app, settings, out, external_display=False):
     executable = diagnostic_app(app)
     settings = settings.resolve()
     if not settings.is_file():
@@ -67,6 +67,8 @@ def launch(app, settings, out):
     env = dict(os.environ, KITHSCOPE_SETTINGS_PATH=str(settings), KITHSCOPE_CAPTURE_DIR=str(out),
                DYLD_INSERT_LIBRARIES=str(LIBRARY))
     env.pop('KITHSCOPE_DEVELOPER_FIXTURES', None)
+    if external_display:
+        env['KITHSCOPE_CAPTURE_DISPLAY'] = 'secondary'
     with (out / 'process.log').open('ab') as log:
         child = subprocess.Popen([str(executable)], env=env, stdin=subprocess.DEVNULL,
                                  stdout=log, stderr=log, start_new_session=True)
@@ -114,6 +116,8 @@ def main():
     start.add_argument('--app', type=Path, required=True)
     start.add_argument('--settings', type=Path, required=True)
     start.add_argument('--out', type=Path, required=True)
+    start.add_argument('--external-display', action='store_true',
+                       help='Show on the secondary display without activating the app')
     commands = sub.add_parser('send')
     commands.add_argument('--out', type=Path, required=True)
     commands.add_argument('commands', nargs='+')
@@ -123,7 +127,7 @@ def main():
     if args.action == 'build':
         build()
     elif args.action == 'launch':
-        launch(args.app, args.settings, args.out.resolve())
+        launch(args.app, args.settings, args.out.resolve(), args.external_display)
     elif args.action == 'send':
         send(args.out.resolve(), args.commands)
     else:

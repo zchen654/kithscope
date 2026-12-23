@@ -28,6 +28,7 @@ pub enum WorkspaceAction {
     OpenLink,
     Connect,
     CloseUtility,
+    CloseSettings,
     /// Overview's named issue: open its list with that UID inspected.
     InspectIssue,
     /// Reopen the kept native resource draft.
@@ -357,9 +358,6 @@ pub fn Workspace(props: WorkspaceProps, cx: Scope<WorkspaceEvent>) -> impl IntoE
     #[cfg(not(test))]
     let demo = fixtures;
     let c = crate::create_state(demo, fixtures);
-    // The TSX workspace starts on Overview; Connections opens only when asked,
-    // so launch leaves no stray Settings tab beside an untabbed Overview.
-    c.connections_open.set(false);
     provide_context(c);
     let shells = crate::pod_shell::Controller::new();
     provide_context(shells);
@@ -416,12 +414,30 @@ pub fn Workspace(props: WorkspaceProps, cx: Scope<WorkspaceEvent>) -> impl IntoE
                     context: bounded(&l.entry.context),
                     badge: l.flavour.map(|f| f.badge.into()).unwrap_or_default(),
                     tint: l.flavour.map(|f| f.key.into()).unwrap_or_default(),
-                    file: crate::connections_ui::file_label(&l.file),
+                    file: l
+                        .entry
+                        .cloud
+                        .as_ref()
+                        .map(|s| {
+                            format!(
+                                "{} · {}",
+                                s.profile.provider.code(),
+                                if s.profile.method == kithscope_kube::auth::cloud::Method::Cli {
+                                    "CLI"
+                                } else {
+                                    "Browser"
+                                }
+                            )
+                        })
+                        .unwrap_or_else(|| crate::connections_ui::file_label(&l.file)),
                     detail: bounded(&l.short),
                     account: l.account.clone(),
                     scope: bounded(&crate::connections_ui::scope_label(&l.entry)),
                     recent: recent.map_or(0, |(i, _)| i as u32 + 1),
-                    last_used: recent.and_then(|(_, r)| r.used_at),
+                    last_used: l
+                        .entry
+                        .last_used
+                        .or_else(|| recent.and_then(|(_, r)| r.used_at)),
                     live: live
                         .as_ref()
                         .is_some_and(|(p, x)| *p == l.entry.path && *x == l.entry.context),
@@ -872,20 +888,21 @@ pub fn Workspace(props: WorkspaceProps, cx: Scope<WorkspaceEvent>) -> impl IntoE
                 crate::connections_ui::connect(c, &connection_entry.unwrap());
                 c.settings_open.set(false);
             }
-            WorkspaceAction::CloseUtility => {
+            WorkspaceAction::CloseUtility | WorkspaceAction::CloseSettings => {
                 c.settings_open.set(false);
-                c.connections_open.set(false);
-                if matches!(
-                    next.active_kind(),
-                    Some(crate::tabs::Kind::Pods | crate::tabs::Kind::Deployments)
-                ) {
+                if action == WorkspaceAction::CloseUtility {
+                    c.connections_open.set(false);
+                }
+                if !c.connections_open.get_untracked()
+                    && matches!(
+                        next.active_kind(),
+                        Some(crate::tabs::Kind::Pods | crate::tabs::Kind::Deployments)
+                    )
+                {
                     c.focus_table();
                 }
             }
-            WorkspaceAction::Settings => {
-                c.settings_open.set(true);
-                c.connections_open.set(false);
-            }
+            WorkspaceAction::Settings => c.settings_open.set(true),
             WorkspaceAction::Connections => {
                 c.connections_open.set(true);
                 c.settings_open.set(false);
@@ -1526,11 +1543,17 @@ pub struct WorkspaceSearchProps {
     pub value: Prop<SharedString>,
     /// Focus this actual native filter with Cmd/Ctrl+F while it is enabled.
     pub find_shortcut: Prop<Option<bool>>,
+    /// A library field handles its own navigation while mounted.
+    pub cluster_search: Prop<Option<bool>>,
+    /// Focus the visible resource catalogue's filter with Cmd/Ctrl+K.
+    pub list_shortcut: Prop<Option<bool>>,
 }
 #[derive(Debug, Clone, PartialEq, Event)]
 pub enum WorkspaceSearchEvent {
     /// Updated query, limited to 1024 characters.
     Change(String),
+    /// Arrow or Return pressed in the cluster library.
+    Key(String),
 }
 /// Styled native input for catalogue and Help search.
 #[component]
@@ -1539,7 +1562,32 @@ pub fn WorkspaceSearch(
     cx: Scope<WorkspaceSearchEvent>,
 ) -> impl IntoElement {
     let field = element_ref();
+    let composing = signal(false);
     effect(move || {
+        let library = props.cluster_search.get().unwrap_or(false);
+        if (library || props.list_shortcut.get().unwrap_or(false)) && !props.disabled.get() {
+            on_key_with(
+                "mod+k",
+                KeyOptions {
+                    when: nsh_core::keymap::When::Always,
+                    ..Default::default()
+                },
+                move |_| field.focus(),
+            );
+        }
+        if library && !props.disabled.get() && !composing.get() {
+            for key in ["up", "down", "enter"] {
+                on_key_with(
+                    key,
+                    KeyOptions {
+                        when: nsh_core::keymap::When::Always,
+                        repeat: key != "enter",
+                        ..Default::default()
+                    },
+                    move |_| cx.emit(WorkspaceSearchEvent::Key(key.into())),
+                );
+            }
+        }
         if props.find_shortcut.get().unwrap_or(false) && !props.disabled.get() {
             on_key_with(
                 "mod+f",
@@ -1559,6 +1607,7 @@ pub fn WorkspaceSearch(
                 .element_ref(&field)
                 .app_class(crate::presentation::field_class)
                 .label(props.label)
+                .on_composition_change(move |value: &Composition| composing.set(value.composing))
                 .disabled(props.disabled)
                 .placeholder(move || props.placeholder.get().to_string())
                 .value(move || props.value.get().to_string())
@@ -1576,6 +1625,23 @@ pub fn WorkspaceSearch(
 /// The supported icon for a TSX name; unknown names draw the resource icon.
 fn icon_name(name: &str) -> &'static str {
     match name {
+        "cluster-art" => "cluster-art",
+        "cloud" => "cloud",
+        "star" => "star",
+        "pencil" => "pencil",
+        "user" => "user",
+        "pin" => "pin",
+        "key" => "key",
+        "logout" => "logout",
+        "briefcase" => "briefcase",
+        "globe" => "globe",
+        "sort" => "sort",
+        "calendar" => "calendar",
+        "star-fill" => "star-fill",
+        "arrow-left" => "arrow-left",
+        "clock" => "clock",
+        "activity" => "activity",
+        "list-filter" => "list-filter",
         "x" => "x",
         "server" => "server",
         "settings" => "settings",
@@ -1620,6 +1686,38 @@ fn icon_name(name: &str) -> &'static str {
     }
 }
 
+#[derive(Debug, Clone, PartialEq, Props)]
+pub struct AppMarkProps {
+    /// Empty content slot.
+    pub children: Prop<Children>,
+}
+/// The Overview uses the same scope and bounded multi-select as the lists.
+#[component]
+pub fn OverviewScope() -> impl IntoElement {
+    let c = use_context::<workspace::State>().expect("Overview belongs in Workspace");
+    crate::namespace::namespace_picker_named(
+        c.spaces,
+        move || c.query(),
+        || {},
+        move || c.overview_open.get() && !c.generic_route.get(),
+        "Overview namespaces",
+        "Overview namespace scope",
+        "Overview namespace suggestions",
+    )
+}
+
+/// The bundled Kithscope icon in the utility sidebar.
+#[component]
+pub fn AppMark(_props: AppMarkProps) -> impl IntoElement {
+    use base64::Engine as _;
+    let icon = include_bytes!("../../../assets/app-icon/Kithscope.iconset/icon_128x128.png");
+    let data = base64::engine::general_purpose::STANDARD.encode(icon);
+    nsh_core::element::image(format!("data:image/png;base64,{data}"))
+        .w_full()
+        .h_full()
+        .accessibility_elements_hidden(true)
+}
+
 /// Icons drawn natively, sharing the workspace's semantic ink.
 #[derive(Debug, Clone, PartialEq, Props)]
 pub struct WorkspaceIconProps {
@@ -1629,6 +1727,8 @@ pub struct WorkspaceIconProps {
     pub inverse: Prop<Option<bool>>,
     /// Draw in the sidebar accent role for a glyph on a pale accent fill.
     pub accent: Prop<Option<bool>>,
+    /// Semantic status ink for cluster and cloud glyphs.
+    pub tone: Prop<Option<SharedString>>,
 }
 /// A native glyph using shared semantic ink.
 #[component]
@@ -1646,7 +1746,12 @@ pub fn WorkspaceIcon(props: WorkspaceIconProps) -> impl IntoElement {
                     } else if props.accent.get().unwrap_or(false) {
                         crate::appearance::accent()
                     } else {
-                        nsh_base::theme().foreground
+                        match props.tone.get().as_deref() {
+                            Some("muted") => crate::appearance::muted(),
+                            Some("success") => crate::appearance::success(),
+                            Some("warning") => crate::appearance::warning(),
+                            _ => nsh_base::theme().foreground,
+                        }
                     }
                 }),
         )
@@ -1698,6 +1803,9 @@ pub fn registry() -> Registry {
         .register::<crate::helm_ui::HelmValues>()
         .register::<crate::helm_ui::HelmRegistryPassword>()
         .register::<WorkspaceIcon>()
+        .register::<AppMark>()
+        .register::<crate::import_ui::KubeconfigDrop>()
+        .register::<OverviewScope>()
         .register::<WorkspaceSearch>();
     registry
 }
@@ -1831,6 +1939,32 @@ pub(crate) mod tests {
 
     /// Moves the app's relative-time clock a minute ahead (tests only).
     pub(crate) const ADVANCE_CLOCK: &str = "ctrl+alt+shift+f9";
+    pub(crate) const REFOCUS_TABLE: &str = "ctrl+alt+shift+f8";
+
+    /// Restore the native table's keyboard bindings after the surrounding
+    /// region has focus, as can happen when paging while closing a preview.
+    pub(crate) fn bind_table_refocus(
+        table: ComponentRef<nsh_base::DataTable>,
+        focused: Signal<bool>,
+    ) {
+        effect(move || {
+            if focused.get() {
+                on_key_with(REFOCUS_TABLE, KeyOptions::default(), move |_| {
+                    if let Some(api) = table.api::<nsh_base::DataTableApi>() {
+                        api.blur();
+                        nsh_core::element::after_answer(move || {
+                            if focused.get_untracked()
+                                && let Some(api) = table.api::<nsh_base::DataTableApi>()
+                            {
+                                api.focus();
+                            }
+                        });
+                    }
+                });
+            }
+        });
+    }
+
     /// Whether the next app start uses the demo cluster; read during its
     /// first render, which `TEST_START` serializes across parallel tests.
     pub(crate) static TEST_DEMO: std::sync::atomic::AtomicBool =
@@ -1863,7 +1997,7 @@ pub(crate) mod tests {
         let _reset = Reset;
         let mut app = Headless::start(config).unwrap();
         app.first_render().unwrap();
-        app.wait_state("text:Overview").unwrap();
+        app.wait_state("text:Clusters").unwrap();
         app
     }
 
@@ -2031,7 +2165,7 @@ pub(crate) mod tests {
         app.press("label:Pods").unwrap();
         app.wait_state("label:Search pods").unwrap();
         app.press("label:Developer fixtures").unwrap();
-        app.press("role:option[Manage connections]").unwrap();
+        app.press("label:Manage connections").unwrap();
         app.wait_until(
             "Connections shown",
             std::time::Duration::from_secs(5),
@@ -2340,11 +2474,11 @@ pub(crate) mod tests {
         app.wait_state("label:Settings Connections").unwrap();
         // Settings covers the content without adding a tab or selecting one.
         assert!(!app.screen().matches("label:Work tab Settings").unwrap());
-        assert!(!app.screen().selected("label:Work tab Pods").unwrap());
+        assert!(!app.screen().matches("label:Work tab Pods").unwrap());
         app.press("label:Settings Connections").unwrap();
         app.type_text("label:Kubeconfig path", "/keep/this/kubeconfig")
             .unwrap();
-        app.press("label:Work tab Pods").unwrap();
+        app.press("label:Close settings").unwrap();
         app.wait_state("label:Search pods").unwrap();
         assert!(app.screen().selected("label:Work tab Pods").unwrap());
         app.press("label:Settings").unwrap();
@@ -2465,7 +2599,7 @@ pub(crate) mod tests {
         app.wait_state("text:checkout-api-000040-a7f9c").unwrap();
         app.press_key("mod+,").unwrap();
         app.wait_state("label:Settings page").unwrap();
-        assert!(app.screen().selected("label:Settings").unwrap());
+        assert!(app.screen().selected("label:Settings Appearance").unwrap());
         app.press("label:Close settings").unwrap();
         app.wait_state("label:Close pods").unwrap();
         app.wait_state("text:checkout-api-000040-a7f9c").unwrap();

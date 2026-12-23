@@ -638,10 +638,10 @@ impl Service {
         path: PathBuf,
         context: String,
         namespaces: Vec<String>,
-        trust: kithscope_kube::auth::ExecTrust,
+        trust: Option<kithscope_kube::auth::ExecTrust>,
         signed_in: kithscope_kube::auth::AuthenticatedConnection,
     ) {
-        self.connect_with(path, context, namespaces, Some(trust), Some(signed_in));
+        self.connect_with(path, context, namespaces, trust, Some(signed_in));
     }
     fn connect_with(
         &self,
@@ -1074,6 +1074,7 @@ impl Service {
         let mut r = self.shared.request.lock().unwrap();
         r.epoch += 1;
         r.config = None;
+        *self.shared.signed_in.lock().unwrap() = None;
         r.detail = None;
         r.detail_generation += 1;
         r.generation += 1;
@@ -2038,12 +2039,18 @@ async fn run(shared: Arc<Shared>) {
                     .signed_in
                     .lock()
                     .unwrap()
-                    .take()
-                    .filter(|(epoch, _)| *epoch == c.epoch)
+                    .take_if(|(epoch, _)| *epoch == c.epoch)
                     .map(|(_, signed_in)| signed_in);
                 loading = Some(tokio::spawn(async move {
                     if let Some(signed_in) = signed_in {
                         return Ok(signed_in);
+                    }
+                    if c.path.to_string_lossy().starts_with("cloud:") {
+                        return Err(kithscope_kube::Error {
+                            kind: kithscope_kube::ErrorKind::Cancelled,
+                            message: "The cloud session ended. Reconnect.".into(),
+                            retry_after: None,
+                        });
                     }
                     Connection::load_selected(
                         std::slice::from_ref(&c.path),

@@ -231,6 +231,7 @@ fn shell_retains_transport_after_disconnect_and_final_tab_close_stops_it() {
     app.press("label:Settings Connections").unwrap();
     app.wait_state("label:Disconnect").unwrap();
     app.press("label:Disconnect").unwrap();
+    app.press("label:Return to workspace").unwrap();
     app.press("label:Work tab Shell · owned-legacy-resource")
         .unwrap();
     app.type_text("label:Pod shell terminal", "original")
@@ -321,6 +322,7 @@ fn switching_shell_tabs_does_not_rewrite_the_native_input_buffer() {
     app.wait_state("text:echo: before").unwrap();
     rewrites.lock().unwrap().clear();
     app.press("label:Settings").unwrap();
+    app.press("label:Close settings").unwrap();
     app.press("label:Work tab Shell · owned-legacy-resource")
         .unwrap();
     assert!(

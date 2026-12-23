@@ -1,13 +1,16 @@
-import { computed, effect, platform, signal, Scroll, Text, View } from "nsh";
+import { platform, signal, Scroll, Text, View } from "nsh";
 import { Link } from "nsh/base";
 import { updateActionLabel, type useAppUpdate } from "../components/AppUpdate";
-import { WorkspaceSearch, SettingsPane, type WorkspaceAction, type WorkspaceView } from "kithscope/workspace";
-import { Control, Empty, IconButton, Inert, PageHeader, Section, font } from "../components/Controls";
+import { WorkspaceSearch, SettingsPane, type WorkspaceView } from "kithscope/workspace";
+import { Control, Empty, IconButton, Inert, InertWhen, Section, font } from "../components/Controls";
+import { Brand } from "./ClusterLibrary";
+import { ConnectActions } from "../components/CloudConnect";
 import { ConnectionsPage, type SendConnections } from "../components/Connections";
 import type { ConnectionsView } from "kithscope/workspace";
 
 /** Every shortcut the workspace binds (Workspace.tsx, its menus and native lists). */
 const shortcuts:[string,string][] = [
+  ["⌘O","Import kubeconfig"],
   ["⌘P","Go to a kind, a recent resource or an action"],
   ["⌘N","New resource for the list on screen"],
   ["⌘K","Search the current list"],
@@ -32,9 +35,10 @@ const shortcuts:[string,string][] = [
 /** Task guides in the product's own words: each names the controls it uses. */
 const guides:{title:string;steps:string[]}[] = [
   {title:"Connect to a cluster",steps:[
-    "Settings › Connections › Add kubeconfig or Use ~/.kube/config. Only the file's reference is saved; credentials stay in that file.",
-    "Connect on a context's row, or choose the context from the sidebar's connection menu.",
-    "Kithscope never connects on its own. Disconnect from the connection's row.",
+    "Choose Import kubeconfig, or drop a file on Clusters and select the contexts to keep.",
+    "Connect to cloud uses an existing CLI profile or a supported browser sign-in.",
+    "Select a cluster, check the account and namespace, then press Return.",
+    "Use the cluster menu to switch or disconnect. Settings › Connections manages files and approvals.",
   ]},
   {title:"Find a failing Pod",steps:[
     "Pods › Needs attention shows active problems and recently recovered Pods.",
@@ -69,39 +73,45 @@ const guides:{title:string;steps:string[]}[] = [
 ];
 
 const sections=[
+  {id:"connections",title:"Connections",icon:"network",label:"Settings Connections"},
   {id:"appearance",title:"Appearance",icon:"palette",label:"Settings Appearance"},
   {id:"shell",title:"Shell & logs",icon:"square-terminal",label:"Settings Shell and logs"},
-  {id:"connections",title:"Connections",icon:"server",label:"Settings Connections"},
   {id:"help",title:"Help",icon:"circle-help",label:"Settings Help"},
   {id:"about",title:"About",icon:"info",label:"Settings About"},
-] as const;
+];
+export function SettingsSidebar(props:{section:string;select:(id:string)=>void;clusters:()=>void}){
+  return <View class="flex-1 min-h-0">
+    <Brand title="Settings"/>
+    <Scroll class="flex-1 min-h-0" contentClass="px-[14px] pt-3 pb-4 gap-1">
+      <Control align="start" icon="arrow-left" label="Clusters" onPress={props.clusters}/>
+      <Each of={sections} key={s=>s.id}>{s=><View>
+        <If when={s().id==="connections"||s().id==="help"}><Text class={`${font.meta} font-semibold text-muted-foreground px-3 pt-6 pb-2`}>{s().id==="help"?"Kithscope":"Preferences"}</Text></If>
+        <Control align="start" label={s().title} accessibilityLabel={s().label} icon={s().icon} weight="medium" selected={props.section===s().id} onPress={()=>props.select(s().id)}/>
+      </View>}</Each>
+    </Scroll>
+  </View>;
+}
 
-/** Settings is a page in the workspace: it replaces the content while open,
- *  keeps its section and any unsaved form, and adds no work tab. */
-export function SettingsPage(props:{update:ReturnType<typeof useAppUpdate>;model:WorkspaceView;navigate:(action:WorkspaceAction)=>void;helpRequest?:number;connections:ConnectionsView;sendConnections:SendConnections}) {
+/** The utility sidebar owns selection. The page keeps unsaved fields across navigation. */
+export function SettingsPage(props:{update:ReturnType<typeof useAppUpdate>;model:WorkspaceView;close:()=>void;section:string;openCloud:()=>void;connections:ConnectionsView;sendConnections:SendConnections}) {
   const inert=Inert();
-  const section = signal<string>("appearance");
+  const section=()=>props.section;
+  const compact=signal(false);
   const search = signal("");
   const matches=(text:string)=>search().toLowerCase().trim().split(/\s+/).every(word=>text.toLowerCase().includes(word));
   const matchingGuides=()=>guides.filter(g=>matches([g.title,...g.steps].join(" ")));
   const matchingShortcuts=()=>shortcuts.filter(s=>matches(s.join(" ")));
-  effect(()=>{if((props.helpRequest??0)>0)section.set("help");});
-  const route = computed(()=>props.model.route);
-  effect(()=>{if(route()==="connections")section.set("connections");});
-  effect(()=>{if(section()==="connections")props.sendConnections("refresh");});
   const title=()=>sections.find(s=>s.id===section())?.title??"Settings";
-  return <View class="absolute inset-0 bg-background flex-row">
-    <View class="w-[196px] shrink-0 border-r border-line px-[10px] py-4 gap-[2px]">
-      <Each of={[...sections]} key={s=>s.id}>{s=>
-        <Control align="start" label={s().title} accessibilityLabel={s().label} icon={s().icon} weight="medium" selected={section()===s().id} onPress={()=>section.set(s().id)} />}</Each>
-    </View>
-    <View class="flex-1 min-w-0">
-      <PageHeader title={section()==="about"?"About Kithscope":title()}>
-        <IconButton label="Close settings" tooltip="Close settings (⌘W)" icon="x" regular onPress={()=>props.navigate("closeUtility")} />
-      </PageHeader>
+  return <View class="absolute inset-0 bg-background items-center" onLayout={({bounds})=>{if(bounds.size.width)compact.set(bounds.size.width<642);}}>
+    <View class="flex-1 min-w-0 w-full max-w-[868px]">
+      <View class="flex-row items-center gap-2 pt-[22px] pb-6 px-7 shrink-0" desktop={{windowDrag:true}}>
+        <Text role="header" class="text-[24px] leading-[32px] font-semibold text-foreground truncate flex-1 min-w-0">{section()==="about"?"About Kithscope":title()}</Text>
+        <If when={section()==="connections"}><ConnectActions send={props.sendConnections} open={props.openCloud} small={compact()}/></If>
+        <IconButton label="Close settings" tooltip="Close settings (⌘W)" icon="x" regular onPress={props.close}/>
+      </View>
       <View class="flex-1 min-h-0">
-        <View class={`flex-1 min-w-0 ${section()==="about"||section()==="help"||section()==="connections"?"hidden":""}`}><SettingsPane connections={false} shell={section()==="shell"} class="flex-1 min-w-0" /></View>
-        <View accessibilityElementsHidden={section()!=="connections"} class={`absolute inset-0 bg-background ${section()==="connections"?"":"hidden"}`}><ConnectionsPage model={props.connections} send={props.sendConnections}/></View>
+        <If when={section()==="shell"||section()==="appearance"}><SettingsPane connections={false} shell={section()==="shell"} class="flex-1 min-w-0"/></If>
+        <InertWhen when={section()!=="connections"}><View accessibilityElementsHidden={section()!=="connections"} class={`absolute inset-0 bg-background ${section()==="connections"?"":"hidden"}`}><ConnectionsPage model={props.connections} send={props.sendConnections}/></View></InertWhen>
         <If when={section()==="about"}><Scroll class="absolute inset-0 bg-background"><View class="px-7 pb-7 gap-4 items-start">
           <View class="gap-1">
             <Text class={`${font.body} tabular-nums text-foreground`}>Version {props.model.version}</Text>

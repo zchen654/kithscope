@@ -182,7 +182,7 @@ impl Drop for Fixture {
 
 pub(crate) fn connect(app: &mut nsh_testing::Headless, fixture: &Fixture) {
     app.press("label:Developer fixtures").unwrap();
-    app.press("role:option[Manage connections]").unwrap();
+    app.press("label:Manage connections").unwrap();
     crate::connections_ui::testing::add_context(
         app,
         &fixture.config(),
@@ -419,6 +419,23 @@ pub(crate) fn wait_fragment(app: &mut nsh_testing::Headless, fragment: &str) {
     .unwrap();
 }
 
+fn wait_order(app: &mut nsh_testing::Headless, names: &[&str]) {
+    let wanted: Vec<String> = names.iter().map(|n| (*n).to_owned()).collect();
+    app.wait_until(
+        &format!("{names:?} in order"),
+        Duration::from_secs(10),
+        |screen| {
+            let texts = screen.texts();
+            let at: Vec<Option<usize>> = wanted
+                .iter()
+                .map(|n| texts.iter().position(|t| t == n))
+                .collect();
+            at.iter().all(Option::is_some) && at.windows(2).all(|w| w[0] < w[1])
+        },
+    )
+    .unwrap();
+}
+
 fn wait_widget_roundtrip(
     app: &mut nsh_testing::Headless,
     fixture: &Fixture,
@@ -533,12 +550,175 @@ fn rediscovery_replaces_a_visited_sidebar_count_when_the_api_can_no_longer_count
 }
 
 #[test]
+fn actual_tsx_cluster_identity_is_verified_once_and_cleared_on_switch() {
+    let fixture = Fixture::new();
+    fixture.control("identity.json", &json!("verified-user"));
+    let other = Fixture::new();
+    other.control("identity.json", &json!(false));
+    let mut app = crate::tsx::tests::start();
+    connect(&mut app, &fixture);
+    app.wait_state("text:verified-user").unwrap();
+    app.wait_state("text:v1.33.1").unwrap();
+    app.press("label:Settings").unwrap();
+    app.press("label:Settings Connections").unwrap();
+    crate::connections_ui::testing::add_context(
+        &mut app,
+        &other.config(),
+        "resource-fixture",
+        Some("Restricted"),
+        None,
+    );
+    app.press("label:Connect Restricted").unwrap();
+    app.wait_state("label:Restricted · Limited access").unwrap();
+    app.wait_until("second identity check", Duration::from_secs(8), |_| {
+        other.requests().iter().any(|r| r["method"] == "POST")
+    })
+    .unwrap();
+    app.wait_state("text:Unavailable").unwrap();
+    assert!(!app.screen().matches("text:verified-user").unwrap());
+    for api in [&fixture, &other] {
+        let requests = api.requests();
+        let reviews: Vec<_> = requests.iter().filter(|r| r["method"] != "GET").collect();
+        assert_eq!(reviews.len(), 1);
+        assert!(
+            reviews[0]["path"]
+                .as_str()
+                .unwrap()
+                .starts_with("/apis/authentication.k8s.io/v1/selfsubjectreviews")
+        );
+        assert_eq!(reviews[0]["body"]["kind"], "SelfSubjectReview");
+    }
+}
+
+#[test]
+fn actual_tsx_cluster_import_previews_files_filters_and_never_runs_a_plugin() {
+    let fixture = Fixture::new();
+    let path = fixture.config();
+    let mut source: Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+    source["contexts"] = json!([
+        {"name":"blue","context":{"cluster":"owned","user":"owned"}},
+        {"name":"green","context":{"cluster":"owned","user":"owned"}},
+        {"name":"skip","context":{"cluster":"owned","user":"tool"}}
+    ]);
+    source["users"].as_array_mut().unwrap().push(json!({
+        "name":"tool","user":{"exec":{"apiVersion":"client.authentication.k8s.io/v1beta1","command":"must-not-run","args":["--token","private-example"]}}
+    }));
+    std::fs::write(&path, source.to_string()).unwrap();
+    let uri = format!("file://{}", path.display());
+    let mut app = crate::tsx::tests::start_fresh();
+    app.wait_state("label:Import kubeconfig").unwrap();
+    app.press_key("escape").unwrap();
+    app.press_key("mod+f").unwrap();
+    app.wait_state("text:Add your first cluster").unwrap();
+    app.press_key("mod+,").unwrap();
+    app.wait_state("label:Close settings").unwrap();
+    app.press_key("escape").unwrap();
+    app.wait_state("text:Add your first cluster").unwrap();
+    app.drop_files("text:Add your first cluster", vec![uri.clone()])
+        .unwrap();
+    app.wait_state("label:Import 3").unwrap();
+    app.press("label:Close import").unwrap();
+    app.wait_state("text:Add your first cluster").unwrap();
+    app.drop_files("label:Import kubeconfig", vec![uri])
+        .unwrap();
+    app.wait_state("label:Import 3").unwrap();
+    assert!(!app.screen().texts().join(" ").contains("private-example"));
+    app.press(&format!(
+        "label:Import skip from {}",
+        crate::connections_ui::file_label(path.to_str().unwrap())
+    ))
+    .unwrap();
+    app.wait_state("label:Import 2").unwrap();
+    app.press("label:Import 2").unwrap();
+    app.wait_state("label:Select blue").unwrap();
+    app.wait_state("label:Select green").unwrap();
+    assert!(!app.screen().matches("label:Select skip").unwrap());
+    app.press_key("mod+k").unwrap();
+    app.press_key("down").unwrap();
+    app.wait_state("label:Connect green").unwrap();
+    app.press_key("up").unwrap();
+    app.wait_state("label:Connect blue").unwrap();
+    app.press("label:Edit blue").unwrap();
+    app.clear("label:Connection name").unwrap();
+    app.type_text("label:Connection name", "Blue lab").unwrap();
+    app.press("label:Save connection").unwrap();
+    app.wait_state("label:Connect Blue lab").unwrap();
+    assert!(fixture.requests().is_empty());
+    assert_eq!(std::fs::read_to_string(path).unwrap(), source.to_string());
+}
+
+#[test]
+fn actual_tsx_cluster_library_connects_only_on_return_and_browses_cluster_scope() {
+    let fixture = Fixture::new();
+    fixture.control("node-object.json",&json!({
+        "apiVersion":"v1","kind":"Node",
+        "metadata":{"name":"owned-node","uid":"owned-node-uid","resourceVersion":"n1","creationTimestamp":"2020-01-01T00:00:00Z"},
+        "status":{"allocatable":{"cpu":"4","memory":"8Gi"},"conditions":[{"type":"Ready","status":"True"}]}
+    }));
+    fixture.control("node-metrics.json", &json!([{"metadata":{"name":"owned-node","uid":"owned-node-uid"},"window":"10s","usage":{"cpu":"1250m","memory":"2Gi"}}]));
+    let mut app = crate::tsx::tests::start_fresh();
+    app.wait_state("label:Settings").unwrap();
+    app.press("label:Settings").unwrap();
+    app.press("label:Settings Connections").unwrap();
+    crate::connections_ui::testing::add_context(
+        &mut app,
+        &fixture.config(),
+        "resource-fixture",
+        Some("Owned test"),
+        None,
+    );
+    app.press("label:Close settings").unwrap();
+    app.wait_state("label:Select Owned test").unwrap();
+    app.press("label:Select Owned test").unwrap();
+    app.wait_state("text:Kubeconfig user").unwrap();
+    app.wait_state("text:owned").unwrap();
+    assert!(!app.screen().matches("text:CLI profile").unwrap());
+    assert!(!app.screen().matches("text:Signed in as").unwrap());
+    app.press("label:Favorite Owned test").unwrap();
+    app.wait_state("label:Favorites >> text:1").unwrap();
+    app.press("label:Favorites").unwrap();
+    app.wait_state("label:Remove Owned test from favorites")
+        .unwrap();
+    app.type_text("label:Search clusters", "unknown").unwrap();
+    app.wait_state("label:Clear search").unwrap();
+    app.clear("label:Search clusters").unwrap();
+    app.type_text("label:Search clusters", "owned resource-fixture")
+        .unwrap();
+    app.wait_state("label:Connect Owned test").unwrap();
+    assert!(
+        fixture.requests().is_empty(),
+        "library interaction must stay local"
+    );
+    app.press_key("enter").unwrap();
+    app.wait_state("label:Cluster-wide resources").unwrap();
+    app.wait_state("label:Nodes").unwrap();
+    app.wait_state("label:Overview namespaces").unwrap();
+    app.wait_state("text:31%").unwrap();
+    app.wait_state("text:25%").unwrap();
+    app.press("label:Cluster-wide resources").unwrap();
+    app.wait_state("label:List Nodes").unwrap();
+    assert!(!app.screen().matches("label:List Widgets").unwrap());
+    app.press("label:List Nodes").unwrap();
+    app.wait_state("text:owned-node").unwrap();
+    assert!(fixture.requests().iter().all(|r| r["method"] == "GET"));
+}
+
+#[test]
 fn actual_tsx_catalogue_search_keeps_sidebar_and_opens_a_matching_type() {
     let fixture = Fixture::new();
     let mut app = crate::tsx::tests::start();
     connect(&mut app, &fixture);
     app.press("label:All resource types").unwrap();
     app.wait_state("label:Search resource types").unwrap();
+    app.press("label:Cluster-wide resource types").unwrap();
+    app.wait_state("label:List Nodes").unwrap();
+    app.wait_for_gone("label:List Widgets", Duration::from_secs(3))
+        .unwrap();
+    app.press("label:Namespaced resource types").unwrap();
+    app.wait_state("label:List Widgets").unwrap();
+    app.wait_for_gone("label:List Nodes", Duration::from_secs(3))
+        .unwrap();
+    app.press("label:Both resource scopes").unwrap();
     app.type_text("label:Search resource types", "sample.io widget")
         .unwrap();
     app.wait_state("label:List Widgets").unwrap();
@@ -926,7 +1106,7 @@ fn an_open_inspector_reads_again_in_place_when_its_row_changes() {
 fn actual_tsx_node_overview_shows_live_usage_against_allocatable_and_keeps_it_when_metrics_fail() {
     let fixture = Fixture::new();
     fixture.control("node-object.json",&json!({"apiVersion":"v1","kind":"Node","metadata":{"name":"owned-node","uid":"owned-node-uid","resourceVersion":"n1","labels":{"node-role.kubernetes.io/control-plane":""}},"status":{"allocatable":{"cpu":"4","memory":"8Gi"},"nodeInfo":{"kubeletVersion":"v1.31.2"},"conditions":[{"type":"Ready","status":"True"}]}}));
-    let sample = |cpu: &str, memory: &str| json!([{"metadata":{"name":"owned-node"},"window":"10s","usage":{"cpu":cpu,"memory":memory}}]);
+    let sample = |cpu: &str, memory: &str| json!([{"metadata":{"name":"owned-node","uid":"owned-node-uid"},"window":"10s","usage":{"cpu":cpu,"memory":memory}}]);
     fixture.control("node-metrics.json", &sample("1250m", "2Gi"));
     let mut app = crate::tsx::tests::start();
     connect(&mut app, &fixture);
@@ -1109,7 +1289,8 @@ fn actual_tsx_crd_schema_versions_tree_search_and_raw_definition_are_read_only()
         Some("e")
     );
     app.press("label:Settings").unwrap();
-    app.press("label:Work tab CustomResourceDefinitions")
+    app.press("label:Close settings").unwrap();
+    app.wait_state("label:Work tab CustomResourceDefinitions")
         .unwrap();
     app.press_key("mod+f").unwrap();
     app.press_key("n").unwrap();
@@ -2109,6 +2290,7 @@ fn actual_tsx_unknown_replace_keeps_original_observation_and_does_not_retry() {
     app.wait_state("label:Close resource inspector").unwrap();
     app.press("label:Close resource inspector").unwrap();
     app.press("label:Settings").unwrap();
+    app.press("label:Close settings").unwrap();
     app.press("label:Resume resource draft").unwrap();
     app.wait_state("label:Keep draft & close").unwrap();
     app.wait_state(&format!("text:{unknown_message}"))
@@ -2135,6 +2317,7 @@ fn actual_tsx_unknown_replace_keeps_original_observation_and_does_not_retry() {
         .to_owned();
     app.press("label:Keep draft & close").unwrap();
     app.press("label:Settings").unwrap();
+    app.press("label:Close settings").unwrap();
     app.press("label:Resume resource draft").unwrap();
     app.wait_state("label:Keep draft & close").unwrap();
     app.wait_state(&format!("text:{observed_message}"))
@@ -2374,6 +2557,9 @@ fn actual_tsx_virtual_rows_keep_selection_in_a_shorter_viewport() {
 fn virtual_rows_beyond_128(height: f32) {
     let fixture = Fixture::new();
     fixture.control("widget-count.json", &json!(300));
+    // Both the filtered list and the parked original stay subscribed. A denied
+    // watch would make each poll two pages independently of the sort clicks.
+    fixture.control("widget-watch.json", &json!(true));
     let mut app = crate::tsx::tests::start_profile(
         nsh_core::Size::new(nsh_core::Points(1440.), nsh_core::Points(height)),
         nsh_core::platform::ColorScheme::Dark,
@@ -2386,14 +2572,19 @@ fn virtual_rows_beyond_128(height: f32) {
     app.wait_state("text:widget-0299").unwrap();
     app.wait_state("label:Resource details Widget widget-0299")
         .expect("End beyond the published row page inspects the last selected original UID");
-    app.press("label:Close resource inspector").unwrap();
-    app.wait_for_gone("label:Close resource inspector", Duration::from_secs(2))
-        .unwrap();
-    app.press_key("enter").unwrap();
-    app.wait_state("label:Close resource inspector")
-        .expect("Enter reopens the selected final row after virtual paging");
-    app.wait_state("label:Resource details Widget widget-0299")
-        .unwrap();
+    for refocus in [false, true] {
+        app.press("label:Close resource inspector").unwrap();
+        app.wait_for_gone("label:Close resource inspector", Duration::from_secs(2))
+            .unwrap();
+        if refocus {
+            app.press_key(crate::tsx::tests::REFOCUS_TABLE).unwrap();
+        }
+        app.press_key("enter").unwrap();
+        app.wait_state("label:Close resource inspector")
+            .expect("Enter reopens the selected final row after virtual paging");
+        app.wait_state("label:Resource details Widget widget-0299")
+            .unwrap();
+    }
     app.press_key("home").unwrap();
     app.wait_state("label:Resource details Widget one")
         .expect("Home restores the first original UID rather than the previous page selection");
@@ -2418,11 +2609,17 @@ fn virtual_rows_beyond_128(height: f32) {
         "widget-0200",
         "widget-02",
     );
+    app.wait_state("label:Resource header >> text:100").unwrap();
     let sort_before = fixture.widget_lists();
-    app.press("id:sort:/metadata/name").unwrap();
-    wait_widget_roundtrip(&mut app, &fixture, sort_before, "widget-0200", "widget-02");
+    app.press("label:Generic resources >> text:Name").unwrap();
+    app.wait_state("text:widget-0200").unwrap();
     app.press("id:sort:/metadata/name").unwrap();
     app.wait_state("text:widget-0299").unwrap();
+    assert_eq!(
+        fixture.widget_lists(),
+        sort_before,
+        "sorting reuses the filtered snapshot"
+    );
     app.press("label:Cluster").unwrap();
     app.press("label:Nodes").unwrap();
     app.wait_state("text:owned-node").unwrap();
@@ -2990,7 +3187,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
             if path.endswith('/'+plural) and (state/filename).exists() and query.get('watch')!=['true']:
                 return self.respond(200,listing(kind+'List',json.loads((state/filename).read_text())))
         legacy=(state/'legacy-lists.json').exists() and (path.endswith('/pods') or path.endswith('/deployments'))
-        if legacy:
+        widget_watch=path.endswith('/widgets') and query.get('watch')==['true'] and (state/'widget-watch.json').exists()
+        if legacy or widget_watch:
             namespace=path.split('/namespaces/',1)[1].split('/',1)[0] if '/namespaces/' in path else 'test'
             if namespace=='denied': return self.respond(403,status(403,'Forbidden'))
             if query.get('watch')==['true']:
@@ -2999,11 +3197,14 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 # EOF is an actual transport error, not a normal watch expiry.
                 self.protocol_version='HTTP/1.1';self.close_connection=True
                 self.send_response(200);self.send_header('Content-Type','application/json');self.send_header('Transfer-Encoding','chunked');self.send_header('Connection','close');self.end_headers()
-                bookmark=json.dumps(dict(type='BOOKMARK',object=dict(apiVersion='v1' if path.endswith('/pods') else 'apps/v1',kind='Pod' if path.endswith('/pods') else 'Deployment',metadata=dict(resourceVersion='legacy-rv')))).encode()+b'\n'
+                if widget_watch: api,kind,rv='sample.io/v1','Widget','opaque-list-version'
+                elif path.endswith('/pods'): api,kind,rv='v1','Pod','legacy-rv'
+                else: api,kind,rv='apps/v1','Deployment','legacy-rv'
+                bookmark=json.dumps(dict(type='BOOKMARK',object=dict(apiVersion=api,kind=kind,metadata=dict(resourceVersion=rv)))).encode()+b'\n'
                 try:
                     self.wfile.write(f'{len(bookmark):x}\r\n'.encode()+bookmark+b'\r\n');self.wfile.flush()
                     # legacy-watch.json: objects sent as MODIFIED, in order, as the list grows.
-                    feed=state/'legacy-watch.json';sent=0;end=time.monotonic()+15
+                    feed=state/'legacy-watch.json';sent=0;end=time.monotonic()+(25 if widget_watch else 15)
                     while time.monotonic()<end:
                         events=json.loads(feed.read_text()) if path.endswith('/pods') and feed.exists() else []
                         for item in events[sent:]:
@@ -3024,8 +3225,15 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return self.respond(200,listing(kind+'List',[] if namespace=='watch-only' else items))
         if query.get('watch')==['true']: return self.respond(403,status(403,'Forbidden'))
         if path=='/api': return self.respond(200,dict(versions=['v1']))
+        if path=='/apis/authentication.k8s.io/v1' and (state/'identity.json').exists():
+            return self.respond(200,dict(groupVersion='authentication.k8s.io/v1',resources=[resource('selfsubjectreviews','SelfSubjectReview',False,['create'])]))
+        if path=='/version' and (state/'identity.json').exists():
+            return self.respond(200,dict(major='1',minor='33',gitVersion='v1.33.1',gitCommit='test',gitTreeState='clean',buildDate='2026-01-01T00:00:00Z',goVersion='go1.25',compiler='gc',platform='linux/arm64'))
         if path=='/apis':
             groups=[dict(name='sample.io',preferredVersion=dict(groupVersion='sample.io/v1',version='v1'),versions=[dict(groupVersion='sample.io/v1',version='v1')])]
+            if (state/'identity.json').exists():
+                version=dict(groupVersion='authentication.k8s.io/v1',version='v1')
+                groups.append(dict(name='authentication.k8s.io',preferredVersion=version,versions=[version]))
             if (state/'operations-deployment.json').exists():groups.append(dict(name='apps',preferredVersion=dict(groupVersion='apps/v1',version='v1'),versions=[dict(groupVersion='apps/v1',version='v1')]))
             if (state/'usability-events.json').exists():groups.append(dict(name='events.k8s.io',preferredVersion=dict(groupVersion='events.k8s.io/v1',version='v1'),versions=[dict(groupVersion='events.k8s.io/v1',version='v1')]))
             if (state/'cronjob.json').exists():groups.append(dict(name='batch',preferredVersion=dict(groupVersion='batch/v1',version='v1'),versions=[dict(groupVersion='batch/v1',version='v1')]))
@@ -3251,6 +3459,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
     def do_POST(self):
         length=int(self.headers.get('Content-Length','0')); candidate=json.loads(self.rfile.read(length) or b'{}');self.record(candidate)
         path=urlsplit(self.path).path
+        if path=='/apis/authentication.k8s.io/v1/selfsubjectreviews' and (state/'identity.json').exists():
+            user=json.loads((state/'identity.json').read_text())
+            if not user: return self.respond(403,status(403,'Forbidden'))
+            return self.respond(201,dict(apiVersion='authentication.k8s.io/v1',kind='SelfSubjectReview',status=dict(userInfo=dict(username=user))))
         if (state/'helm-fixture').exists() and path in ('/apis/apps/v1/namespaces/test/deployments','/api/v1/namespaces/test/services') and parse_qs(urlsplit(self.path).query).get('dryRun')==['All']:
             return self.respond(201,candidate)
         if path.endswith('/eviction') and (state/'node-pods.json').exists():

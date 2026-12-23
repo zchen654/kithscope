@@ -42,8 +42,8 @@ jobs:
           set -euo pipefail
           cd "$RUNNER_TEMP"
           curl --fail --silent --show-error --location --retry 3 -o nsh-release.tar.gz \
-            https://github.com/longbridge/nsh/releases/download/v0.10.0/nsh-macos-arm64.tar.gz
-          echo '023f7b2d5c6fa2cc8d4bfe7e65810424234bdd0b3eb4f2f7d0f4dfec96026301  nsh-release.tar.gz' | shasum -a 256 -c -
+            https://github.com/longbridge/nsh/releases/download/v0.10.1/nsh-macos-arm64.tar.gz
+          echo 'cc5d47a2b914517ccf87d1077562daf8c4f1849ae2bd5a885290642f1aa50678  nsh-release.tar.gz' | shasum -a 256 -c -
           tar -xzf nsh-release.tar.gz nsh/bin/nsh
       - name: Prepare the Neutron Developer ID signing identity
         id: apple

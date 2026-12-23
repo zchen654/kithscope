@@ -722,6 +722,35 @@ impl Connection {
             redact_detail(object)
         })
     }
+    /// Resolve only our own Kubernetes identity. SelfSubjectReview is a
+    /// non-persisting API review. Older servers or restricted users may deny it.
+    pub async fn current_user(&self) -> Result<String, Error> {
+        use k8s_openapi::api::authentication::v1::SelfSubjectReview;
+        let _permit = self
+            .requests
+            .acquire()
+            .await
+            .map_err(|_| err(ErrorKind::Cancelled, "Connection closed."))?;
+        let api = Api::<SelfSubjectReview>::all(self.client.clone());
+        let response =
+            bounded_request(api.create(&Default::default(), &SelfSubjectReview::default()))
+                .await
+                .map_err(|e| operation_error(e, "create", "selfsubjectreviews"))?;
+        response
+            .status
+            .and_then(|s| s.user_info)
+            .and_then(|u| u.username)
+            .filter(|name| {
+                !name.is_empty() && name.len() <= 512 && !name.chars().any(char::is_control)
+            })
+            .ok_or_else(|| {
+                err(
+                    ErrorKind::Authentication,
+                    "The API server did not supply a username.",
+                )
+            })
+    }
+
     /// The API server's `gitVersion` (as "v1.30.1-aliyun.1"), bounded.
     pub async fn server_version(&self) -> Result<String, Error> {
         let _permit = self
