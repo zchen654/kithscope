@@ -558,6 +558,10 @@ pub struct ContextChoice {
     /// A certificate user's client certificate `notAfter`, as Unix seconds.
     /// Only the certificate is read, never the key.
     pub certificate_expires: Option<i64>,
+    /// The context's public user reference, never the credential itself.
+    pub user: Option<String>,
+    pub credential: Option<&'static str>,
+    pub certificate_name: Option<String>,
 }
 impl ContextChoice {
     /// Describes `name`'s context from a parsed kubeconfig.
@@ -602,21 +606,40 @@ impl ContextChoice {
                 _ => base.chars().take(64).collect(),
             })
         });
-        let certificate_expires = context
+        let auth = context
             .user
             .as_deref()
             .and_then(|user| config.auth_infos.iter().find(|a| a.name == user))
-            .and_then(|a| a.auth_info.as_ref())
-            .filter(|auth| auth.exec.is_none())
-            .and_then(client_certificate::expiry)
-            .map(|at| at.timestamp());
+            .and_then(|a| a.auth_info.as_ref());
+        let certificate = auth.and_then(client_certificate::info);
+        let credential = auth.map(|a| {
+            if a.exec.is_some() {
+                "Exec plugin"
+            } else if a.auth_provider.is_some() {
+                "Legacy auth provider"
+            } else if a.token.is_some() || a.token_file.is_some() {
+                "Bearer token"
+            } else if a.client_certificate_data.is_some() || a.client_certificate.is_some() {
+                "Client certificate"
+            } else if a.username.is_some() || a.password.is_some() {
+                "Basic authentication"
+            } else {
+                "Anonymous"
+            }
+        });
         Self {
             name,
             namespace: context.namespace.clone(),
             cluster: context.cluster.chars().take(1024).collect(),
             server,
             exec,
-            certificate_expires,
+            user: context
+                .user
+                .as_ref()
+                .map(|name| name.chars().filter(|c| !c.is_control()).take(256).collect()),
+            credential,
+            certificate_expires: certificate.as_ref().map(|(at, _)| at.timestamp()),
+            certificate_name: certificate.and_then(|(_, name)| name),
         }
     }
 }

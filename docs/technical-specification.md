@@ -91,7 +91,7 @@ package (`native/scripts/audit-package`).
 
 | Capability | Inspection alpha | Daily operations beta | Complete macOS release | Current app |
 | --- | --- | --- | --- | --- |
-| Kubeconfig, context and namespace search | Required | Required | Required | Done (explicit files only) |
+| Kubeconfig, context and namespace search | Required | Required | Required | Explicit files and saved cloud targets |
 | Pods and Deployments, details, ownership, Events | Required | Required | Required | Done |
 | YAML viewing and copy | Required | Required | Required | Done |
 | Current/previous container logs | Required | Required | Required | Done |
@@ -164,7 +164,7 @@ flowchart TB
 ## 5. Identity and state contracts
 
 ```text
-ContextId       = application identity for a resolved kubeconfig context
+ContextId       = identity for a file and context or a saved cloud target
 ConnectionEpoch = generation changed when endpoint, trust, auth or impersonation changes
 ResourceType    = group + version + plural resource + namespaced flag
 ResourceKey     = ContextId + ConnectionEpoch + ResourceType + namespace + name + UID
@@ -217,8 +217,19 @@ Opening details preserves list width, sort, scroll and keyboard anchor.
 - Support CA data/files, client certificates, bearer tokens and token files.
   Respect configured proxy and TLS settings. Reject insecure TLS; never disable
   verification to recover a failed connection.
-- Cloud auth stays with the user's existing tools. Do not bundle AWS, Azure or
-  Google CLIs.
+- A new session starts in the local cluster library. Browsing, selecting,
+  favoriting and filtering are local. Connect or Return starts authentication.
+  Opening the library or Settings never retargets a running operation.
+- [ADR 0017](decisions/0017-cloud-connections.md) adds direct provider
+  connections. Review a locally installed CLI and exact arguments separately
+  for discovery and credential retrieval. Browser sessions use a system
+  browser, a one-shot loopback callback and PKCE. Keep credentials, provider
+  responses and callback parameters in Rust. Bundle no cloud CLI.
+- A saved cloud connection contains a non-secret recipe and server/CA pin.
+  Validate the target again on reconnect or certificate renewal. Preserve the
+  verified Kubernetes identity separately from the CLI profile, OAuth account
+  or kubeconfig user alias. Query SelfSubjectReview only if advertised. A
+  denied or unsupported review leaves the authenticated name unavailable.
 - An exec credential helper is a local code-execution trust boundary. It runs
   only after explicit approval bound to its exact executable, arguments,
   environment and source ([ADR 0008](decisions/0008-complete-local-kubernetes-backend.md)).
@@ -231,8 +242,8 @@ Opening details preserves list width, sort, scroll and keyboard anchor.
   protocol and the kubeconfig source. No argument or environment value is
   stored, and the executable is hashed again before a remembered approval is
   used ([ADR 0011](decisions/0011-remembered-plugin-approvals.md)).
-- Kithscope never implements a provider's OAuth or device flow. A plugin runs as
-  configured; the sign-in sheet shows its URL and code with Copy code and open,
+- A kubeconfig plugin retains control of its own OAuth or device flow.
+  The sign-in sheet shows its URL and code with Copy code and open,
   and stops it after 10 minutes. When `aws eks get-token` fails because its SSO
   session expired, the sheet offers the provider's own `aws sso login` (same
   executable, `--profile` from the plugin's argument or `AWS_PROFILE`) as a

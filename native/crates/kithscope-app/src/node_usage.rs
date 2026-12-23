@@ -6,6 +6,141 @@ use kithscope_kube::metrics::MetricState;
 use nsh_core::prelude::*;
 use std::time::Duration;
 
+/// Overview keeps just the first five node identities. The browser holds no
+/// metric objects, labels, allocatable maps or raw Kubernetes documents.
+#[derive(Clone, Debug, Default, PartialEq, JsObject)]
+pub struct NodePreview {
+    pub uid: String,
+    pub name: String,
+    pub cpu: Option<u32>,
+    pub memory: Option<u32>,
+    pub stale: bool,
+}
+
+impl NodePreview {
+    /// A partial metrics response can omit a node or one dimension.
+    /// Carry only its own previous sample and identify it as stale.
+    pub(crate) fn preserve_missing(&mut self, previous: &[Self]) {
+        let Some(prior) = previous.iter().find(|p| p.uid == self.uid) else {
+            return;
+        };
+        if self.cpu.is_none() && prior.cpu.is_some() {
+            self.cpu = prior.cpu;
+            self.stale = true;
+        }
+        if self.memory.is_none() && prior.memory.is_some() {
+            self.memory = prior.memory;
+            self.stale = true;
+        }
+    }
+}
+
+#[test]
+fn partial_overview_sample_keeps_only_values_from_the_same_node() {
+    let old = [NodePreview {
+        uid: "a".into(),
+        name: "node".into(),
+        cpu: Some(80),
+        memory: Some(42),
+        stale: false,
+    }];
+    let mut sample = NodePreview {
+        uid: "a".into(),
+        name: "node".into(),
+        cpu: Some(0),
+        ..Default::default()
+    };
+    sample.preserve_missing(&old);
+    assert_eq!(
+        (sample.cpu, sample.memory, sample.stale),
+        (Some(0), Some(42), true)
+    );
+    let mut replaced = NodePreview {
+        uid: "b".into(),
+        name: "node".into(),
+        ..Default::default()
+    };
+    replaced.preserve_missing(&old);
+    assert_eq!(
+        (replaced.cpu, replaced.memory, replaced.stale),
+        (None, None, false)
+    );
+}
+
+pub(crate) struct Allocation {
+    pub row: NodePreview,
+    created: Option<i128>,
+    cpu: Option<f64>,
+    memory: Option<f64>,
+}
+
+pub(crate) fn overview_nodes(objects: &[serde_json::Value]) -> Vec<Allocation> {
+    use kithscope_kube::metrics::quantity;
+    objects
+        .iter()
+        .filter_map(|object| {
+            let name = object["metadata"]["name"].as_str()?;
+            let uid = object["metadata"]["uid"].as_str()?;
+            if uid.is_empty() || uid.len() > 256 || name.is_empty() || name.len() > 253 {
+                return None;
+            }
+            let created = object["metadata"]["creationTimestamp"]
+                .as_str()
+                .and_then(|t| t.parse::<jiff::Timestamp>().ok())
+                .map(|t| t.as_nanosecond());
+            let allocatable = &object["status"]["allocatable"];
+            Some(Allocation {
+                row: NodePreview {
+                    uid: uid.into(),
+                    name: name.into(),
+                    ..Default::default()
+                },
+                created,
+                cpu: allocatable["cpu"].as_str().and_then(quantity),
+                memory: allocatable["memory"].as_str().and_then(quantity),
+            })
+        })
+        .take(5)
+        .collect()
+}
+
+pub(crate) async fn overview_metrics(
+    connection: kithscope_kube::Connection,
+    token: u64,
+    nodes: Vec<Allocation>,
+) -> Result<Vec<NodePreview>, String> {
+    let snapshot = connection
+        .background()
+        .metrics(true, None, token, 300)
+        .await;
+    match snapshot.state {
+        MetricState::Denied => return Err("Access denied".into()),
+        MetricState::Missing => return Err("Metrics unavailable".into()),
+        MetricState::Failed => return Err("Could not refresh metrics".into()),
+        _ => {}
+    }
+    let percent = |amount: Option<f64>, capacity: Option<f64>| {
+        let (n, d) = amount.zip(capacity)?;
+        let value = n * 100. / d;
+        (d > 0. && value.is_finite() && value >= 0.).then_some(value.round() as u32)
+    };
+    Ok(nodes
+        .into_iter()
+        .map(|mut n| {
+            if let Some(m) = snapshot
+                .resources
+                .iter()
+                .find(|m| m.name == n.row.name && m.identity().matches(Some(&n.row.uid), n.created))
+            {
+                n.row.cpu = percent(m.usage.cpu_cores, n.cpu);
+                n.row.memory = percent(m.usage.memory_bytes, n.memory);
+                n.row.stale = m.state == MetricState::Stale;
+            }
+            n.row
+        })
+        .collect())
+}
+
 pub(crate) const REFRESH: Duration = Duration::from_secs(if cfg!(test) { 1 } else { 15 });
 
 /// Reads the inspected Node's usage while mounted; the workflow shows it as

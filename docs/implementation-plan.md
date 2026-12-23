@@ -38,12 +38,16 @@ The macOS app covers:
   retained work tabs;
 - port forwards from Pod, Deployment, Service and StatefulSet inspectors and
   resource tabs, and a Forwards page whose Recent survives a restart;
-- credential plugin (`exec`) sign-in after an explicit review;
+- a startup cluster library with favorites, local search and connection details,
+  a connected switcher and scope filters in the resource catalogue,
+- explicit kubeconfig imports, credential plugin (`exec`) sign-in, seven reviewed
+  provider CLI paths and experimental browser paths with the prerequisites
+  in [ADR 0017](decisions/0017-cloud-connections.md),
 - guarded YAML edits with server dry-run review;
 - Go to (⌘P): recent resources per connection, kinds by name or short name,
   and actions;
 - New resource (⌘N): create from a YAML template with a server dry-run review;
-- Open Terminal (⌃`): the user's terminal on the connection's context and
+- Open Terminal (⌃`): the user's terminal on a file connection's context and
   namespace through a per-terminal KUBECONFIG;
 - Helm releases: list, inspect (overview, values, history, manifest), install
   and upgrade (repository search, OCI or local chart, values, dry-run review),

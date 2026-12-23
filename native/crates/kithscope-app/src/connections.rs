@@ -2,6 +2,7 @@
 //! every context in them, and per-context preferences. Files are read again on
 //! request; nothing connects on its own and no credential is copied.
 use crate::{appearance as theme, workspace::State};
+use kithscope_kube::auth::cloud::Saved;
 use nsh_core::prelude::*;
 use serde_json::{Value, json};
 use std::path::PathBuf;
@@ -17,6 +18,11 @@ pub struct Entry {
     pub history_off: bool,
     /// The badge a connection named (as "ACK"), when the kubeconfig cannot.
     pub flavour: String,
+    pub favorite: bool,
+    pub last_used: Option<u64>,
+    /// An in-memory cloud session saves only a non-secret recipe. Its path
+    /// is an opaque identifier and can never be a kubeconfig file.
+    pub cloud: Option<Saved>,
 }
 impl Entry {
     fn valid(&self) -> bool {
@@ -24,6 +30,14 @@ impl Entry {
             && self.name.len() <= 480
             && !self.path.is_empty()
             && self.path.len() <= 4096
+            && match &self.cloud {
+                None => !self.path.starts_with("cloud:"),
+                Some(saved) => {
+                    saved.validate().is_ok()
+                        && saved.key() == self.path
+                        && saved.target.name == self.context
+                }
+            }
             && !self.context.is_empty()
             && self.context.len() <= 1024
             && (self.namespace.is_empty() || crate::namespace::valid_namespace(&self.namespace))
@@ -81,7 +95,17 @@ fn read_entry(item: &Value) -> Option<Entry> {
             .filter(|s| s.len() <= 4096)
             .map(str::to_owned)
     };
+    let cloud = match item.get("cloud") {
+        None => None,
+        Some(value) => Some(serde_json::from_value(value.clone()).ok()?),
+    };
     let entry = Entry {
+        cloud,
+        favorite: item
+            .get("favorite")
+            .and_then(Value::as_bool)
+            .unwrap_or(false),
+        last_used: item.get("lastUsed").and_then(Value::as_u64),
         name: field("name")?,
         path: field("path")?,
         context: field("context")?,
@@ -146,7 +170,7 @@ impl Catalog {
                     let Some(path) = item
                         .get("path")
                         .and_then(Value::as_str)
-                        .filter(|p| !p.is_empty() && p.len() <= 4096)
+                        .filter(|p| !p.is_empty() && p.len() <= 4096 && !p.starts_with("cloud:"))
                     else {
                         continue;
                     };
@@ -168,7 +192,7 @@ impl Catalog {
                     }
                 }
                 // Saved connections from before files were remembered bring their file.
-                for entry in &entries {
+                for entry in entries.iter().filter(|e| e.cloud.is_none()) {
                     if files.len() < MAX_FILES && !files.iter().any(|f| f.path == entry.path) {
                         files.push(KubeFile {
                             path: entry.path.clone(),
@@ -238,6 +262,9 @@ impl Catalog {
         doc.insert("connections".into(),Value::Array(self.entries.iter().map(|e|{
             let mut entry=json!({"name":e.name,"path":e.path,"context":e.context,"namespace":e.namespace,"namespaces":e.namespaces});
             if e.history_off {entry["usageHistory"]=json!("off");}
+            if e.favorite {entry["favorite"]=json!(true);}
+            if let Some(last)=e.last_used {entry["lastUsed"]=json!(last);}
+            if let Some(cloud)=&e.cloud {entry["cloud"]=json!(cloud);}
             if !e.flavour.is_empty() {entry["flavour"]=json!(e.flavour);}
             entry
         }).collect()));
@@ -417,6 +444,8 @@ pub(crate) fn cancel_connect(c: State) -> u64 {
         .expect("connection intent exhausted");
     c.connect_intent.replace(next);
     c.auth_review.set(None);
+    c.cloud.cancel();
+    c.import.cancel();
     c.sign_in.cancel();
     next
 }
@@ -425,6 +454,13 @@ pub(crate) fn cancel_connect(c: State) -> u64 {
 /// credential plugin runs it only after the user approved that exact plugin
 /// this session; otherwise the Connections page shows it for review first.
 pub fn connect(c: State, entry: Entry) {
+    if let Some(saved) = entry.cloud {
+        crate::cloud_ui::reconnect(c, saved);
+        return;
+    }
+    if entry.path.starts_with("cloud:") {
+        return;
+    }
     let intent = cancel_connect(c);
     let runtime = c.kube_service.with(|s| s.edit_runtime());
     let files = vec![PathBuf::from(&entry.path)];
@@ -565,27 +601,47 @@ fn connect_now(c: State, entry: Entry, trust: Option<kithscope_kube::auth::ExecT
     connect_with(c, entry, trust, None);
 }
 
+pub(crate) fn record_success(c: State, path: &str, context: &str) {
+    let now = crate::worker::now();
+    c.connections.update(|catalog| {
+        if let Some(entry) = catalog
+            .entries
+            .iter_mut()
+            .find(|e| e.path == path && e.context == context)
+        {
+            entry.last_used = Some(now);
+        }
+        catalog
+            .recent
+            .retain(|r| r.path != path || r.context != context);
+        catalog.recent.insert(
+            0,
+            RecentConnection {
+                path: path.to_owned(),
+                context: context.to_owned(),
+                used_at: Some(now),
+            },
+        );
+        catalog.recent.truncate(MAX_RECENT);
+    });
+    persist(c);
+}
+
+pub(crate) fn connect_cloud(
+    c: State,
+    entry: Entry,
+    signed_in: kithscope_kube::auth::AuthenticatedConnection,
+) {
+    connect_with(c, entry, None, Some(signed_in));
+}
+
 fn connect_with(
     c: State,
     entry: Entry,
     trust: Option<kithscope_kube::auth::ExecTrust>,
     signed_in: Option<kithscope_kube::auth::AuthenticatedConnection>,
 ) {
-    c.connections.update(|catalog| {
-        catalog
-            .recent
-            .retain(|r| r.path != entry.path || r.context != entry.context);
-        catalog.recent.insert(
-            0,
-            RecentConnection {
-                path: entry.path.clone(),
-                context: entry.context.clone(),
-                used_at: Some(crate::worker::now()),
-            },
-        );
-        catalog.recent.truncate(MAX_RECENT);
-    });
-    persist(c);
+    c.identity.set(Default::default());
     let namespaces = if !entry.namespaces.is_empty() {
         entry.namespaces.clone()
     } else if entry.namespace.is_empty() {
@@ -609,7 +665,7 @@ fn connect_with(
     });
     let approved_plugin = trust.is_some() && signed_in.is_none();
     c.kube_service.with(|s| match (trust, signed_in) {
-        (Some(trust), Some(signed_in)) => s.connect_signed_in(
+        (trust, Some(signed_in)) => s.connect_signed_in(
             PathBuf::from(entry.path),
             entry.context,
             namespaces,
@@ -629,6 +685,9 @@ fn connect_with(
 /// Ends the browsing connection; log sessions keep their original source.
 pub(crate) fn disconnect(c: State) {
     cancel_connect(c);
+    c.identity.set(Default::default());
+    c.connections_open.set(true);
+    c.settings_open.set(false);
     c.kube_service.with(|s| s.disconnect());
     c.kube_view.set(c.kube_service.with(|s| s.view()));
     c.live_mode.set(false);
@@ -809,6 +868,7 @@ mod tests {
                 namespaces: vec!["first".into(), "second".into()],
                 history_off: false,
                 flavour: String::new(),
+                ..Default::default()
             }],
             ..Default::default()
         };

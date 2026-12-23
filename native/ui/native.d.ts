@@ -12,6 +12,12 @@ export interface AllocationView {
   tone: string;
 }
 
+export interface ApprovalView {
+  fingerprint: string;
+  executable: string;
+  kind: string;
+}
+
 /** The browsing cluster's Nodes, Deployments and HorizontalPodAutoscalers that need attention in the Overview's scope. */
 export interface AttentionListView {
   page: number;
@@ -33,6 +39,30 @@ export interface AttentionView {
   detail: string;
 }
 
+export interface CloudTargetView {
+  name: string;
+  region: string;
+  group: string;
+  identifier: string;
+}
+
+export interface CloudView {
+  revision: number;
+  stage: string;
+  provider: string;
+  account: string;
+  scope: string;
+  browser: boolean;
+  private: boolean;
+  cluster: string;
+  identifier: string;
+  executable: string;
+  commands: (string)[];
+  targets: (CloudTargetView)[];
+  truncated: boolean;
+  error: string;
+}
+
 /** Overview's Nodes and Deployments counts in all permitted namespaces. */
 export interface ClusterSummaryView {
   /** Loading, Ready, Stale, Failed or the connection's own state. */
@@ -42,6 +72,8 @@ export interface ClusterSummaryView {
   nodes?: number | null;
   nodesReady?: number | null;
   nodesCordoned?: number | null;
+  nodeUsage: (NodePreview)[];
+  nodeMessage: string;
 }
 
 export interface ConditionView {
@@ -64,6 +96,11 @@ export interface ConnectionsCommand {
 }
 
 export interface ConnectionsView {
+  approvals: (ApprovalView)[];
+  identity: Identity;
+  clouds: (ContextView)[];
+  cloud?: CloudView | null;
+  preview?: ImportView | null;
   hasApprovals: boolean;
   files: (KubeFileView)[];
   /** `~/.kube/config` is among the files. */
@@ -102,6 +139,21 @@ export interface ContainerView {
 }
 
 export interface ContextView {
+  favorite: boolean;
+  lastUsed?: number | null;
+  source: string;
+  server: string;
+  user: string;
+  credential: string;
+  certificateName: string;
+  expires: string;
+  plugin: string;
+  method: string;
+  account: string;
+  region: string;
+  cloudScope: string;
+  clusterId: string;
+  private: boolean;
   id: number;
   name: string;
   context: string;
@@ -419,6 +471,29 @@ export interface HelmView {
   install?: HelmInstallView | null;
 }
 
+export interface Identity {
+  version: string;
+  user: string;
+}
+
+export interface ImportContext {
+  id: number;
+  file: string;
+  context: string;
+  credential: string;
+  badge: string;
+  tint: string;
+  present: boolean;
+  hidden: boolean;
+}
+
+export interface ImportView {
+  revision: number;
+  reading: boolean;
+  rows: (ImportContext)[];
+  errors: (string)[];
+}
+
 export interface KubeFileView {
   path: string;
   label: string;
@@ -446,6 +521,15 @@ export interface MapNodeView {
   current: boolean;
   branch: boolean;
   tone: string;
+}
+
+/** Overview keeps just the first five node identities. The browser holds no metric objects, labels, allocatable maps or raw Kubernetes documents. */
+export interface NodePreview {
+  uid: string;
+  name: string;
+  cpu?: number | null;
+  memory?: number | null;
+  stale: boolean;
 }
 
 export interface OperationChoice {
@@ -641,6 +725,9 @@ export interface ResourceWorkflowView {
   navigationTypes: (ResourceTypeView)[];
   catalogueOffset: number;
   catalogueSearch: string;
+  /** Scope of the type browser, independent of the workspace namespace. */
+  catalogueScope: string;
+  resultsOffset: number;
   catalogueResults: (ResourceTypeView)[];
   catalogueMatches: number;
   catalogueTotal: number;
@@ -971,7 +1058,7 @@ export interface WorkflowReferenceView {
   error: string;
 }
 
-export type WorkspaceAction = "overview" | "pods" | "deployments" | "settings" | "connections" | "logs" | "shell" | "selectTab" | "closeTab" | "investigate" | "resource" | "refreshResource" | "editResource" | "resourceLogs" | "resourceShell" | "resourceAttach" | "openRelated" | "openLink" | "connect" | "closeUtility" | "inspectIssue" | "resumeDraft" | "closeDraft" | "showValues" | "hideValues" | "forwardStop" | "forwardStopAll" | "forwardRestart" | "forwardRetry" | "forwardForget" | "openTerminal" | "copyTerminalEnv" | "signIn";
+export type WorkspaceAction = "overview" | "pods" | "deployments" | "settings" | "connections" | "logs" | "shell" | "selectTab" | "closeTab" | "investigate" | "resource" | "refreshResource" | "editResource" | "resourceLogs" | "resourceShell" | "resourceAttach" | "openRelated" | "openLink" | "connect" | "closeUtility" | "closeSettings" | "inspectIssue" | "resumeDraft" | "closeDraft" | "showValues" | "hideValues" | "forwardStop" | "forwardStopAll" | "forwardRestart" | "forwardRetry" | "forwardForget" | "openTerminal" | "copyTerminalEnv" | "signIn";
 
 export interface WorkspaceCommand {
   sequence: number;
@@ -1023,6 +1110,14 @@ export interface WorkspaceView {
   /** The connection failure's recoveries, as the list notice offers them; empty when there is none. */
   signIn: (string)[];
 }
+
+export interface AppMarkProps extends ComponentHostProps {
+  /** Empty content slot. */
+  children?: JSX.Element;
+}
+
+/** The bundled Kithscope icon in the utility sidebar. */
+export declare const AppMark: ((props: AppMarkProps) => JSX.Element);
 
 export interface ConfirmKeysProps extends ComponentHostProps {
   /** Children drawn in place; the keys belong to the confirmation's lifetime. */
@@ -1110,11 +1205,29 @@ export interface HelmValuesProps extends ComponentHostProps {
 /** The install or upgrade values in the native editor; they never enter QuickJS. */
 export declare const HelmValues: ((props: HelmValuesProps) => JSX.Element);
 
+export interface KubeconfigDropProps extends ComponentHostProps {
+  /** Library content. Dropped bytes stay on the native side. */
+  children?: JSX.Element;
+  /** Suspend file drops while another dialog owns input. */
+  covered?: boolean | null;
+  /** A local file is hovering over the cluster library. */
+  onHover?: (event: { value: boolean }) => void;
+}
+
+/** A desktop file drop target for an explicit kubeconfig preview. */
+export declare const KubeconfigDrop: ((props: KubeconfigDropProps) => JSX.Element);
+
 export interface NodeUsageProps extends ComponentHostProps {
 }
 
 /** Reads the inspected Node's usage while mounted; the workflow shows it as the Overview's Usage section. Renders nothing itself. */
 export declare const NodeUsage: ((props: NodeUsageProps) => JSX.Element);
+
+export interface OverviewScopeProps extends ComponentHostProps {
+}
+
+/** The Overview uses the same scope and bounded multi-select as the lists. */
+export declare const OverviewScope: ((props: OverviewScopeProps) => JSX.Element);
 
 export interface PageForwardPortsProps extends ComponentHostProps {
   /** The container whose declared ports this section forwards. */
@@ -1377,6 +1490,8 @@ export interface WorkspaceIconProps extends ComponentHostProps {
   inverse?: boolean | null;
   /** Draw in the sidebar accent role for a glyph on a pale accent fill. */
   accent?: boolean | null;
+  /** Semantic status ink for cluster and cloud glyphs. */
+  tone?: string | null;
 }
 
 /** A native glyph using shared semantic ink. */
@@ -1393,8 +1508,14 @@ export interface WorkspaceSearchProps extends ComponentHostProps {
   value: string;
   /** Focus this actual native filter with Cmd/Ctrl+F while it is enabled. */
   findShortcut?: boolean | null;
+  /** A library field handles its own navigation while mounted. */
+  clusterSearch?: boolean | null;
+  /** Focus the visible resource catalogue's filter with Cmd/Ctrl+K. */
+  listShortcut?: boolean | null;
   /** Updated query, limited to 1024 characters. */
   onChange?: (event: { value: string }) => void;
+  /** Arrow or Return pressed in the cluster library. */
+  onKey?: (event: { value: string }) => void;
 }
 
 /** Styled native input for catalogue and Help search. */

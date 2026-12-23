@@ -10,6 +10,7 @@ const MAX_PAGES: usize = 12;
 const MAX_DOCUMENT: usize = 4 * 1024 * 1024;
 const MAX_EDIT: usize = 1024 * 1024;
 const DOCUMENT_PAGE: usize = 32 * 1024;
+const OVERVIEW_METRICS_OWNER: u32 = u32::MAX - 10;
 const DISCOVERY_OWNER: u32 = u32::MAX - 1;
 /// Opening an object Needs attention names.
 const ATTENTION_OWNER: u32 = u32::MAX - 5;
@@ -95,6 +96,8 @@ pub struct ClusterSummaryView {
     pub nodes: Option<u32>,
     pub nodes_ready: Option<u32>,
     pub nodes_cordoned: Option<u32>,
+    pub node_usage: Vec<crate::node_usage::NodePreview>,
+    pub node_message: String,
 }
 /// A sidebar kind's size, counted in the background (`limit=1` plus the
 /// server's remaining-item count).
@@ -827,6 +830,9 @@ pub struct ResourceWorkflowView {
     pub navigation_types: Vec<ResourceTypeView>,
     pub catalogue_offset: u32,
     pub catalogue_search: String,
+    /// Scope of the type browser, independent of the workspace namespace.
+    pub catalogue_scope: String,
+    pub results_offset: u32,
     pub catalogue_results: Vec<ResourceTypeView>,
     pub catalogue_matches: u32,
     pub catalogue_total: u32,
@@ -1255,6 +1261,10 @@ struct State {
     catalogue: Vec<(u32, api::ResourceType)>,
     catalogue_offset: usize,
     catalogue_search: String,
+    catalogue_scope: Option<bool>,
+    results_offset: usize,
+    /// Discovery indices, computed once per search rather than every frame.
+    matches: Vec<usize>,
     selected_type: Option<u32>,
     /// The browsing connection's namespace selection.
     namespaces: Vec<String>,
@@ -1338,6 +1348,9 @@ impl Default for State {
             catalogue: vec![],
             catalogue_offset: 0,
             catalogue_search: String::new(),
+            catalogue_scope: None,
+            results_offset: 0,
+            matches: Vec::new(),
             selected_type: None,
             namespaces: vec![],
             query: api::ResourceQuery::default(),
@@ -1475,9 +1488,36 @@ impl State {
             .then(|| self.type_counts.get(&id).map(|c| c.total))
             .flatten()
     }
-    /// Discovery assigns fresh IDs. A count for the old catalogue cannot be
-    /// used by any new kind, even on the same connection and namespace scope.
+    /// Filter all discovered types before cutting pages, including CRDs.
+    fn filter_catalogue(&mut self, scope: Option<&str>, text: Option<String>) {
+        if let Some(value) = scope {
+            self.catalogue_scope = match value {
+                "namespaced" => Some(true),
+                "cluster" => Some(false),
+                _ => None,
+            };
+        }
+        if let Some(text) = text {
+            self.catalogue_search = text.chars().take(1024).collect();
+        }
+        self.results_offset = 0;
+        self.matches = self
+            .catalogue
+            .iter()
+            .enumerate()
+            .filter(|(_, (_, resource))| {
+                self.catalogue_scope
+                    .is_none_or(|ns| ns == resource.namespaced)
+                    && (self.catalogue_search.is_empty()
+                        || catalogue_matches(resource, &self.catalogue_search))
+            })
+            .map(|(index, _)| index)
+            .collect();
+    }
+
     fn clear_catalogue(&mut self) {
+        self.results_offset = 0;
+        self.matches.clear();
         self.catalogue.clear();
         self.type_views.clear();
         self.counts_token += 1;
@@ -1632,6 +1672,8 @@ pub struct Controller {
     data: Stored<State>,
     revision: Signal<u64>,
     count_revision: Signal<(u64, Option<u32>)>,
+    /// Epoch for which discovery advertised a non-persistent SelfSubjectReview.
+    pub(crate) identity_review: Signal<Option<u64>>,
     runtime: Stored<tokio::runtime::Handle>,
     owner: Owner,
     jobs: Stored<Jobs>,
@@ -1684,6 +1726,7 @@ impl Controller {
             data: stored(State::default()),
             revision: signal(0),
             count_revision: signal((0, None)),
+            identity_review: signal(None),
             runtime: stored(runtime),
             owner: Owner::current(),
             jobs: stored(Jobs(BTreeMap::new())),
@@ -2094,6 +2137,7 @@ impl Controller {
     /// Watches Nodes and Deployments for Overview's cards; `false` drops the
     /// watches. Counts are made off the UI thread.
     fn watch_overview(self, on: bool) {
+        self.cancel_owner(OVERVIEW_METRICS_OWNER);
         let plan = self.data.with(|s| {
             s.overview_on = on;
             s.summary_token += 1;
@@ -2416,10 +2460,16 @@ impl Controller {
                                 revision: 0,
                                 objects: Arc::new(objects),
                             };
-                            compute(&snapshot)
+                            let nodes = (resource.group.is_empty()
+                                && resource.kind == "Node"
+                                && matches!(snapshot.state, api::ResourceState::Ready))
+                            .then(|| crate::node_usage::overview_nodes(&snapshot.objects));
+                            (compute(&snapshot), nodes)
                         })
                     });
-                    let Ok(answer) = task.await else { break };
+                    let Ok((answer, nodes)) = task.await else {
+                        break;
+                    };
                     if !c.data.with(|s| {
                         if s.summary_token != token {
                             return false;
@@ -2429,11 +2479,61 @@ impl Controller {
                     }) {
                         break;
                     }
+                    if let Some(nodes) = nodes {
+                        c.refresh_node_usage(token, nodes);
+                    }
                     c.changed();
                     timer(std::time::Duration::from_secs(15)).await;
                 }
             })
         });
+    }
+    /// Keep the last good sample across refreshes, but never across UIDs.
+    fn refresh_node_usage(self, token: u64, nodes: Vec<crate::node_usage::Allocation>) {
+        let connection = self.data.with(|s| {
+            let previous = std::mem::take(&mut s.summary.node_usage);
+            s.summary.node_usage = nodes
+                .iter()
+                .map(|n| {
+                    previous
+                        .iter()
+                        .find(|p| p.uid == n.row.uid)
+                        .unwrap_or(&n.row)
+                        .clone()
+                })
+                .collect();
+            s.connection.clone()
+        });
+        self.cancel_owner(OVERVIEW_METRICS_OWNER);
+        let Some(connection) = connection.filter(|_| !nodes.is_empty()) else {
+            return;
+        };
+        self.run(
+            OVERVIEW_METRICS_OWNER,
+            crate::node_usage::overview_metrics(connection, token, nodes),
+            move |c, answer| {
+                c.data.with(|s| {
+                    if s.summary_token != token {
+                        return;
+                    }
+                    match answer {
+                        Ok(mut samples) => {
+                            for sample in &mut samples {
+                                sample.preserve_missing(&s.summary.node_usage);
+                            }
+                            s.summary.node_usage = samples;
+                            s.summary.node_message.clear();
+                        }
+                        Err(message) => {
+                            for n in &mut s.summary.node_usage {
+                                n.stale = n.cpu.is_some() || n.memory.is_some();
+                            }
+                            s.summary.node_message = message;
+                        }
+                    }
+                })
+            },
+        );
     }
     /// Watches the browsing cluster's Warning events in the Overview's scope and
     /// keeps the last hour's, grouped, for the Recent warnings card.
@@ -2490,6 +2590,7 @@ impl Controller {
         if same {
             return;
         }
+        self.identity_review.set(None);
         self.close_ephemeral();
         self.stop_browser();
         self.cancel_owner(0);
@@ -2514,6 +2615,8 @@ impl Controller {
             s.listed = None;
             s.clear_catalogue();
             s.discovery = None;
+            s.catalogue_scope = None;
+            s.catalogue_search.clear();
             s.selected_type = None;
             s.snapshot = None;
             s.rows = Arc::default();
@@ -2783,6 +2886,20 @@ impl Controller {
                 .catalogue
                 .iter()
                 .find(|(id, _)| Some(*id) == s.selected_type);
+            let type_view = |(id, r): &(u32, api::ResourceType)| ResourceTypeView {
+                id: *id,
+                group: r.group.clone(),
+                version: r.version.clone(),
+                plural: r.plural.clone(),
+                kind: r.kind.clone(),
+                namespaced: r.namespaced,
+                creatable: r.supports("create"),
+                preferred: s
+                    .discovery
+                    .as_ref()
+                    .and_then(|d| d.preferred_versions.get(&r.group))
+                    == Some(&r.version),
+            };
             ResourceWorkflowView {
                 connection: s
                     .connection
@@ -2802,86 +2919,38 @@ impl Controller {
                     .iter()
                     .skip(s.catalogue_offset)
                     .take(PAGE_ROWS)
-                    .map(|(id, r)| ResourceTypeView {
-                        id: *id,
-                        group: r.group.clone(),
-                        version: r.version.clone(),
-                        plural: r.plural.clone(),
-                        kind: r.kind.clone(),
-                        namespaced: r.namespaced,
-                        creatable: r.supports("create"),
-                        preferred: s
-                            .discovery
-                            .as_ref()
-                            .and_then(|d| d.preferred_versions.get(&r.group))
-                            == Some(&r.version),
-                    })
+                    .map(type_view)
                     .collect(),
                 navigation_types: s
                     .catalogue
                     .iter()
                     .filter(|(_, r)| built_in_group(&r.group))
                     .take(256)
-                    .map(|(id, r)| ResourceTypeView {
-                        id: *id,
-                        group: r.group.clone(),
-                        version: r.version.clone(),
-                        plural: r.plural.clone(),
-                        kind: r.kind.clone(),
-                        namespaced: r.namespaced,
-                        creatable: r.supports("create"),
-                        preferred: s
-                            .discovery
-                            .as_ref()
-                            .and_then(|d| d.preferred_versions.get(&r.group))
-                            == Some(&r.version),
-                    })
+                    .map(type_view)
                     .collect(),
                 catalogue_search: s.catalogue_search.clone(),
+                catalogue_scope: match s.catalogue_scope {
+                    Some(true) => "namespaced",
+                    Some(false) => "cluster",
+                    None => "all",
+                }
+                .into(),
+                results_offset: s.results_offset as u32,
                 catalogue_results: s
-                    .catalogue
+                    .matches
                     .iter()
-                    .filter(|(_, r)| catalogue_matches(r, &s.catalogue_search))
+                    .skip(s.results_offset)
                     .take(PAGE_ROWS)
-                    .map(|(id, r)| ResourceTypeView {
-                        id: *id,
-                        group: r.group.clone(),
-                        version: r.version.clone(),
-                        plural: r.plural.clone(),
-                        kind: r.kind.clone(),
-                        namespaced: r.namespaced,
-                        creatable: r.supports("create"),
-                        preferred: s
-                            .discovery
-                            .as_ref()
-                            .and_then(|d| d.preferred_versions.get(&r.group))
-                            == Some(&r.version),
-                    })
+                    .filter_map(|i| s.catalogue.get(*i))
+                    .map(type_view)
                     .collect(),
-                catalogue_matches: s
-                    .catalogue
-                    .iter()
-                    .filter(|(_, r)| catalogue_matches(r, &s.catalogue_search))
-                    .count() as u32,
+                catalogue_matches: s.matches.len() as u32,
                 catalogue_offset: s.catalogue_offset as u32,
                 catalogue_total: s.catalogue.len() as u32,
                 catalogue_generation: s.discovery_generation,
                 canonical_event_type: canonical_event_type(&s.catalogue),
                 selected_type: s.selected_type,
-                selected_resource: selected_type.map(|(id, r)| ResourceTypeView {
-                    id: *id,
-                    group: r.group.clone(),
-                    version: r.version.clone(),
-                    plural: r.plural.clone(),
-                    kind: r.kind.clone(),
-                    namespaced: r.namespaced,
-                    creatable: r.supports("create"),
-                    preferred: s
-                        .discovery
-                        .as_ref()
-                        .and_then(|d| d.preferred_versions.get(&r.group))
-                        == Some(&r.version),
-                }),
+                selected_resource: selected_type.map(type_view),
                 namespaces: s
                     .list_namespaces(selected_type.is_some_and(|(_, resource)| resource.namespaced))
                     .to_vec(),
@@ -3167,6 +3236,10 @@ impl Controller {
         match command.action {
             RefreshCatalogue => self.discover(),
             ShowCatalogue => {
+                if let Some(scope) = command.value.as_deref() {
+                    self.data
+                        .with(|s| s.filter_catalogue(Some(scope), Some(String::new())));
+                }
                 self.close_ephemeral();
                 self.stop_browser();
                 self.cancel_owner(0);
@@ -3176,6 +3249,9 @@ impl Controller {
                             .insert(id, (s.namespaces.clone(), s.query.clone(), s.row_offset));
                     }
                     s.selected_type = None;
+                    if let Some(edit) = &mut s.edit {
+                        edit.visible = false;
+                    }
                     s.active_page = None;
                     s.generation = s.next_generation();
                     s.snapshot = None;
@@ -3199,12 +3275,13 @@ impl Controller {
                 });
             }
             SearchCatalogue => self.data.with(|s| {
-                s.catalogue_search = command
-                    .text
-                    .unwrap_or_default()
-                    .chars()
-                    .take(1024)
-                    .collect::<String>();
+                if let Some(offset) = command.offset {
+                    s.results_offset = (offset as usize).min(s.matches.len().saturating_sub(1))
+                        / PAGE_ROWS
+                        * PAGE_ROWS;
+                } else {
+                    s.filter_catalogue(command.value.as_deref(), command.text);
+                }
             }),
             CataloguePage => self.data.with(|s| {
                 s.catalogue_offset =
@@ -3245,6 +3322,9 @@ impl Controller {
                     } else {
                         0
                     };
+                    if let Some(edit) = &mut s.edit {
+                        edit.visible = false;
+                    }
                     s.active_page = None;
                     true
                 });
@@ -3306,7 +3386,12 @@ impl Controller {
             }
             OpenSelected => self.retain_selected(),
             ShowList => {
-                self.data.with(|s| s.active_page = None);
+                self.data.with(|s| {
+                    s.active_page = None;
+                    if let Some(edit) = &mut s.edit {
+                        edit.visible = false;
+                    }
+                });
                 // An inspector that went stale behind a resource tab reads again.
                 if self.data.with(|s| s.inspector_open) {
                     self.load_section(false);
@@ -3327,7 +3412,12 @@ impl Controller {
             SelectPage => {
                 let accepted = self.data.with(|s| {
                     if s.pages.iter().any(|p| Some(p.id) == command.id) {
+                        // The tab selection and hiding the retained draft must
+                        // land together, even when TSX batches two actions.
                         s.active_page = command.id;
+                        if let Some(edit) = &mut s.edit {
+                            edit.visible = false;
+                        }
                         s.document_offset = 0;
                         true
                     } else {
@@ -3515,7 +3605,6 @@ impl Controller {
             s.selected_type = None;
             s.clear_catalogue();
             s.catalogue_offset = 0;
-            s.catalogue_search.clear();
         });
         self.counts_changed(None);
         let Some((connection, generation)) = self.data.with(|s| {
@@ -3544,6 +3633,7 @@ impl Controller {
                                     s.catalogue.push((id, resource.clone()));
                                 }
                             }
+                            s.filter_catalogue(None, None);
                             s.state = if discovery.failures.is_empty() {
                                 "Ready"
                             } else {
@@ -3557,6 +3647,16 @@ impl Controller {
                                 .map(|f| format!("{}: {}", f.route, f.error.message))
                                 .collect::<Vec<_>>()
                                 .join("\n");
+                            if discovery.resources.iter().any(|resource| {
+                                resource.group == "authentication.k8s.io"
+                                    && resource.version == "v1"
+                                    && resource.plural == "selfsubjectreviews"
+                                    && resource.kind == "SelfSubjectReview"
+                                    && !resource.namespaced
+                                    && resource.verbs.contains("create")
+                            }) {
+                                c.identity_review.set(Some(discovery.stamp.epoch));
+                            }
                             s.discovery = Some(discovery);
                         }
                         Err(error) => {
@@ -6114,6 +6214,39 @@ mod safety_tests {
         assert_eq!(canonical_event_type(&catalogue[2..]), None);
         assert_eq!(catalogue.len(), 3);
     }
+    #[test]
+    fn catalogue_scope_precedes_paging_and_keeps_sidebar_independent() {
+        let mut state = State {
+            catalogue_offset: PAGE_ROWS,
+            ..Default::default()
+        };
+        for i in 0..(PAGE_ROWS * 2 + 3) {
+            state.catalogue.push((
+                i as u32,
+                api::ResourceType {
+                    namespaced: i < PAGE_ROWS,
+                    kind: format!("Widget{i}"),
+                    group: "example.test".into(),
+                    ..Default::default()
+                },
+            ));
+        }
+        state.filter_catalogue(Some("cluster"), None);
+        assert_eq!(state.matches.len(), PAGE_ROWS + 3);
+        assert_eq!(state.matches[0], PAGE_ROWS);
+        assert_eq!(state.matches[PAGE_ROWS], 2 * PAGE_ROWS);
+        state.filter_catalogue(
+            None,
+            Some(format!("example.test Widget{}", 2 * PAGE_ROWS + 2)),
+        );
+        assert_eq!(state.matches, vec![2 * PAGE_ROWS + 2]);
+        state.filter_catalogue(Some("namespaced"), None);
+        assert!(state.matches.is_empty());
+        state.filter_catalogue(None, Some(String::new()));
+        assert_eq!(state.matches.len(), PAGE_ROWS);
+        assert_eq!(state.catalogue_offset, PAGE_ROWS);
+    }
+
     #[test]
     fn catalogue_search_matches_all_words_across_descriptor_fields() {
         let resource = api::ResourceType {

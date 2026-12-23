@@ -639,11 +639,11 @@ fn actual_tsx_buttons_and_resource_menu_labels_are_vertically_centered() {
             assert_contained(&geometry, "geometry at line 614");
             let (_, navigation) = geometry.button("Overview");
             // Headless reports no window buttons (as in full screen): the title
-            // lane is 2pt under the 6pt sidebar inset, the connection card 56pt,
+            // lane is 2pt under the 6pt sidebar inset, the connection card 50pt,
             // and navigation starts 8pt below it.
             near(
                 navigation.y,
-                72.,
+                66.,
                 "navigation follows the titlebar and connection picker",
             );
             assert!(
@@ -702,9 +702,15 @@ fn actual_tsx_buttons_and_resource_menu_labels_are_vertically_centered() {
             );
             (hit, text)
         };
-        for label in ["Browse Pods", "Browse Deployments"] {
-            assert_centered(label, AccessibilityRole::Button, label);
-        }
+        assert_centered("Browse Pods", AccessibilityRole::Button, "Browse Pods");
+        // The Deployment health card is itself the target now.
+        let geometry = observed.lock().unwrap().clone();
+        let (card, label) = geometry.control_text(
+            "Browse Deployments",
+            AccessibilityRole::Button,
+            "Deployments",
+        );
+        inside(card, label, "Deployments stays inside its clickable card");
         app.press("label:Pods").unwrap();
         app.wait_state("label:Search pods").unwrap();
         app.wait_state("label:Work tab Pods").unwrap();
@@ -744,11 +750,12 @@ fn actual_tsx_buttons_and_resource_menu_labels_are_vertically_centered() {
         app.wait_state("label:Add kubeconfig path").unwrap();
         for (label, value) in [
             ("Use ~/.kube/config", "Use ~/.kube/config"),
-            ("Add kubeconfig", "Choose file"),
+            ("Import kubeconfig", "Import kubeconfig"),
+            ("Connect to cloud", "Connect to cloud"),
             ("Add kubeconfig path", "Add"),
         ] {
             let (hit, text) = assert_centered(label, AccessibilityRole::Button, value);
-            if label != "Add kubeconfig" {
+            if !matches!(label, "Import kubeconfig" | "Connect to cloud") {
                 near(
                     text.x + text.w / 2.,
                     hit.x + hit.w / 2.,

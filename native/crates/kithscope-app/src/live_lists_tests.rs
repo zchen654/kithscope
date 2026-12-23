@@ -302,7 +302,10 @@ fn the_context_menu_opens_below_its_card() {
     // The current context is listed first and keeps its check, yet the menu
     // drops below the card instead of laying that row over it.
     let current = bounds_of(&mut app, option);
-    assert!(app.screen().selected(option).unwrap());
+    assert_eq!(
+        app.screen().accessibility_state(option).unwrap().checked,
+        Some(nsh_core::Checked::True)
+    );
     assert!(
         current.origin.y >= trigger.origin.y + trigger.size.height,
         "the menu covers its card: card {trigger:?}, first row {current:?}"

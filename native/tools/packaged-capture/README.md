@@ -23,7 +23,9 @@ key, send keyboard shortcuts with `appkey`.
 For a background test on a second monitor, first verify it is connected
 and not mirrored, then add `--external-display` to `capture launch`.
 Check `display` for `external=true active=false visible=true` before
-sending events. NSH falls back to the primary display if the second is lost.
+sending events. For an open NSH Select panel, use `popup display`,
+`popup shot NAME`, `popup ax NAME` and `popup clickax LABEL`. These target
+only the diagnostic process's visible NSH popup. NSH falls back to the primary display if the second is lost.
 
 ```sh
 python3 native/tools/visual-review/prepare-fixture-app.py \

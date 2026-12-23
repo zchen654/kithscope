@@ -10,7 +10,7 @@
 //! `activate` is sent). Results are appended to `$KITHSCOPE_CAPTURE_DIR/results`
 //! as `<line> ok|error <detail>`.
 //!
-//! Commands: `shot NAME`, `click X Y`, `dclick X Y`, `hover X Y`, `key SPEC`,
+//! Commands: `display` (secondary/active/visible), `shot NAME`, `click X Y`, `dclick X Y`, `hover X Y`, `key SPEC`,
 //! `appkey SPEC` (through NSApplication, so the app's key monitors see it
 //! without a key window), `type TEXT`, `resize W H`,
 //! `appearance light|dark|system` (window appearance; the app's own setting
@@ -676,7 +676,21 @@ const NOT_FOUND: usize = isize::MAX as usize;
 
 fn run(dir: &Path, line: &str) -> Result<String, String> {
     let mtm = MainThreadMarker::new().ok_or("not main")?;
-    let window = window(mtm).ok_or("no window")?;
+    // A searchable NSH Select is drawn in a separate, application-owned panel.
+    let app = NSApplication::sharedApplication(mtm);
+    let (line, window) = if let Some(command) = line.strip_prefix("popup ") {
+        if !matches!(command.split_whitespace().next(), Some("shot" | "ax" | "clickax" | "click" | "display")) {
+            return Err("unsupported popup command".into());
+        }
+        // A 24pt empty tooltip host can coexist with the actual menu.
+        let panel = app.windows().iter()
+            .filter(|w| w.isVisible() && w.class().name().to_string_lossy().ends_with("NshPopupPanel"))
+            .max_by_key(|w| { let size = w.frame().size; (size.width * size.height) as u64 })
+            .ok_or("no visible NSH popup")?;
+        (command, panel)
+    } else {
+        (line, window(mtm).ok_or("no window")?)
+    };
     let words: Vec<&str> = line.split_whitespace().collect();
     let number = |i: usize| -> Result<f64, String> {
         words
@@ -685,8 +699,14 @@ fn run(dir: &Path, line: &str) -> Result<String, String> {
             .parse::<f64>()
             .map_err(|e| e.to_string())
     };
-    let app = NSApplication::sharedApplication(mtm);
     match words.first().copied() {
+        Some("display") => {
+            let screens = objc2_app_kit::NSScreen::screens(mtm);
+            let external = window.screen().is_some_and(|screen| {
+                screens.iter().skip(1).any(|s| std::ptr::eq(&*s, &*screen))
+            });
+            Ok(format!("external={external} active={} visible={}", app.isActive(), window.isVisible()))
+        }
         Some("shot") => {
             let name = words.get(1).ok_or("missing name")?;
             if name.contains('/') {

@@ -6,6 +6,7 @@ license.workspace = true
 publish.workspace = true
 
 [dependencies]
+base64 = "0.22"
 kithscope-core = { path = "../kithscope-core" }
 kithscope-kube = { path = "../kithscope-kube" }
 nsh-core = { git = "https://github.com/longbridge/nsh", rev = "b799cb02bf7b01ffec81b2d2df6b42fee56f9b74" }
@@ -39,4 +40,3 @@ objc2-app-kit = { version = "=0.3.2", default-features = false, features = ["NSL
 [dev-dependencies]
 nsh-testing = { git = "https://github.com/longbridge/nsh", rev = "b799cb02bf7b01ffec81b2d2df6b42fee56f9b74", default-features = false }
 rcgen = { version = "0.14", default-features = false, features = ["ring", "pem", "crypto"] }
-base64 = "0.22"

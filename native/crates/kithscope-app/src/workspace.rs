@@ -60,13 +60,16 @@ pub struct State {
     pub developer_fixtures: bool,
     pub connections: Signal<crate::connections::Catalog>,
     pub connection_message: Signal<String>,
+    pub(crate) cloud: crate::cloud_ui::Controller,
+    pub(crate) import: crate::import_ui::Controller,
+    pub(crate) identity: Signal<crate::connections_ui::Identity>,
     /// A credential plugin awaiting the user's review before it first runs.
     pub connect_intent: Stored<u64>,
     pub auth_review: Signal<Option<crate::connections::AuthReview>>,
     /// Plugins approved this app session, by review fingerprint; never saved.
     pub auth_approvals: Stored<Vec<(String, kithscope_kube::auth::ExecTrust)>>,
     /// Each remembered kubeconfig file as last read, by path.
-    pub remembered_approvals: Signal<bool>,
+    pub remembered_approvals: Signal<Vec<crate::connections_ui::ApprovalView>>,
     pub kubeconfigs:
         Signal<std::collections::BTreeMap<String, crate::connections_ui::FileContexts>>,
     /// The one interactive sign-in sheet for a credential plugin.

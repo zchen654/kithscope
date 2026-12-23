@@ -44,8 +44,21 @@ CARGO_NET_OFFLINE=true python3 native/scripts/package-tsx-macos --output-dir nat
 open native/artifacts/my-build/Kithscope.app
 ```
 
-In **Settings → Connections**, add a kubeconfig file, choose a context, and
-press **Connect**. Credential plugins ask for approval before they first run.
+In a build from this branch, start in **Clusters**. Choose **Import kubeconfig**
+(⌘O), drop a file, or choose **Connect to cloud**. Search with ⌘K, use ↑ and ↓
+to see connection details, then press Return to connect. In 0.1.4, use
+**Settings → Connections** to add a file.
+
+- A self-contained certificate or token file works without a CLI. A file with
+  an `exec` entry needs the named helper. Review the command before it runs.
+- Use an existing AWS, Azure, Google, Tencent, Alibaba, Oracle or DigitalOcean
+  CLI to find a cluster. Review the discovery and credential commands separately.
+- [Browser sign-in](docs/decisions/0017-cloud-connections.md) is experimental.
+  Google and Microsoft require your own desktop client registration. DigitalOcean
+  supports public client registration for token-based DOKS clusters.
+
+Open the cluster switcher in the sidebar to change connections. Choose
+**All clusters** for the full list or **Manage connections** to edit sources.
 
 ## Working with a cluster
 

@@ -128,6 +128,10 @@ pub(crate) fn namespace_picker_named(
     scope_label: &'static str,
     popup_label: &'static str,
 ) -> impl IntoElement {
+    // A list may publish data while the user is typing. Rebind the picker
+    // shortcuts only when the surface itself enters or leaves the workspace.
+    let active = computed(is_active);
+    let is_active = move || active.get();
     let open = signal(false);
     // Checkmarks update immediately; a short quiet period coalesces scope requests.
     let draft = signal(spaces.get_untracked());

@@ -173,7 +173,7 @@ fn keyboard_selection_opens_independent_resizable_details_and_logs() {
     app.wait_state("text:Logs · payments / checkout-api-000000-a7f9c")
         .expect("session preserves selected identity");
     app.press("label:Developer fixtures").unwrap();
-    app.press("role:option[Manage connections]").unwrap();
+    app.press("label:Manage connections").unwrap();
     app.press("Live updates")
         .expect("start resource updates alongside logs");
     app.press_key("escape")
@@ -433,6 +433,7 @@ fn settings_shortcuts_and_pods_navigation_never_edit_a_hidden_list() {
         Some("x")
     );
     app.press("label:Settings").unwrap();
+    app.press("label:Close settings").unwrap();
     app.press("label:Pods").unwrap();
     app.wait_state("label:Search pods").unwrap();
     app.wait_for_gone("label:Settings page", Duration::from_secs(2))
@@ -892,13 +893,13 @@ fn readonly_log_reader_keeps_selected_page_until_explicit_follow_or_search() {
     // the reader under Connections does in the app.
     app.press_key("tab").unwrap();
     app.press("label:Developer fixtures").unwrap();
-    app.press("role:option[Manage connections]").unwrap();
-    app.wait_state("text:Add a kubeconfig").unwrap();
+    app.press("label:Manage connections").unwrap();
+    app.wait_state("text:Kubeconfig files").unwrap();
     // A queued Escape from the occluded native reader must not change its
     // presentation or focus the table behind the Connections page.
     emit(&mut app, "escape", &page(), Value::Null);
     app.press_key("escape").unwrap();
-    app.wait_for_gone("text:Add a kubeconfig", Duration::from_secs(2))
+    app.wait_for_gone("text:Kubeconfig files", Duration::from_secs(2))
         .unwrap();
     app.wait_until("logs expanded", crate::test_wait::STATE_GUARD, |s| {
         s.selected("role:button[Expand or collapse logs]") == Ok(true)
@@ -1000,8 +1001,9 @@ fn retained_log_export_uses_full_buffer_and_cancel_keeps_session() {
 fn normal_start_is_explicit_connection_empty_state_without_sample_rows() {
     let mut app = crate::tsx::tests::start_fresh();
     // No sample data anywhere: a first start asks for a connection.
-    app.wait_state("text:Choose a cluster").unwrap();
-    assert!(app.shows("Disconnected"));
+    app.wait_state("text:Add your first cluster").unwrap();
+    app.wait_state("label:Import kubeconfig").unwrap();
+    app.wait_state("label:Connect to cloud").unwrap();
     for sample in [
         "Developer fixtures",
         "SAMPLE",
@@ -1012,17 +1014,31 @@ fn normal_start_is_explicit_connection_empty_state_without_sample_rows() {
     ] {
         assert!(!app.shows(sample), "a normal start shows no {sample}");
     }
-    // With no cluster, Workloads starts closed like every other group.
-    assert!(
-        !app.shows("Deployments"),
-        "Workloads is closed without a connection"
-    );
-    app.press("label:Workloads").unwrap();
-    app.wait_state("label:Pods").unwrap();
-    app.press("label:Pods").unwrap();
-    app.wait(Duration::from_millis(300)).unwrap();
-    assert!(!app.shows("checkout-api-000000-a7f9c"));
-    app.press("label:Overview").unwrap();
-    app.wait_state("label:Choose kubeconfig").unwrap();
+    // A disconnected library has no workspace resources behind its filters.
+    for label in [
+        "Workloads",
+        "Deployments",
+        "Pods",
+        "Overview",
+        "Return to workspace",
+    ] {
+        assert!(!app.screen().matches(&format!("label:{label}")).unwrap());
+    }
+    app.press("label:Connect to cloud").unwrap();
+    app.wait_state("label:No CLI").unwrap();
+    app.press("label:No CLI").unwrap();
+    app.wait_state("label:Tencent Cloud TKE").unwrap();
+    assert!(!app.screen().matches("label:Amazon EKS").unwrap());
+    app.press("label:Google Kubernetes Engine").unwrap();
+    app.wait_state("label:Desktop client ID").unwrap();
+    app.type_text("label:Project ID", "sample-project").unwrap();
+    assert!(!app.screen().enabled("label:Continue").unwrap());
+    app.press("label:Back").unwrap();
+    app.press("label:Existing CLI").unwrap();
+    app.wait_state("label:Amazon EKS").unwrap();
+    app.press("label:Tencent Cloud TKE").unwrap();
+    app.wait_state("label:CLI profile").unwrap();
+    app.press("label:Close cloud connection").unwrap();
+    app.wait_state("text:Add your first cluster").unwrap();
     assert!(!app.shows("Forget remembered plugin approvals"));
 }

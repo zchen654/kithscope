@@ -32,6 +32,9 @@ pub(crate) const ORBSTACK: Flavour = flavour("local", "Orb");
 
 /// Every flavour by key, for a value saved after a connection.
 pub(crate) fn by_badge(badge: &str) -> Option<Flavour> {
+    if badge == "DOKS" {
+        return Some(DOKS);
+    }
     [
         EKS,
         AKS,

@@ -18,12 +18,12 @@ use hyper::{
 use hyper_util::rt::TokioIo;
 use std::{convert::Infallible, io::Write as _, sync::Mutex};
 
-struct TokenApi {
-    endpoint: String,
-    ca: String,
-    status: Arc<AtomicUsize>,
-    writes: Arc<AtomicUsize>,
-    generations: Arc<Mutex<Vec<usize>>>,
+pub(in crate::auth) struct TokenApi {
+    pub(in crate::auth) endpoint: String,
+    pub(in crate::auth) ca: String,
+    pub(in crate::auth) status: Arc<AtomicUsize>,
+    pub(in crate::auth) writes: Arc<AtomicUsize>,
+    pub(in crate::auth) generations: Arc<Mutex<Vec<usize>>>,
     task: tokio::task::JoinHandle<()>,
 }
 impl Drop for TokenApi {
@@ -32,7 +32,7 @@ impl Drop for TokenApi {
     }
 }
 impl TokenApi {
-    async fn new(prefix: &str) -> Self {
+    pub(in crate::auth) async fn new(prefix: &str) -> Self {
         let mut params = rcgen::CertificateParams::new(Vec::<String>::new()).unwrap();
         params.is_ca = rcgen::IsCa::Ca(rcgen::BasicConstraints::Unconstrained);
         params.key_usages = vec![

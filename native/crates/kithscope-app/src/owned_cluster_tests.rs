@@ -235,6 +235,7 @@ fn connect_embedded(app: &mut nsh_testing::Headless, config_path: &Path, context
         namespaces: vec!["kithscope-lab".into()],
         history_off: false,
         flavour: String::new(),
+        ..Default::default()
     });
     app.press("label:Connect owned test cluster").unwrap();
 }
@@ -293,7 +294,7 @@ pub(crate) fn manage_connections(app: &mut nsh_testing::Headless) {
         )
     });
     app.press(&label).unwrap();
-    app.press("role:option[Manage connections]").unwrap();
+    app.press("label:Manage connections").unwrap();
 }
 
 /// Opens a row's inspector through its row menu, as a user does.
@@ -1520,7 +1521,7 @@ fn owned_cluster_component_safe_edit_journey() {
     let config_path = readonly_config(&root, "editor", &identity);
     let mut app = crate::tsx::tests::start();
     app.press("label:Developer fixtures").unwrap();
-    app.press("role:option[Manage connections]").unwrap();
+    app.press("label:Manage connections").unwrap();
     fill_component_connection(
         &mut app,
         &config_path,
@@ -2572,7 +2573,7 @@ fn owned_tsx_subscription_and_target_action() {
     let mut app = crate::tsx::tests::start();
     let reader = observe_native_reader(&mut app);
     app.press("label:Developer fixtures").unwrap();
-    app.press("role:option[Manage connections]").unwrap();
+    app.press("label:Manage connections").unwrap();
     app.wait_state("label:Kubeconfig path").unwrap();
     fill_component_connection(
         &mut app,

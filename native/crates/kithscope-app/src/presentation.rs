@@ -137,6 +137,44 @@ pub fn status_text(label: impl Into<SharedString>, tone: AdaptiveColor) -> impl 
 
 pub fn icon(name: &'static str) -> nsh_core::element::Svg {
     let source = match name {
+        // Cluster library and sign-in glyphs from the approved prototype.
+        "cluster-art" => include_str!("../assets/icons/cluster-art.svg"),
+        "cloud" => {
+            r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18h11a4.5 4.5 0 0 0 .6-9A7 7 0 0 0 5 10a4.1 4.1 0 0 0 2 8Z"/></svg>"#
+        }
+        "star" => {
+            r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5l3 6.1 6.8 1-4.9 4.8 1.1 6.9-6-3.3-6 3.3 1.1-6.9-4.9-4.8L9 8.6Z"/></svg>"#
+        }
+        "pencil" => {
+            r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 5l5 5M4 15 16 3a2 2 0 0 1 3 0l2 2a2 2 0 0 1 0 3L9 20l-6 1z"/></svg>"#
+        }
+        "user" => {
+            r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM5 21v-2c0-6 14-6 14 0v2"/></svg>"#
+        }
+        "pin" => {
+            r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0m-4 0a3 3 0 1 1-6 0 3 3 0 1 1 6 0"/></svg>"#
+        }
+        "key" => {
+            r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 13a6 6 0 1 0-3-3l-8 8v3h4v-3h3v-2zM17 7h.1"/></svg>"#
+        }
+        "logout" => {
+            r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4H4v16h5M10 12h11m-5-5 5 5-5 5"/></svg>"#
+        }
+        "briefcase" => {
+            r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h18v13H3zM9 7V4h6v3M3 12h18M10 12v2h4v-2"/></svg>"#
+        }
+        "globe" => {
+            r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM2 12h20M12 2c-6 5-6 15 0 20 6-5 6-15 0-20Z"/></svg>"#
+        }
+        "sort" => {
+            r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h11M4 18h6"/></svg>"#
+        }
+        "calendar" => {
+            r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v16H4zM8 3v4M16 3v4M4 11h16"/></svg>"#
+        }
+        "star-fill" => {
+            r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5l3 6.1 6.8 1-4.9 4.8 1.1 6.9-6-3.3-6 3.3 1.1-6.9-4.9-4.8L9 8.6Z"/></svg>"#
+        }
         "download" => include_str!("../assets/icons/download.svg"),
         "rotate-ccw" => include_str!("../assets/icons/rotate-ccw.svg"),
         "pause" => include_str!("../assets/icons/pause.svg"),

@@ -1,5 +1,5 @@
-import { context, createMotion, signal, Text, View, type JSX, type ViewRef } from "nsh";
-import { Button, Checkbox, Dialog, Select, Tab, Tabs, type SelectItem } from "nsh/base";
+import { computed, context, createMotion, signal, Text, View, type JSX, type ViewRef } from "nsh";
+import { Button, Checkbox, Command, Dialog, Popover, Select, Tab, Tabs, type SelectItem } from "nsh/base";
 import { WorkspaceIcon } from "kithscope/workspace";
 
 export const Motion = context<() => boolean>(() => false);
@@ -201,7 +201,7 @@ export function FlavourTile(props:{badge?:string;tint?:string;name:string;size?:
   const box=()=>props.size==="sm"?"size-6 rounded-[6px]":props.size==="lg"?"size-[34px] rounded-[8px]":"size-7 rounded-[7px]";
   const tone=()=>props.badge?(tints[props.tint??""]??tints.local):"bg-primary/15 text-primary";
   return <View accessibilityElementsHidden class={`${box()} shrink-0 items-center justify-center ${tone()}`}>
-    <Text class={`${props.size==="sm"?"text-[9.5px] leading-[12px]":"text-[10.5px] leading-[14px]"} font-bold tracking-wide`}>{props.badge||initials(props.name)}</Text>
+    <Text class={`${props.size==="sm"?"text-[9.5px] leading-[12px]":"text-[10.5px] leading-[14px]"} font-bold tracking-wide`}>{props.badge==="DOKS"?"DO":props.badge||initials(props.name)}</Text>
   </View>;
 }
 
@@ -209,70 +209,40 @@ export function FlavourTile(props:{badge?:string;tint?:string;name:string;size?:
  * The sidebar connection card and picker. The current context shows its
  * browsing state and other contexts show when they were last used.
  */
-type PickerContext = {value:string;title:string;badge:string;detail:string;scope:string;source:string;file:string;state?:string;lastUsed?:string};
+type PickerContext = {value:string;title:string;badge:string;tint:string;detail:string;scope:string;source:string;file:string;group:string;favorite?:boolean;state?:string;lastUsed?:string};
 
-function PickerTitle(props:{title:string;badge?:string}) {
-  return <View class="flex-row items-center gap-[6px] flex-1 min-w-0">
-    <Text class={`${font.bodyStrong} font-semibold text-foreground min-w-0 shrink truncate`}>{props.title}</Text>
-    <If when={props.badge}>{badge=><View class="px-[5px] rounded-[4px] shrink-0 bg-muted-foreground/15">
-      <Text class="text-[10px] leading-[14px] font-semibold text-muted-foreground">{badge()}</Text>
-    </View>}</If>
-  </View>;
-}
-
-export function ConnectionPicker(props:{label:string;badge?:string;accessibilityLabel?:string;tooltip?:string;subtitle?:string;tone?:Tone;connections:PickerContext[];current?:string|null;onOpen?:()=>void;onChoose:(value:string)=>void}) {
-  let trigger:ViewRef|undefined;
-  const inert=Inert();
-  const solid=Solid();
-  const width=signal(0);
-  const items=()=>[...props.connections.map(c=>({
-    value:c.value,
-    title:[c.title,c.badge,c.detail,c.scope,c.source,c.state,c.lastUsed?`Last used ${c.lastUsed}`:undefined].filter(Boolean).join(" · "),
-  })),{value:"manage",title:"Manage connections"}];
-  const find=(value:string)=>props.connections.find(c=>c.value===value);
-  // Rows fade in with the rest of the menu.
-  const reduced=Motion();
-  const entrance=()=>createMotion(reduced()?undefined:{enter:"fadeIn",duration:motion.menu});
+export function ConnectionPicker(props:{label:string;badge?:string;tint?:string;accessibilityLabel?:string;tooltip?:string;subtitle?:string;tone?:Tone;connections:PickerContext[];current?:string|null;onOpen?:()=>void;onChoose:(value:string)=>void}) {
+  const inert=Inert(),solid=Solid();
+  const open=signal(false),width=signal(0),query=signal("");
+  const rows=computed(()=>new Map(props.connections.map(c=>[c.value,c])));
+  const items=()=>props.connections.map(c=>({
+    id:c.value,group:query().trim()?"Matches":c.group,checked:!!c.state,
+    keywords:[c.file,c.title,c.badge,c.detail,c.scope],
+    label:[c.title,c.badge,c.detail,c.scope,c.source,c.state,c.lastUsed?`Last used ${c.lastUsed}`:undefined].filter(Boolean).join(" · "),
+  }));
+  const show=(next:boolean)=>{
+    open.set(next);
+    if(next){query.set("");props.onOpen?.();}
+  };
+  const select=(value:string)=>{
+    show(false);
+    if(value!==props.current)props.onChoose(value);
+  };
+  const longMenu=()=>Math.max(width(),378);
   return <View class="w-full" onLayout={({bounds})=>{if(width()!==bounds.size.width)width.set(bounds.size.width);}}>
-    <Select accessibilityLabel={props.accessibilityLabel ?? props.label} items={items()} value={props.current??null} cover={false} disabled={inert()}
-      onChange={({value})=>{if(value!==null&&value!==(props.current??null))props.onChoose(value);}}
-      onOpen={()=>{trigger?.focus();trigger?.blur();props.onOpen?.();}}
-      searchable={props.connections.length>0} searchPlaceholder="Find a context…" searchAccessibilityLabel="Find a context"
-      searchClass="h-[34px] mx-1 mt-1 mb-1 px-3 rounded-md border border-line text-foreground bg-neutral-surface"
-      popupClass={popupSurface(solid())}
-      popupStyle={{width:Math.max(width(),420),...popupGlass(solid())}}
-      placement="bottom" align="start" offset={4}
-      listClass="max-h-[420px]" itemClass={`${MENU_ITEM.replace("h-[30px]","min-h-10 py-[6px]")} selected:bg-selection`}
-      renderItem={entry=>{const fade=entrance();const row=()=>find(entry.value);
-        const scope=()=>[row()?.scope,row()?.source].filter(Boolean).join(" · ");
-        return <If when={entry.value==="manage"} else={
-        <View style={fade.style} class="w-full min-w-0 gap-[1px]">
-          <View class="flex-row items-center gap-[9px] min-h-5 min-w-0">
-            <PickerTitle title={row()?.title??""} badge={row()?.badge}/>
-            <If when={row()?.state} else={
-              <If when={row()?.lastUsed}>{last=><Text class={`${font.meta} text-muted-foreground shrink-0`}>{last()}</Text>}</If>
-            }>{state=><View class="flex-row items-center gap-[5px] shrink-0">
-              <View accessibilityElementsHidden class={`size-[6px] rounded-full ${TONE_DOT[props.tone??"muted"]}`}/>
-              <Text class={`${font.meta} font-medium`} classList={{"text-success":props.tone==="success","text-warning":props.tone==="warning","text-destructive":props.tone==="danger","text-muted-foreground":!props.tone||props.tone==="muted"}}>{state()}</Text>
-              <View accessibilityElementsHidden class="size-3 ml-1"><WorkspaceIcon name="check" class="size-3"/></View>
-            </View>}</If>
-          </View>
-          <If when={row()?.detail}>{d=><Text class={`${font.caption} text-muted-foreground truncate`}>{d()}</Text>}</If>
-          <If when={scope()}>{line=><Text tooltip={row()?.source?row()?.file:undefined} class={`${font.meta} text-muted-foreground truncate`}>{line()}</Text>}</If>
-        </View>}>
-        <View style={fade.style} class="w-full flex items-center gap-2 min-w-0 border-t border-line pt-[6px]">
-          <WorkspaceIcon name="settings" class="size-3 shrink-0"/>
-          <Text class={`${font.caption} text-foreground flex-1 min-w-0 truncate`}>Manage connections</Text>
-        </View>
-      </If>;}}
-      trigger={<Button ref={node=>{trigger=node;}} accessibilityLabel={props.accessibilityLabel ?? props.label} tooltip={props.tooltip} disabled={inert()} onPress={()=>{}}
-        class="w-full h-14 px-2 rounded-(--radius) text-foreground hover:bg-hover focus:bg-hover focus:outline-2 focus:outline-ring active:opacity-80 disabled:opacity-50">
+    <Popover placement="bottom" align="start" offset={4} open={open()&&!inert()} onOpenChange={({open})=>show(open)}
+      popupClass={popupSurface(solid())} popupStyle={{width:longMenu(),...popupGlass(solid())}}
+      trigger={<Button accessibilityLabel={props.accessibilityLabel ?? props.label} tooltip={props.tooltip} disabled={inert()} onPress={()=>{}}
+        class="w-full h-[50px] px-[10px] rounded-[10px] bg-hover border border-line text-foreground hover:bg-hover focus:bg-hover focus:outline-2 focus:outline-ring active:opacity-80 disabled:opacity-50">
         <View class="h-full w-full flex-row items-center gap-2 min-w-0">
-          <View accessibilityElementsHidden class="size-7 shrink-0 rounded-[8px] items-center justify-center bg-muted-foreground/15">
-            <WorkspaceIcon name="cluster" class="size-[17px]"/>
-          </View>
+          <If when={props.badge} else={
+            <View accessibilityElementsHidden class="size-7 shrink-0 rounded-[8px] items-center justify-center bg-muted-foreground/15">
+              <WorkspaceIcon name="cluster" class="size-[17px]"/>
+            </View>}>
+            <FlavourTile name={props.label} tint={props.tint} badge={props.badge}/>
+          </If>
           <View class="flex-1 min-w-0 gap-[1px]">
-            <View class="flex-row"><PickerTitle title={props.label} badge={props.badge}/></View>
+            <Text class={`${font.section} text-foreground truncate`}>{props.label}</Text>
             <If when={props.subtitle}><View class="flex-row items-center gap-[5px] min-w-0">
               <View accessibilityElementsHidden class={`size-[6px] rounded-full shrink-0 ${TONE_DOT[props.tone??"muted"]}`}/>
               <Text class={`${font.meta} text-muted-foreground truncate flex-1 min-w-0`}>{props.subtitle}</Text>
@@ -280,7 +250,41 @@ export function ConnectionPicker(props:{label:string;badge?:string;accessibility
           </View>
           <WorkspaceIcon name="chevrons-up-down" class="size-3 shrink-0 text-muted-foreground" />
         </View>
-      </Button>} />
+      </Button>}>
+      <If when={open()}>
+        <Command autoFocus filterable searchable accessibilityLabel="Switch cluster" searchAccessibilityLabel="Find a context"
+          placeholder="Find a cluster or account…" query={query()} items={items()}
+          onSelect={({id})=>select(id)} onQueryChange={({query:q})=>query.set(q)} onCancel={()=>show(false)}
+          searchBarClass="h-[38px] flex-row items-center gap-2 mx-1 mt-1 mb-1 px-3 rounded-[8px] border border-line bg-neutral-surface"
+          searchPrefix={<WorkspaceIcon name="search" tone="muted" class="size-4"/>}
+          searchClass={`${font.body} flex-1 min-w-0 h-8 text-foreground`}
+          listClass="max-h-[340px] min-h-0" itemClass="h-[46px] px-2 justify-center rounded-lg focus:bg-hover checked:bg-selection"
+          groupClass={`${font.meta} font-semibold text-muted-foreground px-2 pt-[9px] pb-1`}
+          renderItem={entry=>{
+            const row=()=>rows().get(entry.id);
+            const line=()=>[row()?.detail,row()?.scope,row()?.source].filter(Boolean).join(" · ")||row()?.file||"";
+            return <If when={row()}>{v=>
+              <View class="flex-row items-center gap-[10px] w-full min-w-0">
+                <FlavourTile name={v().title} badge={v().badge} tint={v().tint}/>
+                <View class="flex-1 min-w-0 gap-[1px]">
+                  <Text class={`${font.bodyStrong} truncate`} classList={{"text-sidebar-accent-foreground":!!v().state,"text-foreground":!v().state}}>{v().title}</Text>
+                  <Text tooltip={entry.label} class={`${font.meta} text-muted-foreground truncate`}>{line()}</Text>
+                </View>
+                <If when={v().state} else={<View class="flex-row gap-[6px] items-center shrink-0">
+                  <If when={v().lastUsed}><Text class={`${font.meta} text-muted-foreground tabular-nums`}>{v().lastUsed}</Text></If>
+                  <If when={v().favorite}><WorkspaceIcon name="star-fill" tone="warning" class="size-3"/></If>
+                </View>}><WorkspaceIcon name="check" accent class="size-[14px]"/></If>
+              </View>}
+            </If>;
+          }}
+          empty={<View class="h-10 justify-center px-3"><Text class={`${font.caption} text-muted-foreground`}>No matching clusters</Text></View>}
+          footer={<View class="mt-1 border-t border-line pt-1">
+            <Control align="start" icon="layers" label="All clusters" onPress={()=>select("all")}/>
+            <Control align="start" icon="settings" label="Manage connections" onPress={()=>select("manage")}/>
+            <If when={props.current}><Control align="start" icon="logout" label="Disconnect" onPress={()=>select("disconnect")}/></If>
+          </View>}/>
+      </If>
+    </Popover>
   </View>;
 }
 

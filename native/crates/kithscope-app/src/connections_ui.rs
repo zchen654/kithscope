@@ -15,6 +15,8 @@ pub struct FileContexts {
     pub contexts: Vec<ContextChoice>,
     pub error: String,
     pub reading: bool,
+    /// A removed and re-added path must not receive an earlier read.
+    pub(crate) generation: u64,
     /// Read at least once.
     pub read: bool,
 }
@@ -130,7 +132,7 @@ fn certificate_warning(expires: Option<i64>, now: i64) -> String {
     let Some(expires) = expires else {
         return String::new();
     };
-    let left = expires - now;
+    let left = expires.saturating_sub(now);
     if left <= 0 {
         let date = jiff::Timestamp::from_second(expires)
             .map(|at| at.strftime("%Y-%m-%d").to_string())
@@ -235,6 +237,31 @@ pub(crate) fn listed(
             }
         }
     }
+    for entry in &catalog.entries {
+        let Some(cloud) = &entry.cloud else { continue };
+        let scope = if cloud.target.region.is_empty() {
+            &cloud.profile.scope
+        } else {
+            &cloud.target.region
+        };
+        let account = (!cloud.account.is_empty()).then(|| cloud.account.clone());
+        out.push(Listed {
+            id: id_for(&entry.path, &entry.context),
+            file: entry.path.clone(),
+            entry: entry.clone(),
+            flavour: cluster_flavour::by_badge(cloud.profile.provider.code()),
+            meta: [cloud.profile.provider.code(), &cloud.account, scope]
+                .into_iter()
+                .filter(|v| !v.is_empty())
+                .collect::<Vec<_>>()
+                .join(" · "),
+            short: scope.clone(),
+            account,
+            warning: certificate_warning(cloud.certificate_expires, crate::worker::now() as i64),
+            hidden: false,
+            saved: true,
+        });
+    }
     out
 }
 
@@ -283,8 +310,14 @@ pub(crate) fn reload(c: State, only: Option<String>) {
         {
             continue;
         }
-        c.kubeconfigs
-            .update(|all| all.entry(path.clone()).or_default().reading = true);
+        use std::sync::atomic::{AtomicU64, Ordering};
+        static NEXT_READ: AtomicU64 = AtomicU64::new(1);
+        let generation = NEXT_READ.fetch_add(1, Ordering::Relaxed);
+        c.kubeconfigs.update(|all| {
+            let file = all.entry(path.clone()).or_default();
+            file.reading = true;
+            file.generation = generation;
+        });
         c.owner.run(|| {
             spawn(async move {
                 let target = path.clone();
@@ -293,7 +326,12 @@ pub(crate) fn reload(c: State, only: Option<String>) {
                 })
                 .await;
                 c.kubeconfigs.update(|all| {
-                    let state = all.entry(path).or_default();
+                    let Some(state) = all
+                        .get_mut(&path)
+                        .filter(|f| f.reading && f.generation == generation)
+                    else {
+                        return;
+                    };
                     state.reading = false;
                     state.read = true;
                     match result {
@@ -316,7 +354,10 @@ pub(crate) fn add_files(c: State, paths: Vec<String>) {
     let mut full = false;
     c.connections.update(|catalog| {
         for path in paths {
-            if path.is_empty() || path.len() > 4096 || catalog.files.iter().any(|f| f.path == path)
+            if path.is_empty()
+                || path.len() > 4096
+                || path.starts_with("cloud:")
+                || catalog.files.iter().any(|f| f.path == path)
             {
                 continue;
             }
@@ -463,55 +504,71 @@ pub(crate) fn connect(c: State, listed: &Listed) {
     conn::connect(c, listed.entry.clone());
 }
 
-/// After a connection is accepted, names its flavour from the server's version
-/// when the kubeconfig could not.
-pub(crate) fn learn_flavour(c: State) {
-    let Some((path, context)) = live_key(c) else {
+#[derive(Clone, Default, Debug, PartialEq, JsObject)]
+pub struct Identity {
+    pub version: String,
+    pub user: String,
+}
+
+/// Query the accepted session once. Never infer a server identity from a
+/// kubeconfig alias, or reuse answers after switching back to the same name.
+fn learn_flavour(c: State, epoch: u64, path: String, context: String) {
+    let Some(connection) = c
+        .kube_service
+        .with(|s| s.accepted_connection())
+        .filter(|conn| conn.epoch == epoch)
+    else {
         return;
     };
-    let known = c.connections.with_untracked(|catalog| {
-        let listed = c.kubeconfigs.with_untracked(|read| listed(catalog, read));
-        listed
-            .into_iter()
-            .find(|l| l.entry.path == path && l.entry.context == context)
-            .map(|l| (l.flavour.is_some(), l.saved))
-    });
-    if !matches!(known, Some((false, true))) {
-        return;
-    }
-    let Some(connection) = c.kube_service.with(|s| s.accepted_connection()) else {
-        return;
-    };
+    conn::record_success(c, &path, &context);
     let runtime = c.kube_service.with(|s| s.edit_runtime());
     let task = runtime.spawn(async move { connection.background().server_version().await });
     c.owner.run(|| {
         spawn(async move {
-            let Ok(Ok(version)) = task.await.map(|r: Result<String, kithscope_kube::Error>| r)
-            else {
-                return;
-            };
-            let Some(flavour) = cluster_flavour::from_version(&version) else {
-                return;
-            };
-            if live_key(c).as_ref() != Some(&(path.clone(), context.clone())) {
+            let Ok(Ok(version)) = task.await else { return };
+            if c.kube_service.with(|s| s.epoch()) != epoch
+                || live_key(c).as_ref() != Some(&(path.clone(), context.clone()))
+            {
                 return;
             }
-            c.connections.update(|catalog| {
-                if let Some(e) = catalog
-                    .entries
-                    .iter_mut()
-                    .find(|e| e.path == path && e.context == context)
-                {
-                    e.flavour = flavour.badge.to_owned();
+            let flavour = cluster_flavour::from_version(&version);
+            c.identity.update(|v| v.version = version);
+            if let Some(flavour) = flavour {
+                let index = c.connections.with_untracked(|catalog| {
+                    catalog.entries.iter().position(|e| {
+                        e.path == path
+                            && e.context == context
+                            && e.cloud.is_none()
+                            && e.flavour != flavour.badge
+                    })
+                });
+                if let Some(i) = index {
+                    c.connections
+                        .update(|catalog| catalog.entries[i].flavour = flavour.badge.into());
+                    conn::persist(c);
                 }
-            });
-            conn::persist(c);
+            }
         })
     });
 }
 
 #[derive(Clone, Debug, Default, PartialEq, JsObject)]
 pub struct ContextView {
+    pub favorite: bool,
+    pub last_used: Option<u64>,
+    pub source: String,
+    pub server: String,
+    pub user: String,
+    pub credential: String,
+    pub certificate_name: String,
+    pub expires: String,
+    pub plugin: String,
+    pub method: String,
+    pub account: String,
+    pub region: String,
+    pub cloud_scope: String,
+    pub cluster_id: String,
+    pub private: bool,
     pub id: u32,
     pub name: String,
     pub context: String,
@@ -551,7 +608,18 @@ pub struct PluginReviewView {
     pub interactive: bool,
 }
 #[derive(Clone, Debug, Default, PartialEq, JsObject)]
+pub struct ApprovalView {
+    pub fingerprint: String,
+    pub executable: String,
+    pub kind: String,
+}
+#[derive(Clone, Debug, Default, PartialEq, JsObject)]
 pub struct ConnectionsView {
+    pub approvals: Vec<ApprovalView>,
+    pub identity: Identity,
+    pub clouds: Vec<ContextView>,
+    pub cloud: Option<crate::cloud_ui::CloudView>,
+    pub preview: Option<crate::import_ui::ImportView>,
     pub has_approvals: bool,
     pub files: Vec<KubeFileView>,
     /// `~/.kube/config` is among the files.
@@ -591,7 +659,74 @@ fn context_view(
     state: &str,
 ) -> ContextView {
     let e = &listed.entry;
+    let choice = c
+        .kubeconfigs
+        .with_untracked(|files| {
+            files
+                .get(&listed.file)
+                .filter(|f| f.error.is_empty() && f.read)
+                .and_then(|f| {
+                    let index = f
+                        .contexts
+                        .binary_search_by(|v| v.name.cmp(&e.context))
+                        .ok()?;
+                    f.contexts.get(index)
+                })
+                .cloned()
+        })
+        .unwrap_or_default();
+    let cloud = e.cloud.as_ref();
+    let expires = cloud
+        .and_then(|s| s.certificate_expires)
+        .or(choice.certificate_expires);
+    let method = match cloud.map(|s| s.profile.method) {
+        Some(kithscope_kube::auth::cloud::Method::Cli) => "cli",
+        Some(kithscope_kube::auth::cloud::Method::Browser) => "browser",
+        None => "file",
+    };
     ContextView {
+        favorite: e.favorite,
+        last_used: e.last_used.or_else(|| {
+            c.connections.with_untracked(|s| {
+                s.recent
+                    .iter()
+                    .find(|r| r.path == e.path && r.context == e.context)
+                    .and_then(|r| r.used_at)
+            })
+        }),
+        source: cloud
+            .map(|s| s.profile.provider.code().to_owned())
+            .unwrap_or_else(|| file_label(&e.path)),
+        server: cloud
+            .map(|s| s.server.clone())
+            .or(choice.server)
+            .unwrap_or_default(),
+        user: choice.user.unwrap_or_default(),
+        credential: choice
+            .credential
+            .unwrap_or(if expires.is_some() {
+                "Client certificate"
+            } else if cloud.is_some() {
+                "Access token"
+            } else {
+                ""
+            })
+            .into(),
+        certificate_name: cloud
+            .and_then(|s| s.certificate_name.clone())
+            .or(choice.certificate_name)
+            .unwrap_or_default(),
+        expires: expires
+            .and_then(|s| jiff::Timestamp::from_second(s).ok())
+            .map(|d| d.strftime("%d %b %Y").to_string())
+            .unwrap_or_default(),
+        plugin: choice.exec.unwrap_or_default(),
+        method: method.into(),
+        account: cloud.map(|s| s.account.clone()).unwrap_or_default(),
+        region: cloud.map(|s| s.target.region.clone()).unwrap_or_default(),
+        cloud_scope: cloud.map(|s| s.profile.scope.clone()).unwrap_or_default(),
+        cluster_id: cloud.map(|s| s.target.id.clone()).unwrap_or_default(),
+        private: cloud.is_some_and(|s| s.profile.private),
         id: listed.id,
         name: e.name.clone(),
         context: e.context.clone(),
@@ -629,7 +764,16 @@ pub(crate) fn view(c: State) -> ConnectionsView {
         .ok()
         .map(|h| format!("{h}/.kube/config"));
     ConnectionsView {
-        has_approvals: c.remembered_approvals.get(),
+        identity: c.identity.get(),
+        clouds: all
+            .iter()
+            .filter(|e| e.entry.cloud.is_some())
+            .map(|l| context_view(c, l, &live, live_state))
+            .collect(),
+        cloud: c.cloud.view.get(),
+        preview: c.import.view.get(),
+        has_approvals: !c.remembered_approvals.with(Vec::is_empty),
+        approvals: c.remembered_approvals.get(),
         default_added: default.is_some_and(|d| catalog.files.iter().any(|f| f.path == d)),
         files: catalog
             .files
@@ -698,47 +842,79 @@ fn find(c: State, id: u32) -> Option<Listed> {
 /// Runs one page command.
 pub(crate) fn run(c: State, command: ConnectionsCommand) {
     match command.action.as_str() {
+        action if action.starts_with("cloud") => crate::cloud_ui::run(c, &command),
+        "import" => crate::import_ui::accept(c, command.id, &command.name),
+        "cancelImport" => {
+            conn::cancel_connect(c);
+        }
+        "dismissMessage" => c.connection_message.set(String::new()),
         "refresh" => reload(c, None),
         "reload" => reload(c, (!command.path.is_empty()).then_some(command.path)),
         "addPath" => add_files(c, vec![command.path.trim().to_owned()]),
         "useDefault" => use_default(c),
         "addFiles" => c.owner.run(move || {
+            let intent = conn::cancel_connect(c);
             spawn(async move {
                 let dialog = nsh_core::file_dialog::OpenDialog::files()
                     .title("Add kubeconfig")
                     .button_label("Add")
                     .multiple(true);
                 match nsh_core::element::pick_paths(dialog).await {
-                    Ok(Some(paths)) => {
+                    Ok(Some(paths)) if intent == c.connect_intent.get() => {
                         let (good, bad): (Vec<_>, Vec<_>) =
                             paths.into_iter().partition(|p| p.to_str().is_some());
                         if !bad.is_empty() {
                             c.connection_message
                                 .set("Choose kubeconfigs with Unicode file paths.".into());
                         }
-                        add_files(
+                        crate::import_ui::preview(
                             c,
                             good.into_iter()
                                 .filter_map(|p| p.to_str().map(str::to_owned))
                                 .collect(),
                         );
                     }
-                    Ok(None) => {}
+                    Ok(_) => {}
                     Err(_) => c
                         .connection_message
                         .set("The file picker could not open. Paste the file's path.".into()),
                 }
             });
         }),
-        "removeFile" => remove_file(c, &command.path),
+        "removeFile" if !command.path.starts_with("cloud:") => remove_file(c, &command.path),
         "disconnect" => conn::disconnect(c),
         "approve" => conn::approve(c, command.flag),
+        "forgetOne" => {
+            let fingerprint = command.name;
+            if !c
+                .remembered_approvals
+                .with_untracked(|list| list.iter().any(|item| item.fingerprint == fingerprint))
+            {
+                return;
+            }
+            c.auth_approvals
+                .with(|v| v.retain(|(id, _)| id != &fingerprint));
+            c.owner.run(|| {
+                spawn(async move {
+                    let result = conn::background(move || {
+                        crate::exec_approvals::forget_one(&fingerprint)
+                            .map(|()| crate::exec_approvals::summaries())
+                    })
+                    .await;
+                    match result {
+                        Ok(Ok(remaining)) => c.remembered_approvals.set(remaining),
+                        Ok(Err(e)) | Err(e) => c.connection_message.set(e),
+                    }
+                })
+            });
+        }
         "forgetApprovals" => c.owner.run(|| {
             spawn(async move {
                 let result = conn::background(crate::exec_approvals::forget_all).await;
                 c.connection_message.set(match result {
                     Ok(Ok(())) => {
-                        c.remembered_approvals.set(false);
+                        c.remembered_approvals.set(vec![]);
+                        c.auth_approvals.replace(vec![]);
                         "Remembered approvals forgotten.".into()
                     }
                     Ok(Err(e)) | Err(e) => e,
@@ -774,6 +950,19 @@ pub(crate) fn run(c: State, command: ConnectionsCommand) {
                 return;
             };
             match action {
+                "favorite" => {
+                    let mut entry = listed.entry;
+                    entry.favorite = command.flag;
+                    store(c, entry);
+                }
+                "removeCloud" if listed.entry.cloud.is_some() => {
+                    if live_key(c).as_ref()
+                        == Some(&(listed.file.clone(), listed.entry.context.clone()))
+                    {
+                        conn::disconnect(c);
+                    }
+                    remove_file(c, &listed.file);
+                }
                 "connect" => connect(c, &listed),
                 "save" => {
                     save_preferences(c, &listed, &command.name, &command.namespace, command.flag);
@@ -808,9 +997,7 @@ pub fn ConnectionsHost(
         if c.settings_open.get() || c.connections_open.get() {
             c.owner.run(|| {
                 spawn(async move {
-                    if let Ok(present) =
-                        conn::background(crate::exec_approvals::any_remembered).await
-                    {
+                    if let Ok(present) = conn::background(crate::exec_approvals::summaries).await {
                         c.remembered_approvals.set(present);
                     }
                 })
@@ -819,14 +1006,54 @@ pub fn ConnectionsHost(
     });
     // The remembered files are listed from the start; nothing connects.
     reload(c, None);
-    let learned = stored(None::<(String, String)>);
+    let learned = stored(None::<u64>);
     effect(move || {
-        let key = live_key(c);
-        let live = connection_state(c) == "Live";
-        if live && key.is_some() && learned.get() != key {
-            learned.replace(key);
-            untracked(|| learn_flavour(c));
+        let (epoch, ready) = c.kube_view.with(|v| {
+            (
+                v.epoch,
+                v.connected && matches!(v.connection_label(), "LIVE" | "LIMITED"),
+            )
+        });
+        if ready
+            && learned.get() != Some(epoch)
+            && c.kube_service.with(|s| s.epoch()) == epoch
+            && let Some((path, context)) = live_key(c)
+        {
+            learned.replace(Some(epoch));
+            untracked(|| learn_flavour(c, epoch, path, context));
         }
+    });
+    // Discovery is shared with the resource catalogue. Do not send a review
+    // to older clusters or proxies that do not serve this API.
+    let workflow = use_context::<crate::resource_workflow::Controller>().expect("workflow");
+    let reviewed = stored(None::<u64>);
+    effect(move || {
+        let Some(epoch) = workflow.identity_review.get() else {
+            return;
+        };
+        if reviewed.get() == Some(epoch) {
+            return;
+        }
+        let Some(connection) = c
+            .kube_service
+            .with(|s| s.accepted_connection())
+            .filter(|conn| conn.epoch == epoch)
+        else {
+            return;
+        };
+        reviewed.replace(Some(epoch));
+        let runtime = c.kube_service.with(|s| s.edit_runtime());
+        let task = runtime.spawn(async move { connection.background().current_user().await });
+        c.owner.run(|| {
+            spawn(async move {
+                if let Ok(Ok(user)) = task.await
+                    && c.kube_service.with(|s| s.epoch()) == epoch
+                    && workflow.identity_review.get_untracked() == Some(epoch)
+                {
+                    c.identity.update(|v| v.user = user);
+                }
+            })
+        });
     });
     let prior = stored(None::<ConnectionsView>);
     effect(move || {
@@ -1046,7 +1273,8 @@ clusters:
         .unwrap();
         app.press(&format!("label:Reload {label}")).unwrap();
         app.wait_state("label:Edit staging").unwrap();
-        // The sidebar lists the visible contexts.
+        // Return to the workspace to open the connection switcher.
+        app.press("label:Close settings").unwrap();
         app.press("label:Developer fixtures").unwrap();
         app.wait_state("role:option[/^prod · EKS · Account /]")
             .unwrap();

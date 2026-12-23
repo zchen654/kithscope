@@ -22,9 +22,49 @@ fn path() -> Option<PathBuf> {
     crate::appearance::settings_path().map(|p| p.with_file_name("exec-approvals.json"))
 }
 
-/// Whether Settings has approvals to forget.
-pub(crate) fn any_remembered() -> bool {
-    path().is_some_and(|p| !load(&p).is_empty())
+/// The display list excludes arguments, environment values and file contents.
+pub(crate) fn summaries() -> Vec<crate::connections_ui::ApprovalView> {
+    let Some(path) = path() else { return vec![] };
+    load(&path)
+        .into_iter()
+        .filter_map(|v| {
+            let fingerprint = v.get("fingerprint")?.as_str()?;
+            if fingerprint.len() != 64 || !fingerprint.bytes().all(|b| b.is_ascii_hexdigit()) {
+                return None;
+            }
+            let kind = match v.get("kind")?.as_str()? {
+                PLUGIN => "Credential plugin",
+                PROVIDER => "Provider sign-in",
+                "cloud-credentials" => "Cloud credentials",
+                _ => return None,
+            };
+            let executable = v.get("executable")?.as_str()?;
+            Some(crate::connections_ui::ApprovalView {
+                fingerprint: fingerprint.into(),
+                executable: executable.chars().take(4096).collect(),
+                kind: kind.into(),
+            })
+        })
+        .collect()
+}
+
+pub(crate) fn forget_one(fingerprint: &str) -> Result<(), String> {
+    let path = location()?;
+    let _write = WRITE.lock().unwrap_or_else(|e| e.into_inner());
+    let mut entries = load(&path);
+    let before = entries.len();
+    entries.retain(|v| v.get("fingerprint").and_then(Value::as_str) != Some(fingerprint));
+    if entries.len() == before {
+        return Ok(());
+    }
+    write_entries(&path, entries)
+}
+
+pub(crate) fn remembered_cloud(binding: &ApprovalBinding) -> bool {
+    path().is_some_and(|path| load(&path).contains(&entry("cloud-credentials", binding)))
+}
+pub(crate) fn remember_cloud(binding: &ApprovalBinding) -> Result<(), String> {
+    store(&location()?, entry("cloud-credentials", binding))
 }
 
 /// An approval remembered on disk for this exact request, re-verified now.
@@ -141,6 +181,9 @@ fn store(path: &Path, entry: Value) -> Result<(), String> {
     if entries.len() > MAX_ENTRIES {
         entries.drain(..entries.len() - MAX_ENTRIES);
     }
+    write_entries(path, entries)
+}
+fn write_entries(path: &Path, entries: Vec<Value>) -> Result<(), String> {
     let mut document = Map::new();
     document.insert("version".into(), json!(1));
     document.insert("approvals".into(), Value::Array(entries));

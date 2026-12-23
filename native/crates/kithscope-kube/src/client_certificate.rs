@@ -6,7 +6,12 @@ use base64::Engine as _;
 use chrono::{DateTime, NaiveDate, Utc};
 
 /// The first certificate's `notAfter` in PEM `text`, if it parses.
-pub(crate) fn pem_not_after(text: &[u8]) -> Option<DateTime<Utc>> {
+#[cfg(test)]
+fn pem_not_after(text: &[u8]) -> Option<DateTime<Utc>> {
+    der_not_after(&first_der(text)?)
+}
+
+fn first_der(text: &[u8]) -> Option<Vec<u8>> {
     let text = std::str::from_utf8(text).ok()?;
     let start = text.find("-----BEGIN CERTIFICATE-----")? + "-----BEGIN CERTIFICATE-----".len();
     let end = start + text[start..].find("-----END CERTIFICATE-----")?;
@@ -14,10 +19,7 @@ pub(crate) fn pem_not_after(text: &[u8]) -> Option<DateTime<Utc>> {
         .chars()
         .filter(|c| !c.is_whitespace())
         .collect();
-    let der = base64::engine::general_purpose::STANDARD
-        .decode(body)
-        .ok()?;
-    der_not_after(&der)
+    base64::engine::general_purpose::STANDARD.decode(body).ok()
 }
 
 /// One DER element at the start of `input`: (tag, content, rest).
@@ -39,7 +41,13 @@ fn element(input: &[u8]) -> Option<(u8, &[u8], &[u8])> {
 }
 
 /// `Certificate.tbsCertificate.validity.notAfter`.
-pub(crate) fn der_not_after(der: &[u8]) -> Option<DateTime<Utc>> {
+#[cfg(test)]
+fn der_not_after(der: &[u8]) -> Option<DateTime<Utc>> {
+    let (validity, _) = validity_subject(der)?;
+    not_after(validity)
+}
+
+fn validity_subject(der: &[u8]) -> Option<(&[u8], &[u8])> {
     const SEQUENCE: u8 = 0x30;
     let (SEQUENCE, certificate, _) = element(der)? else {
         return None;
@@ -56,9 +64,13 @@ pub(crate) fn der_not_after(der: &[u8]) -> Option<DateTime<Utc>> {
     for _ in 0..3 {
         fields = element(fields)?.2;
     }
-    let (SEQUENCE, validity, _) = element(fields)? else {
+    let (SEQUENCE, validity, rest) = element(fields)? else {
         return None;
     };
+    Some((validity, rest))
+}
+
+fn not_after(validity: &[u8]) -> Option<DateTime<Utc>> {
     let (_, _, rest) = element(validity)?;
     let (tag, time, _) = element(rest)?;
     let time = std::str::from_utf8(time).ok()?;
@@ -86,6 +98,44 @@ pub(crate) fn der_not_after(der: &[u8]) -> Option<DateTime<Utc>> {
 /// A certificate-only user's client certificate expiry, from its inline data
 /// or its (already resolved) file. Reads at most 256 KiB; never the key.
 pub(crate) fn expiry(auth: &kube::config::AuthInfo) -> Option<DateTime<Utc>> {
+    info(auth).map(|(at, _)| at)
+}
+
+// Display metadata only. A certificate subject is distinct from both the
+// kubeconfig user alias and the server's authenticated username.
+fn common_name(subject: &[u8]) -> Option<String> {
+    let (0x30, mut sets, _) = element(subject)? else {
+        return None;
+    };
+    while !sets.is_empty() {
+        let (0x31, mut pairs, rest) = element(sets)? else {
+            return None;
+        };
+        sets = rest;
+        while !pairs.is_empty() {
+            let (0x30, pair, rest) = element(pairs)? else {
+                return None;
+            };
+            pairs = rest;
+            let (0x06, oid, value) = element(pair)? else {
+                return None;
+            };
+            if oid == [0x55, 0x04, 0x03] {
+                let (0x0c | 0x13 | 0x16, bytes, []) = element(value)? else {
+                    return None;
+                };
+                let text = std::str::from_utf8(bytes).ok()?;
+                return (!text.is_empty()
+                    && text.len() <= 256
+                    && !text.chars().any(char::is_control))
+                .then(|| text.to_owned());
+            }
+        }
+    }
+    None
+}
+
+pub(crate) fn info(auth: &kube::config::AuthInfo) -> Option<(DateTime<Utc>, Option<String>)> {
     // A token, a password or a plugin still authenticates past the
     // certificate's expiry: only a certificate-only user depends on it.
     if auth.token.is_some()
@@ -109,7 +159,9 @@ pub(crate) fn expiry(auth: &kube::config::AuthInfo) -> Option<DateTime<Utc>> {
         }
         (None, None) => return None,
     };
-    pem_not_after(&pem)
+    let der = first_der(&pem)?;
+    let (validity, subject) = validity_subject(&der)?;
+    Some((not_after(validity)?, common_name(subject)))
 }
 
 /// "Client certificate expired on 2026-11-19 08:42 UTC."

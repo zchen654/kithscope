@@ -72,24 +72,48 @@ sidebar it holds only the window buttons (30pt, draggable); in full screen,
 where the system hides them, it shrinks to 2pt. Work tabs share the lane above
 the content panel.
 
-**Connection picker.**
-- A 56pt card under the title lane, full sidebar width. A static three-node
-  cluster glyph leads the context name and its small provider label. The state
-  and abbreviated account or location appear on the next line. An up-down
-  chevron ends it. The full name and state are available to assistive technology.
-- Dot tone:
-  - success when Live;
-  - muted while Connecting, Refreshing or Retrying;
-  - warning for Limited access;
-  - danger for a failed connection.
-- The popup opens 4pt below the card, at least 420pt wide. One continuous list
-  starts with the selected context, then recently used contexts in order of
-  recency, then all the others. The context name and small provider label are
-  on the first line, with the selected state and check or relative last-used
-  time at the right. Account and region or endpoint use the full second line.
-  The saved namespace scope appears on a quiet line of its own. Indistinguishable
-  rows include their source. A Find a context… field filters the list. Opening
-  the picker reads the files again. The only row divider is above Manage connections.
+**Cluster library.**
+- On a normal launch the sidebar shows the app mark, All clusters, Favorites,
+  Recent and providers present in the library. Counts follow local changes.
+  Settings and Help stay at the foot. Return to workspace appears while
+  a connection or retained work is available.
+- Put Import kubeconfig and Connect to cloud side by side. Each is a direct
+  40pt action. In the empty state, move the pair to the center under a small
+  cluster mark. Omit that illustration once a cluster exists.
+- Search (⌘K or ⌘F) matches names, providers, accounts, regions, contexts, sources
+  and identities. Recent, Name and Provider sort the matches. With no query
+  the All clusters list pins favorites above the other rows. Recent holds the
+  last five successful connections. A star toggles the favorite in place.
+- Selection changes only the detail pane. ↑ and ↓ move the selection while
+  searching. Return or Connect starts a connection. The action reads Switch
+  cluster while another is active. A live selection offers the return path.
+  Below 745pt of content, show list and details in turn with a back arrow.
+- Detail shows the cluster, API, authentication and initial namespace. A file
+  shows Kubeconfig user, credential type, file and available certificate or
+  plugin details. Truncate long paths to the last components, with the full
+  path in a tooltip. A command shows its CLI profile, context or configuration.
+  A browser account is labelled Last signed in as when inactive. Kubernetes
+  user is independent and requires an accepted identity response.
+- Import (⌘O) and file drop lead to a context preview. Mark existing contexts,
+  let people deselect new ones and apply the selection together. Reading a
+  file does not execute its plugins or connect.
+- Connect to cloud offers All, No CLI and Existing CLI. A filtered choice
+  opens the specific method directly. Show the exact command and the program
+  path before execution. Separate cluster discovery from credential approval.
+  Keep Remember opt-in and warn about first-use TKE certificate issuance.
+  Browser sign-in opens the system browser after the provider review.
+
+**Connected switcher.**
+- A 50pt card under the title lane shows a provider tile or cluster glyph,
+  name, state dot, location where available and an up-down chevron. Success
+  means Live, warning means Limited access, danger means connection failed.
+- The searchable popup starts 4pt below the card and is at least 378pt wide.
+  Group the current connection first, then up to three recent connections,
+  then the rest by source. A check identifies the current cluster. Other rows
+  show a star for favorites and the last connection time when available.
+  Include the file or context when other fields are ambiguous. Keep All
+  clusters, Manage connections and Disconnect fixed below a scrollable list.
+  Opening the popup refreshes remembered files.
 - Cluster state reflects accepted connection evidence, independent of list
   loading. A healthy epoch stays Live through namespace and type loading. Known
   authentication or transport failures stay visible until new evidence arrives.
@@ -102,7 +126,7 @@ the content panel.
 - Order: Overview, resource groups, All resource types, Helm releases. The
   footer holds Forwards (only once forwards exist) and Settings. A verified
   update offer adds one 28pt circular button immediately after Settings and
-  before Open Terminal, which appears while connected. The button stays in
+  before Open Terminal, available for file-backed connections. The button stays in
   place during download and restart. There are no session entries.
 - The available update shows a download arrow on pale accent with the tooltip
   “Version {version} is available”. Activate it to download. The same button
@@ -116,8 +140,10 @@ the content panel.
   weight; nested items are regular. An open group's name is semibold, with a
   hairline under its icon that ties its kinds to it. The selected destination is
   semibold on the selection tint.
-- Workloads opens once a cluster is connected; without one every group starts
-  closed. Opening or closing a group yourself keeps your choice.
+- A first connection opens Cluster so Nodes and the other cluster-wide
+  destinations are visible. Keep manual group choices. All resource types
+  filters by All, Cluster-wide or Namespaced. Search and scope apply before
+  paging and leave the sidebar groups and their paging independent.
 - Standard resource destinations are visible before API discovery. Discovery
   verifies their served API descriptors and capabilities; unsupported or
   unverified entries stay disabled with a reason.
@@ -229,7 +255,7 @@ opens and filtered as you type; they do not change while it is open.
   connections….
 
 **Open Terminal.** ⌃` (File › Open Terminal), the terminal button right of
-Settings at the foot of the sidebar while connected, or Go to. It opens the
+Settings at the foot of the sidebar on a file connection, or Go to. It opens the
 user's terminal app on the connection's context, in the namespace on screen (a
 resource tab's, a generic list scoped to one namespace, or the Pods and
 Deployments scope when it is one), else the context's own. Go to › Copy
@@ -420,11 +446,18 @@ any background. With Reduce transparency they draw solid.
 
 ## Overview
 
-- **Offline.** Titled "Choose a cluster". A Contexts card lists up to eight
-  contexts (recent first) with their flavour tiles, detail lines and Connect;
-  with no kubeconfig, an "Add a kubeconfig" card offers Add connection.
-- **Connected.** The connection and scope sit beneath the title, with Browse Pods
-  (primary) and Browse Deployments. A faint accent wash sits behind the title.
+- **Entry.** The library handles startup. Disconnect returns to it. A retained
+  workspace without a browsing connection offers All clusters.
+- **Connected.** Put the cluster name, namespace picker and Browse Pods in
+  the header. The Overview shortcut in the title lane stays beside work tabs.
+  Readiness cards open the associated resources where available.
+- **Node usage.** Up to five nodes show CPU and memory as a percentage of
+  allocatable. Match metrics by UID or the resource creation and sample
+  times. Keep known values on a failed refresh and mark them stale. Missing
+  values use a dash. View all opens Nodes.
+- **Cluster details.** Show available provider, region, version, API server
+  and Kubernetes user. Cluster-wide resources opens the catalogue with that
+  scope selected.
 - **Key numbers.** Four cards in one row, all the same height:
   - Nodes: ready of total, then "N cordoned" or "All schedulable";
   - Pods: ready of those not completed, then "N completed · M in scope";
@@ -432,9 +465,9 @@ any background. With Reduce transparency they draw solid.
   - Needs attention: active Pod issues plus every Node, Deployment and
     HorizontalPodAutoscaler the Needs attention card would name (danger tone
     when any), then recovered Pods.
-  Values are 34pt tabular. Unknown stays a word, distinct from zero. All four
+  Values are 28pt tabular. Unknown stays a word, distinct from zero. All four
   cards hold their places from the first frame: a quiet dash until the answer
-  arrives, which fades in over 220 ms (none with Reduce motion); a list the
+  arrives, which fades in over 180 ms (none with Reduce motion); a list the
   cluster denies reads "—" with "Not readable". The page is never replaced by a
   loading card; an unreadable Pods list adds one notice above the cards.
 - **Cards.** A second row at one height:
@@ -1692,22 +1725,14 @@ forwards running at quit come back in Recent.
 ## Settings
 
 **Page.**
-- ⌘, or the sidebar's Settings opens it in place of the content panel. No tab is
-  added or selected.
-- Close settings (✕), ⌘W, any sidebar destination or any tab returns.
-- The page stays mounted, so its section and an unsaved connection form survive
-  a trip elsewhere.
-- Preferences update in place. A toggle never replays a page entrance or
-  reapplies an unchanged appearance.
-
-**Layout.**
-- A 196pt section list: Appearance, Shell & logs, Connections, Help, About. The
-  selected section is semibold on the selection tint.
-- A 52pt header with the section name (17pt semibold) and ✕.
-- Content at most 600pt wide in grouped rows: raised, outlined cards with 11pt
-  corners, label left and control right, 46pt rows. Group titles are small muted
-  labels above their card.
-- No section restates itself in an introduction.
+- ⌘, or Settings opens a utility page with its own sidebar. The workspace
+  tabs and navigation stay out of the focus order. Close settings or ⌘W
+  returns to the previous surface. Clusters goes directly to the library.
+- Keep the selected section and unfinished connection fields across visits.
+  Preferences update in place without replaying a page entrance.
+- Group Connections, Appearance and Shell & logs under Preferences. Group
+  Help and About under Kithscope. A single header carries the 24pt section
+  title and close control. The content column is at most 868pt wide.
 
 **Appearance.**
 - Color mode: one row with three 80pt tiles (System, Light, Dark).
@@ -1727,20 +1752,14 @@ terminal. A saved choice that is no longer installed shows and acts as
 Automatic.
 
 **Connections.**
-- The page lists every context of the kubeconfig files the user added, grouped
-  by file. Files are remembered; nothing is read from a default location until
-  the user chooses Use ~/.kube/config. Files are read again when the page or the
-  sidebar picker opens, and with each file's Reload. Remove forgets the file and
-  its contexts' preferences; the file itself is unchanged.
-- Toolbar: Find a context (name, context, detail or badge), Use ~/.kube/config
-  while that file is not added, and Add kubeconfig… (a multi-file picker). A
-  "Kubeconfig path" field with Add sits under the files. With no files the page
-  is one card: Add a kubeconfig, Use ~/.kube/config (primary) and Choose file….
-- Each file: its path (`~` for home) in code type, "N contexts" (Reading… while
-  read), Reload and Remove; a read error in danger text. Its contexts are rows
-  on one card: a 34pt flavour tile, the name (semibold), a detail line, then
-  Connect, or a state pill and Disconnect for the live one, which also has a 3pt
-  success bar at its leading edge. No row is filled or tinted as selected.
+- Keep both add actions in the header. Group cloud targets by account, then
+  show kubeconfig sources and trusted commands. Expand a source to view its
+  contexts. File paths abbreviate the home directory. Reload reads the file
+  again. Remove forgets it locally and leaves its contents unchanged.
+- Only Use ~/.kube/config opts in to the default path. A typed path has its
+  own Add action. Larger collections offer Find a context.
+- A row offers Connect or Disconnect, plus Edit. Show file read errors and
+  certificate warnings near the affected source.
 - Detail line: the context when it differs from the name (not for EKS ARNs),
   the namespace when one is set, region and account for an EKS ARN or else the
   API server's host and port, and the credential plugin's command with up to
@@ -1752,9 +1771,9 @@ Automatic.
   never the key, when the file is read.
 - Name: the user's name for it, else the EKS ARN's cluster, the GKE context's
   cluster, or the context.
-- Edit opens the row's inline editor: Name, Namespace, Usage history (Auto/Off,
-  naming the Prometheus found), Hide, Cancel and Save. Hidden contexts collapse
-  into "N hidden" at the end of their file's card, each with Show.
+- Edit opens a sheet with name, initial namespace and usage history.
+  Hide moves a file context under the hidden count. Show reverses it.
+  Removing a saved cloud connection requires confirmation.
 - **Flavour badges.** Text in a provider tint, never a logo: EKS, AKS, GKE,
   ACK, TKE, DO, LKE, OKE, OCP, and kind, k3d, mini, DD, RD, Orb for local
   clusters. Read from the kubeconfig (API host suffix, credential plugin,
@@ -1771,7 +1790,7 @@ Automatic.
   transport, including CA bytes and effective proxy (ADR 0011); a
   remembered plugin connects without the sheet until any of them change.
   Allow and connect is primary; Cancel leaves the connection disconnected.
-  Connections ends with "Forget remembered plugin approvals". A plugin with `interactiveMode: Always` reads Allow
+  Trusted commands offers Review, Forget and Forget all. A plugin with `interactiveMode: Always` reads Allow
   and sign in instead, and connects only once the sign-in sheet succeeds.
 - **Sign-in sheet.** One modal sheet at a time on the popover surface: 520pt
   wide, 14pt radius, hairline border, soft shadow, like the other dialogs.

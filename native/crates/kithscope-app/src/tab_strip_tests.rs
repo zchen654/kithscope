@@ -368,37 +368,25 @@ fn the_pill_travels_on_a_switch_and_lands_at_once_otherwise() {
         assert_moves(&s, &format!("press({press})"), true);
         assert_pill_on(&s, tab);
     }
-    // A page selects no tab: no pill shows under it.
+    // Settings covers the tab strip. Returning restores the active tab
+    // without animating from an obsolete position.
     app.press("label:Settings").unwrap();
     app.wait_state("label:Settings Connections").unwrap();
     settle(&mut app);
-    {
-        let s = strip.lock().unwrap();
-        let list = s.tablist().expect("the tab list");
-        assert!(
-            !s.nodes.iter().any(|(id, n)| n.passive
-                && !n.hidden
-                && n.frame.is_some_and(|(_, _, w, h)| w > 0. && h > 0.)
-                && n.parent.is_some()
-                && s.within(*id, list)),
-            "no pill under a page"
-        );
-    }
-    // Back from the page the pill lands under its tab; closing a tab and
-    // resizing the window never animate a frame in the strip.
+    assert!(!app.screen().matches("label:Work tab Pods").unwrap());
     let before = strip.lock().unwrap().moves.len();
-    app.press("label:Work tab Deployments").unwrap();
-    selected(&mut app, "Work tab Deployments");
+    app.press("label:Close settings").unwrap();
+    selected(&mut app, "Work tab Pods");
     settle(&mut app);
-    assert_pill_on(&strip.lock().unwrap(), "Work tab Deployments");
-    app.press("label:Close pods").unwrap();
-    app.wait_for_gone("label:Work tab Pods", Duration::from_secs(2))
+    assert_pill_on(&strip.lock().unwrap(), "Work tab Pods");
+    app.press("label:Close deployments").unwrap();
+    app.wait_for_gone("label:Work tab Deployments", Duration::from_secs(2))
         .unwrap();
     app.set_viewport(nsh_core::Size::new(px(1440.), px(900.)))
         .unwrap();
     settle(&mut app);
     let s = strip.lock().unwrap();
-    assert_pill_on(&s, "Work tab Deployments");
+    assert_pill_on(&s, "Work tab Pods");
     assert!(
         s.moves[before..].iter().all(|m| !m.animated),
         "nothing travels: {:?}",

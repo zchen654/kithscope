@@ -409,6 +409,13 @@ pub(crate) fn open(
         report("Connect a cluster first.".into(), true);
         return;
     };
+    if connection.shell.is_none() || config.path.to_string_lossy().starts_with("cloud:") {
+        report(
+            "Open Terminal requires a file-backed kubeconfig.".into(),
+            true,
+        );
+        return;
+    }
     let Some(root) = root() else {
         report(
             "Kithscope has no settings folder for terminal files.".into(),

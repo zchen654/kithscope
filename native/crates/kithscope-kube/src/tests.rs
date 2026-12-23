@@ -1760,6 +1760,9 @@ clusters: []
                 cluster: "absent".into(),
                 server: None,
                 exec: Some("must-not-execute".into()),
+                credential: Some("Exec plugin"),
+                user: Some("plugin".into()),
+                certificate_name: None,
                 certificate_expires: None,
             },
             ContextChoice {
@@ -1768,6 +1771,9 @@ clusters: []
                 cluster: "absent".into(),
                 server: None,
                 exec: Some("must-not-execute".into()),
+                credential: Some("Exec plugin"),
+                user: Some("plugin".into()),
+                certificate_name: None,
                 certificate_expires: None,
             },
         ]
