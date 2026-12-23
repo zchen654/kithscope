@@ -1875,7 +1875,9 @@ fn dock(c: State) -> impl IntoElement {
 /// The list's failure, above the rows: what failed and how old the rows are.
 fn list_notice(c: State) -> impl IntoElement {
     let expanded = signal(false);
-    dynamic(move || {
+    // Keep the pressed button mounted when another resource publishes a
+    // snapshot. A new connection or list must still replace its actions.
+    let content = computed(move || {
         let covered = c.generic_route.get()
             || c.overview_open.get()
             || c.settings_open.get()
@@ -1891,20 +1893,24 @@ fn list_notice(c: State) -> impl IntoElement {
         } else {
             "pods"
         };
-        let notice = c.kube_view.with(|v| {
-            v.list_notice(plural, crate::worker::now()).or_else(|| {
+        let (epoch, generation, notice) = c.kube_view.with(|v| {
+            let notice = v.list_notice(plural, crate::worker::now()).or_else(|| {
                 (!v.namespace_error.is_empty()).then(|| crate::live::ListNotice {
                     title: "Cannot load namespace choices".into(),
                     detail: v.namespace_error.clone(),
                     trust: "You can still enter a namespace you have permission to read.".into(),
                     danger: false,
                 })
-            })
+            })?;
+            Some((v.epoch, v.generation, notice))
         })?;
+        let actions = crate::sign_in::Controller::notice_actions(c);
+        Some((epoch, generation, notice, actions))
+    });
+    dynamic(move || {
+        let (_, _, notice, actions) = content.get()?;
         let watch_denied = notice.title.starts_with("Cannot watch ");
         let danger = notice.danger;
-        // The failure's own recovery first ("Sign in with AWS").
-        let actions = crate::sign_in::Controller::notice_actions(c);
         Some(
             view()
                 .label("List notice")
@@ -2003,6 +2009,64 @@ fn list_notice(c: State) -> impl IntoElement {
                 })),
         )
     })
+}
+
+#[cfg(test)]
+mod notice_tests {
+    use super::*;
+    use kithscope_kube::{Error, ErrorKind, State as ListState};
+
+    #[component]
+    fn NoticeFixture() -> impl IntoElement {
+        let mut c = crate::create_state(false, true);
+        // Drive this component directly, independently of the service poller.
+        c.live_mode = signal(true);
+        c.kube_view = signal(Arc::new(crate::live::View {
+            resource_state: Some(ListState::Stale(Error {
+                kind: ErrorKind::Authentication,
+                message: "AWS profile p: EKS rejected the token.".into(),
+                retry_after: None,
+            })),
+            ..Default::default()
+        }));
+        view().child(list_notice(c)).child(
+            button()
+                .accessibility_label("Publish snapshot")
+                .on_press(move || {
+                    let mut next = c.kube_view.get().as_ref().clone();
+                    next.revision += 1;
+                    match next.revision {
+                        1 => next.metrics = crate::overview_metrics::Status::Available,
+                        2 => next.generation += 1,
+                        3 => next.epoch += 1,
+                        _ => next.resource_state = Some(ListState::Ready),
+                    }
+                    c.kube_view.set(Arc::new(next));
+                })
+                .child(text("Publish snapshot")),
+        )
+    }
+
+    #[test]
+    fn sign_in_button_survives_metrics_refresh_but_never_crosses_a_list_or_connection() {
+        let mut app = nsh_testing::Headless::start(nsh_engine::EngineConfig::new(
+            nsh_core::element::Root::of::<NoticeFixture>(),
+        ))
+        .unwrap();
+        app.first_render().unwrap();
+        let check = "label:Check AWS credentials";
+        app.wait_for(check).unwrap();
+        let button = app.screen().id(check).unwrap();
+        app.press("label:Publish snapshot").unwrap();
+        assert_eq!(app.screen().id(check).unwrap(), button);
+        app.press("label:Publish snapshot").unwrap();
+        let new_list = app.screen().id(check).unwrap();
+        assert_ne!(new_list, button);
+        app.press("label:Publish snapshot").unwrap();
+        assert_ne!(app.screen().id(check).unwrap(), new_list);
+        app.press("label:Publish snapshot").unwrap();
+        assert!(!app.screen().matches(check).unwrap());
+    }
 }
 
 #[cfg(test)]
