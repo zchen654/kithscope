@@ -1,18 +1,14 @@
-# NSH 0.10.0 workspace dependency
+# NSH 0.10.1 workspace dependency
 
-The pin is the official `v0.10.0` tag, commit
-`138a434c038b0d7604eb8eaf82719aeb882629b2` (16 December 2026, from 0.9.0). The
-prepared production tree is `.tools/nsh-0.10/nsh/`. [ADR 0015](../../../docs/decisions/0015-nsh-0100-upgrade.md) describes the pin and patch process.
+The pin is the official `v0.10.1` tag, commit
+`b799cb02bf7b01ffec81b2d2df6b42fee56f9b74` (18 December 2026, from 0.10.0). The
+prepared production tree is `.tools/nsh-0.10/nsh/`. [ADR 0016](../../../docs/decisions/0016-nsh-0101-upgrade.md) describes the pin and patch process.
 
 ## The compatibility patch
 
-`nsh-compat.patch` changes twenty files. Each prepared copy starts with the
+`nsh-compat.patch` changes eighteen files. Each prepared copy starts with the
 modification notice recorded in `manifest.json`.
 
-- **QuickJS component events** (`nsh-js/src/components.rs`). Keep exceptions from
-  property getters and event handlers pending until the host reports and frees them.
-  Taking the exception twice leaked the first reference and could abort shutdown
-  if a port-forward update was interrupted. A regression test exercises both paths.
 - **Tables and fields** (`data_table/view.rs`, `resizable/resize_handle.rs`,
   `element/renderer.rs`, `nsh-macros`, `platform-macos/access.rs`): opt-in
   reactive table-cell renderers (`Renderer::RustReactive`), native field
@@ -42,21 +38,22 @@ modification notice recorded in `manifest.json`.
     (`VtEmulator::cell_size_bytes()` for worker budgets); a wide glyph on a
     one-column screen takes one replacement cell; mode 1049 saves and
     restores its cursor.
-- **Key repeats** (`ops.rs`, `mount.rs`, `element/host.rs`, `core/mod.rs`,
+- **Key repeats** (`ops.rs`, `mount.rs`, `element/host.rs`, `core/props.rs`,
   `platform-macos/text_input.rs`): an opt-in `rawKeyRepeat` on native inputs.
   Only native repeat events with no Command, Control or Option modifier and no
   marked text use it; first presses and composition stay with AppKit.
 - **Whole-app updates** (`runtime/updater.rs`): macOS rejects an update offer
   without a signed archive size and SHA-256. Transfer progress retains only the
   latest sample while the native engine is busy.
-- **Regression test** (`core/tests.rs`): a paced view whose parent was released,
-  or that was detached itself, is dropped rather than looked up. Upstream fixed
-  the engine in 0.6; the test stays to hold it.
+
+Upstream now keeps getter and component exceptions pending for the host.
+Its tests in `core/tests/tree_2.rs` cover detached and released deferred views.
+Both local patches are retired.
 
 ## Preparing and upgrading
 
-`manifest.json` and `base-inventory.json` bind all 4,208 upstream files,
-modes and bytes, the twenty patched files and the prepared tree. The
+`manifest.json` and `base-inventory.json` bind all 4,353 upstream files,
+modes and bytes, the eighteen patched files and the prepared tree. The
 preparer never downloads, repairs or overwrites a changed destination, and
 every NSH package resolves from this one prepared workspace. Git archive entry
 modes are checked on every host. On POSIX the verifier also checks the installed
@@ -69,7 +66,7 @@ Rebase the patch in a scratch clone (cherry-pick it from the previous release
 onto the new tag), never in the prepared tree, then:
 
 ```sh
-git clone --depth 1 --branch v0.10.0 https://github.com/longbridge/nsh "$scratch/nsh"   # the one network step
+git clone --depth 1 --branch v0.10.1 https://github.com/longbridge/nsh "$scratch/nsh"   # the one network step
 python3 native/scripts/prepare-nsh-0.10 --record --source "$scratch/nsh" \
   --candidate "..." --notice-file "$scratch/notice.txt"
 python3 native/scripts/prepare-nsh-0.10 --source "$scratch/nsh"

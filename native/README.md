@@ -5,7 +5,7 @@ credentials, transport, persistence, workers, bounded buffers and target
 identity. macOS uses AppKit. The experimental Linux and Windows source builds
 use GTK 4 and Win32. PR checks build the desktop app and open and close a synthetic workspace on Apple silicon macOS, x86-64 Ubuntu and x64 Windows.
 [Workspace architecture](../docs/decisions/0006-native-tsx-workspace.md) ·
-[NSH pin](../docs/decisions/0015-nsh-0100-upgrade.md)
+[NSH pin](../docs/decisions/0016-nsh-0101-upgrade.md)
 
 ## Current state
 
@@ -58,7 +58,7 @@ or equivalent files from an existing offline cache.
 rustup toolchain install 1.99.1 --profile minimal --component rustfmt --component clippy
 mkdir -p .tools
 git clone https://github.com/longbridge/nsh.git .tools/nsh-upstream
-git -C .tools/nsh-upstream checkout --detach 138a434c038b0d7604eb8eaf82719aeb882629b2
+git -C .tools/nsh-upstream checkout --detach b799cb02bf7b01ffec81b2d2df6b42fee56f9b74
 python3 native/scripts/prepare-nsh-0.10 --source .tools/nsh-upstream
 python3 native/scripts/prepare-nsh-0.10 --verify
 
@@ -96,7 +96,7 @@ Bash on Windows. The preparer uses the local checkout of the pinned revision.
 ```sh
 rustup toolchain install 1.99.1 --profile minimal --component rustfmt --component clippy
 git clone https://github.com/longbridge/nsh.git .tools/nsh-upstream
-git -C .tools/nsh-upstream checkout --detach 138a434c038b0d7604eb8eaf82719aeb882629b2
+git -C .tools/nsh-upstream checkout --detach b799cb02bf7b01ffec81b2d2df6b42fee56f9b74
 case "$(uname -s)" in MINGW*|MSYS*) py=python ;; *) py=python3 ;; esac
 "$py" native/scripts/prepare-nsh-0.10 --source .tools/nsh-upstream
 native/scripts/cargo-local fetch --locked

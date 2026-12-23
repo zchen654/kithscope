@@ -8,7 +8,7 @@ native artifact and a short `native/reports/<name>-<date>/REPORT.md`.
 
 | Milestone | Status |
 |---|---|
-| M0. Framework and dependency budget | Replaced by NSH TSX ([ADR 0006](decisions/0006-native-tsx-workspace.md)) on pinned NSH 0.10.0 ([ADR 0015](decisions/0015-nsh-0100-upgrade.md)). Native frame timing, IME and VoiceOver gates open |
+| M0. Framework and dependency budget | Replaced by NSH TSX ([ADR 0006](decisions/0006-native-tsx-workspace.md)) on pinned NSH 0.10.1 ([ADR 0016](decisions/0016-nsh-0101-upgrade.md)). Native frame timing, IME and VoiceOver gates open |
 | M1. Resource domain and fixture slice | Done |
 | M2. Real Kubernetes inspection alpha | Done |
 | M3. Daily operations beta | Done: the app's shell, forward and replaced-Pod journeys pass on kind |

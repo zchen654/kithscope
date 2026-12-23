@@ -24,6 +24,10 @@ pub(super) fn configure_window() {
 
 pub(super) fn run(trace: bool) -> Result<(), Box<dyn std::error::Error>> {
     host::set_ui_sets(vec![nsh_base::registry(), crate::tsx::registry()]);
+    #[cfg(target_os = "macos")]
+    let external_capture = std::env::var_os("KITHSCOPE_CAPTURE_DIR").is_some()
+        && std::env::var_os("KITHSCOPE_SETTINGS_PATH").is_some()
+        && std::env::var("KITHSCOPE_CAPTURE_DISPLAY").as_deref() == Ok("secondary");
     let bundle = crate::tsx::app_bundle();
     #[cfg(target_os = "macos")]
     let (bundle, asset_base) = {
@@ -46,6 +50,10 @@ pub(super) fn run(trace: bool) -> Result<(), Box<dyn std::error::Error>> {
         title: "Kithscope".into(),
         size: (1440, 900),
         trace,
+        #[cfg(target_os = "macos")]
+        display: external_capture.then_some(host::WindowDisplay::Secondary),
+        #[cfg(target_os = "macos")]
+        background: external_capture,
         #[cfg(target_os = "macos")]
         components: {
             let registry = Default::default();

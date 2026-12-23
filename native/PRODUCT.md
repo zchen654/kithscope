@@ -1,7 +1,7 @@
 # Kithscope native product context
 
 Kithscope is a compact native desktop Kubernetes client for investigating workloads.
-The current target is macOS, using NSH 0.10.0 TSX presentation with embedded QuickJS and
+The current target is macOS, using NSH 0.10.1 TSX presentation with embedded QuickJS and
 a shared Rust Kubernetes core. Linux and Windows are planned, not verified.
 
 The primary task is finding a failing Pod or Deployment, understanding its actual

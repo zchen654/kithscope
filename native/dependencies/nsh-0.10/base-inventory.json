@@ -4,6 +4,11 @@
     "sha256": "36bdd1f093d789e27e0a34dec50edd9d401011bfae84f59dd7a734ec3ad06689",
     "size": 629
   },
+  ".git-blame-ignore-revs": {
+    "mode": "100644",
+    "sha256": "5b32b51ff6fedfad687edfe974f9bea77d0647cdf311c8ad7e77f4df9c0e394e",
+    "size": 299
+  },
   ".gitattributes": {
     "mode": "100644",
     "sha256": "5b726713760ec940939be03f63615784b502236264bec522ca05317571fe2ab4",
@@ -81,8 +86,8 @@
   },
   ".github/workflows/android.yml": {
     "mode": "100644",
-    "sha256": "367540ff16896d1b9c9506738f65a45b1afc6c95c333dc6fe683ed9568b9ddc8",
-    "size": 6385
+    "sha256": "c4bcb635646e155b3b4e6dd3846f0842ec927434fcbd97d128642fdbbbf67d59",
+    "size": 6477
   },
   ".github/workflows/changed.yml": {
     "mode": "100644",
@@ -96,23 +101,23 @@
   },
   ".github/workflows/compat.yml": {
     "mode": "100644",
-    "sha256": "e40da3325b680a50c4c74c2c0f663f16930bda8f783569d5e2bece324a69e682",
-    "size": 6586
+    "sha256": "ac3d374bee7e821627a730885e27c2434cf2e47476cf498a24c3aa8e5c6c50db",
+    "size": 6678
   },
   ".github/workflows/core.yml": {
     "mode": "100644",
-    "sha256": "90232697cd76af38fc79760687cbc0af6652e0c773e7f3f9256dce539c247a47",
-    "size": 5917
+    "sha256": "d33685d86ef8c5713b42180838049f7f91e1787932ff0383a8445d349eeb9907",
+    "size": 6009
   },
   ".github/workflows/examples.yml": {
     "mode": "100644",
-    "sha256": "7c5453469134512b8c5a2d8611c6c4b067873260abdc06f982152373d0046e82",
-    "size": 5306
+    "sha256": "e2e6ac164b5ae2b2e16a66ffe8cf2b30784b87329a1be4002bc0b0098cf911a7",
+    "size": 5398
   },
   ".github/workflows/gpui.yml": {
     "mode": "100644",
-    "sha256": "8269d5e674c2f521e774e89adb14fecf38f3d6099631a82fd6e1f150edcbdcf8",
-    "size": 7749
+    "sha256": "8ee3dfebec5d5dcf614f9bed5cb7754aad7a32c6b213d2a4ab9dd54c7b0fd013",
+    "size": 11009
   },
   ".github/workflows/ios.yml": {
     "mode": "100644",
@@ -121,18 +126,18 @@
   },
   ".github/workflows/linux.yml": {
     "mode": "100644",
-    "sha256": "25dc04b219cad267741002ef1c83f2136b3971f60ad08be5212e408ca36fda4f",
-    "size": 12923
+    "sha256": "8748560d1b9008f76bb4e759d1ce0266ec39190a656ec5e7afd439d471cff1c8",
+    "size": 13736
   },
   ".github/workflows/macos.yml": {
     "mode": "100644",
-    "sha256": "7c85ef3b2ea0405b331ab78e0045169c81d8efee7163d51d7108ae23fa7e26cf",
-    "size": 4088
+    "sha256": "0e81e8a706a7b8c40c31fea43e4473efcb7c42c60517b735c916ffbc8181a180",
+    "size": 4254
   },
   ".github/workflows/package.yml": {
     "mode": "100644",
-    "sha256": "231a044d10601bc24ec9e1a6d660ba54d18749cf4881c282b758ea8ec9206cd5",
-    "size": 7329
+    "sha256": "b53719b0205be7757ef7a0b748d98662befbce9f76a48968434111029d983580",
+    "size": 7421
   },
   ".github/workflows/packages.yml": {
     "mode": "100644",
@@ -151,23 +156,23 @@
   },
   ".github/workflows/rust-app.yml": {
     "mode": "100644",
-    "sha256": "aac7f90342f8cdf5a2c8296326152746c2e5195346a91cb1e82abf3416ca8c2d",
-    "size": 18738
+    "sha256": "c92a112c3cd671f1749260e3de2224e3763850e3ce73bbf4f97d0d25f1e39f36",
+    "size": 19699
   },
   ".github/workflows/tui.yml": {
     "mode": "100644",
-    "sha256": "d63a8f3c5f4f06034809029fe129443be2bcb715e59708e146a3f0163ab545dc",
-    "size": 5011
+    "sha256": "76adb993505af6b8ff1fb0dd62f386e0e68126e57d6229f70327f3e9d77c4624",
+    "size": 5103
   },
   ".github/workflows/website.yml": {
     "mode": "100644",
-    "sha256": "1f2ec8bd27161a5a1094d06a2bf00a34cf2c9937aba9a6ab99bc7db645c8f031",
-    "size": 13879
+    "sha256": "af332cab880e521fdeea2d7b174485ccc44b1378036f9223b08002f62900d295",
+    "size": 13971
   },
   ".github/workflows/windows.yml": {
     "mode": "100644",
-    "sha256": "dc30e21eb1f6463bbfa863f52b2d61f37fe40ee290e17fa09c3efbe667d8e89f",
-    "size": 10823
+    "sha256": "48636aa788b0c2e242ac117af99fda4e486f807b1d002eca110e3850634c1e6c",
+    "size": 11308
   },
   ".gitignore": {
     "mode": "100644",
@@ -201,13 +206,13 @@
   },
   "Cargo.lock": {
     "mode": "100644",
-    "sha256": "e31a51deb3d51cb2dbda14f64f03b85f0c2f65d7694df9739ee540f325ca1844",
-    "size": 217351
+    "sha256": "f491a04d025bbee9c314155ebf96848de0914ecb286ac98b375e68386684bfbe",
+    "size": 217468
   },
   "Cargo.toml": {
     "mode": "100644",
-    "sha256": "8cfb52e838edbe07aff28547f3cebc1c13311358247af1cca18d8a75f09e0dbd",
-    "size": 30002
+    "sha256": "0fdff379a2178b5647a23b7185179f4720f72935d78ed435a1524833e08158bb",
+    "size": 30090
   },
   "LICENSE-APACHE": {
     "mode": "100644",
@@ -226,13 +231,13 @@
   },
   "crates/gpui/Cargo.lock": {
     "mode": "100644",
-    "sha256": "2b3d604c129fa765269d4684a6662308c8f89ec21729e8698817af14f62e55c8",
-    "size": 284354
+    "sha256": "7e41cb23f6c551aa990ebd86096270978699c14283a347f019abf80248690558",
+    "size": 285142
   },
   "crates/gpui/Cargo.toml": {
     "mode": "100644",
-    "sha256": "9ec176b3e706e2a9b753f302d5ed630d7710762c1e27b9f701da3ff2b694ceb5",
-    "size": 5942
+    "sha256": "a311e714101362e4bb9077f7a90d0e23368b9dae54fbbde56c6c2b794d5e16e9",
+    "size": 6098
   },
   "crates/gpui/nsh-gpui-host/Cargo.toml": {
     "mode": "100644",
@@ -241,8 +246,8 @@
   },
   "crates/gpui/nsh-gpui-host/src/lib.rs": {
     "mode": "100644",
-    "sha256": "5367a30898f23eee919b0c64d7bf721626c68965d8d33ae9a1f440141f061523",
-    "size": 5963
+    "sha256": "e4ab4296d8ee320033b703cf19d7dea9dc35cbad7951b4010ea0b621272e49f7",
+    "size": 6280
   },
   "crates/gpui/nsh-gpui-host/src/main.rs": {
     "mode": "100644",
@@ -251,8 +256,8 @@
   },
   "crates/gpui/nsh-platform-gpui/Cargo.toml": {
     "mode": "100644",
-    "sha256": "e49c470d4ddf7f7aab5e255e377019d6fbdc9c6bc2b0256bc3ca3c1f35e6fe13",
-    "size": 6070
+    "sha256": "f71e6d2f9eed670c8e3bcdc4fda1b511105283cb5b2597320105a4b5de8f47bd",
+    "size": 6155
   },
   "crates/gpui/nsh-platform-gpui/examples/embed.rs": {
     "mode": "100644",
@@ -266,8 +271,8 @@
   },
   "crates/gpui/nsh-platform-gpui/src/agent.rs": {
     "mode": "100644",
-    "sha256": "d3113226a400b7d07f32d5c4c572147ecb7cf180aa9bd2ecbf208009ad7dba23",
-    "size": 23572
+    "sha256": "c991b0d79d2ff8732db3f72056a09329b17702e317113ebcd3b9deb03b63e34e",
+    "size": 28653
   },
   "crates/gpui/nsh-platform-gpui/src/animation.rs": {
     "mode": "100644",
@@ -276,8 +281,8 @@
   },
   "crates/gpui/nsh-platform-gpui/src/app.rs": {
     "mode": "100644",
-    "sha256": "71fa47c856b5938761b179a9a1d399473edc98e3dfb3ff9207c8026abebe4f80",
-    "size": 58741
+    "sha256": "fb110c215c72c6c20e8672f138cdf811132fab7da3151c85ed518a485377cde8",
+    "size": 60116
   },
   "crates/gpui/nsh-platform-gpui/src/canvas.rs": {
     "mode": "100644",
@@ -334,6 +339,11 @@
     "sha256": "b7e7506fd30ce592611eec0901eda1c6cdc69fdb5ecab3df623ab4546f4ffeb4",
     "size": 10982
   },
+  "crates/gpui/nsh-platform-gpui/src/headless.rs": {
+    "mode": "100644",
+    "sha256": "b195c2dfad296db207c16e953fe619e4995b40b2f1c0650b0e200848a646128a",
+    "size": 6588
+  },
   "crates/gpui/nsh-platform-gpui/src/image.rs": {
     "mode": "100644",
     "sha256": "f047d19d6c7f01512eb277111fcb349a196582fea5063361549b174a1c16861c",
@@ -346,8 +356,8 @@
   },
   "crates/gpui/nsh-platform-gpui/src/input.rs": {
     "mode": "100644",
-    "sha256": "a9901fa6ac96b6376c7dfb01ee0298123011c41409a83ea3f72e0f69cb6a2494",
-    "size": 189859
+    "sha256": "6914174e8fdee334e03c039b91617cff14ab23b85894badeb7c5368de93355d2",
+    "size": 196499
   },
   "crates/gpui/nsh-platform-gpui/src/key_focus.rs": {
     "mode": "100644",
@@ -366,13 +376,13 @@
   },
   "crates/gpui/nsh-platform-gpui/src/lib.rs": {
     "mode": "100644",
-    "sha256": "cf4674f6693b4d8578317fbfc6a0ea132baca32071faa0969683732ebad685ad",
-    "size": 3098
+    "sha256": "01467f6154667f93941a83bcb55ad9e349f50b8a5528afc8e2c8d2d203327e8d",
+    "size": 3112
   },
   "crates/gpui/nsh-platform-gpui/src/mount.rs": {
     "mode": "100644",
-    "sha256": "93e8fc973094779c282df250ef2c4d47f17562d841b9cbbc1cd6220ebfaf4d47",
-    "size": 25077
+    "sha256": "6bf9ca25faf119baea49ff74b6ac6705db6c3c424d397c797e8896dd0620b4a4",
+    "size": 24134
   },
   "crates/gpui/nsh-platform-gpui/src/native.rs": {
     "mode": "100644",
@@ -386,8 +396,8 @@
   },
   "crates/gpui/nsh-platform-gpui/src/native/web.rs": {
     "mode": "100644",
-    "sha256": "84ce6aa39bfdb1dba3c96c73aa79c2d2f3819a2212dc179039545a92ff0f0134",
-    "size": 46816
+    "sha256": "ad2fde817d80192b3b26a4397bd47f731b22c1423226d0db14b51953876ea5b0",
+    "size": 47018
   },
   "crates/gpui/nsh-platform-gpui/src/navigation.rs": {
     "mode": "100644",
@@ -441,8 +451,8 @@
   },
   "crates/gpui/nsh-platform-gpui/src/tests.rs": {
     "mode": "100644",
-    "sha256": "836f67ab1cbd96f2efd2b75038e7fdd8887ad78ca68e0b9d7c46b5f3bc29cd5f",
-    "size": 105382
+    "sha256": "37df4af89ad3316b39e42d1bd7454138ad84d5b62ba51e140a06ad0be25dbed3",
+    "size": 105479
   },
   "crates/gpui/nsh-platform-gpui/src/text.rs": {
     "mode": "100644",
@@ -466,8 +476,8 @@
   },
   "crates/gpui/nsh-platform-gpui/src/view.rs": {
     "mode": "100644",
-    "sha256": "f96f9b749d1556fdc67d5c71aefcebf9787e0f570e73559f8e5cf75191867bf1",
-    "size": 27983
+    "sha256": "4e55cccf6b4ac0a397ce3f09ee0d76f9ca2a81ddb9771dee4e32499ae9fd80b3",
+    "size": 28240
   },
   "crates/gpui/nsh-platform-gpui/src/window.rs": {
     "mode": "100644",
@@ -481,8 +491,8 @@
   },
   "crates/gpui/nsh-platform-gpui/src/window/native.rs": {
     "mode": "100644",
-    "sha256": "19d09b36a40834db4665274e0413bdb9e390940130791d449ee898f9656df93a",
-    "size": 31453
+    "sha256": "1a24cb0e6a729d6a586b3d6a970ece5ded8c0c0812b448125063a994c8a2c7e5",
+    "size": 31603
   },
   "crates/gpui/nsh-platform-gpui/src/window/screen.rs": {
     "mode": "100644",
@@ -526,8 +536,8 @@
   },
   "crates/nsh-base/src/avatar.rs": {
     "mode": "100644",
-    "sha256": "be88926b280177f528ad1c324e9010952ac1df7fea9256327d14125ee29f54b3",
-    "size": 14680
+    "sha256": "3ca1e1cebf506cecec4376c558b46a0a25e0f183d32b67c5197e1a072cd878d0",
+    "size": 15396
   },
   "crates/nsh-base/src/button.rs": {
     "mode": "100644",
@@ -581,8 +591,8 @@
   },
   "crates/nsh-base/src/data_table/axis.rs": {
     "mode": "100644",
-    "sha256": "b3fa541a1f81c582fe889f6ca83220021db400b993e6613ccd8d219a7323a247",
-    "size": 15620
+    "sha256": "07bc921d533f8f201d91dc2e1da549482dd2c26b19f794141718f955dd288c74",
+    "size": 17450
   },
   "crates/nsh-base/src/data_table/columns.rs": {
     "mode": "100644",
@@ -591,13 +601,13 @@
   },
   "crates/nsh-base/src/data_table/controller.rs": {
     "mode": "100644",
-    "sha256": "50af34e83e863b58f6559cf12f8146ef6762e6e8250781f9f91b7f56baa1c9ed",
-    "size": 93783
+    "sha256": "9f5fe436e1bacc8b50d1a6e88dccc106a4a96c83fd24c07c1e89f448dfffaaec",
+    "size": 97886
   },
   "crates/nsh-base/src/data_table/data.rs": {
     "mode": "100644",
-    "sha256": "072185343a8cde2cde11bb9d389bb6a38edef9adde49d8876b89884933925482",
-    "size": 19598
+    "sha256": "3f38d06e596208e33296eb94c465d256301ed67286b7d2ffdc1545ad5c51ac98",
+    "size": 19615
   },
   "crates/nsh-base/src/data_table/mod.rs": {
     "mode": "100644",
@@ -616,8 +626,8 @@
   },
   "crates/nsh-base/src/data_table/view.rs": {
     "mode": "100644",
-    "sha256": "2aaa6091a8ad344af17a24437454ae3f3c1952374733c1dc7f6d4cce38414c55",
-    "size": 89991
+    "sha256": "b31302150c6db37849a7d3a7e52c475b5e67aa5dac0b54fea118ea6f57411c4a",
+    "size": 90008
   },
   "crates/nsh-base/src/date_picker.rs": {
     "mode": "100644",
@@ -631,13 +641,13 @@
   },
   "crates/nsh-base/src/diff/controller.rs": {
     "mode": "100644",
-    "sha256": "a2a248c2ebb27b05fd7a5081052c9d4884809852aa388e889336ac830c14159a",
-    "size": 92642
+    "sha256": "dee7d24e2a1693bcf319940a8bb9b2e40baa49dbd3d00aa03d4d2c154d1d7dc0",
+    "size": 95026
   },
   "crates/nsh-base/src/diff/files.rs": {
     "mode": "100644",
-    "sha256": "c7418216db49ff078983451a59dc8e8b0bf615d6e61675e40f8817529e27541a",
-    "size": 34101
+    "sha256": "6410ab2eddfa19871f0e7c7f1fa9d22f8ac7920163aad53ac4534151fe56ac6c",
+    "size": 34619
   },
   "crates/nsh-base/src/diff/geometry.rs": {
     "mode": "100644",
@@ -831,13 +841,13 @@
   },
   "crates/nsh-base/src/editor/completion.rs": {
     "mode": "100644",
-    "sha256": "4dbc26a8dcb6a10cf44258cd92669353bbda978d0730b5f41889492b6c664e42",
-    "size": 93590
+    "sha256": "d0c8a3c686f9a48d4c3ee28b6d517a73ce12603472badf5e849378e5076e75b5",
+    "size": 97591
   },
   "crates/nsh-base/src/editor/controller.rs": {
     "mode": "100644",
-    "sha256": "a2ae0c12402065fbf99f2b11feb3b3b8b7c3cc07009323897b63f4fb226ccc25",
-    "size": 84350
+    "sha256": "2c60c4be99584ae91ac1952bf355c37686cde267a89aa2d1d25f895e1b41a579",
+    "size": 84638
   },
   "crates/nsh-base/src/editor/data.rs": {
     "mode": "100644",
@@ -956,8 +966,8 @@
   },
   "crates/nsh-base/src/editor/view.rs": {
     "mode": "100644",
-    "sha256": "28de101485261efd73ffc1549b60178a331120dd54516d3c010b7a6a89e4c33a",
-    "size": 73201
+    "sha256": "1e6ceebfc8c88479d1c29ab415262845479641652043cd34b71ba7f192561f81",
+    "size": 73617
   },
   "crates/nsh-base/src/emoji_picker/data.rs": {
     "mode": "100644",
@@ -996,8 +1006,8 @@
   },
   "crates/nsh-base/src/lib.rs": {
     "mode": "100644",
-    "sha256": "ee065bb428121519982d3108a96760b97a78f0967202d784071484bfdfb5d528",
-    "size": 40769
+    "sha256": "68b3810ecab7174b7322858db284a08243132259468c2921a30e10e1da1c9cc8",
+    "size": 40786
   },
   "crates/nsh-base/src/link.rs": {
     "mode": "100644",
@@ -1021,8 +1031,8 @@
   },
   "crates/nsh-base/src/menu.rs": {
     "mode": "100644",
-    "sha256": "44f08462223460cad495c26114ad4c331e153be5f6097fa74b7078aa7ad7ac32",
-    "size": 169309
+    "sha256": "0e6d38407cf885df33aed18cfa24959e4ca83694969acd22ed6d3382e7f32bfd",
+    "size": 170575
   },
   "crates/nsh-base/src/menu_bar.rs": {
     "mode": "100644",
@@ -1061,8 +1071,8 @@
   },
   "crates/nsh-base/src/plot/appear.rs": {
     "mode": "100644",
-    "sha256": "0a404849c8beed59767ceb209df936b7f3081512a695964f89f8ff803dc6a201",
-    "size": 8632
+    "sha256": "bfc877a547180876225c49ec44e96eee9d3aff21a820bd19fae3a0941cbc5823",
+    "size": 8646
   },
   "crates/nsh-base/src/plot/area.rs": {
     "mode": "100644",
@@ -1076,13 +1086,13 @@
   },
   "crates/nsh-base/src/plot/bar.rs": {
     "mode": "100644",
-    "sha256": "0e2ccb21f344e6995f1cbd02a0aba41ac24e28bd8e06551b500c17a2eeee36c0",
-    "size": 45324
+    "sha256": "ff917a22f1c24fec4efa9d5b71a4d1cddf5d1674f4b7c0fc937a52af37484e75",
+    "size": 45152
   },
   "crates/nsh-base/src/plot/cell.rs": {
     "mode": "100644",
-    "sha256": "bf9096a0bc916d9832e894c888235ba6063f69d0891d49bdb50d9aaa187ae275",
-    "size": 38172
+    "sha256": "da14c620c9a850828d1a5b170fda8cab1d1d74756451ea61b99c65b33011edd5",
+    "size": 37868
   },
   "crates/nsh-base/src/plot/class.rs": {
     "mode": "100644",
@@ -1116,8 +1126,8 @@
   },
   "crates/nsh-base/src/plot/mod.rs": {
     "mode": "100644",
-    "sha256": "e2661922fad067e06d2a6c84b9d5ea1e7716c1ae24acf2fade7414ce0277b7d0",
-    "size": 90246
+    "sha256": "86202a51bf3d867386282684edc18753942b666b5275addc5c06e5d2f499f43f",
+    "size": 91248
   },
   "crates/nsh-base/src/plot/moves.rs": {
     "mode": "100644",
@@ -1216,13 +1226,13 @@
   },
   "crates/nsh-base/src/resizable/mod.rs": {
     "mode": "100644",
-    "sha256": "cbe1142982bef578005decf798fd8b5f370d711ec4e9db83a94e6d2748591834",
-    "size": 8292
+    "sha256": "c51b65549e9bb5cd2bbf40c8a6825f937ffcaabebb682f0e8a015e72c1e46fde",
+    "size": 8470
   },
   "crates/nsh-base/src/resizable/panel.rs": {
     "mode": "100644",
-    "sha256": "3dfd7f1e9eb02baf74b8b15db8ca89a0c6d482bf45fd5fe6e28bec76d34e95eb",
-    "size": 57707
+    "sha256": "7a03e41612037c774e3b32388155eb582b45f1c46bd2a1137d27ddd0334fbebe",
+    "size": 71636
   },
   "crates/nsh-base/src/resizable/resize_handle.rs": {
     "mode": "100644",
@@ -1231,8 +1241,8 @@
   },
   "crates/nsh-base/src/resizable/state.rs": {
     "mode": "100644",
-    "sha256": "ed667659512d389f85c04ec23514791698c1f85d8fea4b9b4097380e519a0173",
-    "size": 32593
+    "sha256": "88b784cadfe8088a91be036e70c63e7c16e44342ffc120a994fbc7eeae66c980",
+    "size": 35188
   },
   "crates/nsh-base/src/rich_editor/commands/base.rs": {
     "mode": "100644",
@@ -1356,13 +1366,13 @@
   },
   "crates/nsh-base/src/rich_editor/extensions/starter.rs": {
     "mode": "100644",
-    "sha256": "b8820605263755e0bbb188c2b8c638d19169b06606724dc9f07b7ad0e7d79751",
-    "size": 34772
+    "sha256": "e8102e6fc189e47c818d8189bc006709f17d7b211ff0a7583ae0f7e8154f555f",
+    "size": 34789
   },
   "crates/nsh-base/src/rich_editor/extensions/suggestion.rs": {
     "mode": "100644",
-    "sha256": "e664ff122caa47ef4a007f76d2a291ca9e0b290ad03137784498276aae65f25e",
-    "size": 41721
+    "sha256": "8309e5f2c32edb2af8361114fe4d91f557bc424eafc8ab16886e752a95b1b594",
+    "size": 41738
   },
   "crates/nsh-base/src/rich_editor/extensions/trailing_node.rs": {
     "mode": "100644",
@@ -1401,8 +1411,8 @@
   },
   "crates/nsh-base/src/rich_editor/formats/markdown.rs": {
     "mode": "100644",
-    "sha256": "830426e0d61aa03aba60840ce03e7dc65a4ff139d8bbcca62bba721edc75a3b4",
-    "size": 81629
+    "sha256": "365dae1af2e73a02b1ad9721c448c129f9032d214ca942b9a1ab29b04eab0870",
+    "size": 83558
   },
   "crates/nsh-base/src/rich_editor/formats/mod.rs": {
     "mode": "100644",
@@ -1436,18 +1446,18 @@
   },
   "crates/nsh-base/src/rich_editor/js/mod.rs": {
     "mode": "100644",
-    "sha256": "0d3083e47b660c9e743bc7f949999b2f1ad720c81cf718b3af94eadc5b158a6b",
-    "size": 79982
+    "sha256": "dd41fafc3e43f2edf83f03e20c5d9e5da9bb040d300f01856ffd427f601a80b5",
+    "size": 79999
   },
   "crates/nsh-base/src/rich_editor/js/node_views.rs": {
     "mode": "100644",
-    "sha256": "a4474d838a88ec0ead4fb032f84a519ddffa7ae344fb70c453a6c81983efe55d",
-    "size": 11900
+    "sha256": "ada2261f11cbde3434776a5d92077fbb3bb7d5a268e608f37885f7948068e9bc",
+    "size": 11917
   },
   "crates/nsh-base/src/rich_editor/js/plugins.rs": {
     "mode": "100644",
-    "sha256": "87646334bb614cf7dfdd5e8c7d9820926017d4ed8d45cf8a7dfd239c8517c2ba",
-    "size": 38738
+    "sha256": "78b23ea2fdb3308d310e24c2091f43890b0b12264b317067be565d8e8e25cd96",
+    "size": 38772
   },
   "crates/nsh-base/src/rich_editor/js/tables.rs": {
     "mode": "100644",
@@ -1636,8 +1646,8 @@
   },
   "crates/nsh-base/src/rich_editor/view/controller.rs": {
     "mode": "100644",
-    "sha256": "2f21ec38d4110a85645d9341040a67acd190a58e3a151b316048966f72298cad",
-    "size": 268354
+    "sha256": "c3087278a754a2462943c9d00e0a648bcf543d7939874c21fa73e401b5952664",
+    "size": 274087
   },
   "crates/nsh-base/src/rich_editor/view/geometry.rs": {
     "mode": "100644",
@@ -1646,8 +1656,8 @@
   },
   "crates/nsh-base/src/rich_editor/view/geometry_handle.rs": {
     "mode": "100644",
-    "sha256": "ee57ab66bf3b7d2d9d118a38778005a397bfbc387afb458997121da0287c9918",
-    "size": 20219
+    "sha256": "92a4dd534b0fb2e93dc730298ca136517e218d320fde16a3576f981b2673c78a",
+    "size": 20236
   },
   "crates/nsh-base/src/rich_editor/view/keys.rs": {
     "mode": "100644",
@@ -1671,8 +1681,8 @@
   },
   "crates/nsh-base/src/rich_editor/view/render.rs": {
     "mode": "100644",
-    "sha256": "a867308ea598bb3b0400001b0d13d56b31bba125f856624ec5d957aac3a7a06c",
-    "size": 168781
+    "sha256": "b9970095cbf10a98d06484eee7ef604d45adca561814885824956dcfa8734451",
+    "size": 169365
   },
   "crates/nsh-base/src/rich_editor/view/session.rs": {
     "mode": "100644",
@@ -1691,8 +1701,8 @@
   },
   "crates/nsh-base/src/roving.rs": {
     "mode": "100644",
-    "sha256": "1a397b8cb985f1e4239c9b2e87cc1287e1114480a422440cd4602163f6b854d5",
-    "size": 21125
+    "sha256": "1995d31230e0faa42653972a8e79ec9d63799061beb9e9ad99240f6402c4eca4",
+    "size": 21853
   },
   "crates/nsh-base/src/scrollbar.rs": {
     "mode": "100644",
@@ -1716,8 +1726,8 @@
   },
   "crates/nsh-base/src/slider.rs": {
     "mode": "100644",
-    "sha256": "c994e490d4272c42ae28e40a70f7bcfa56476b38ebcd5ae9194ac2c21ff5338c",
-    "size": 43377
+    "sha256": "00dbcefaa7385ea3881dc0eab9656c1059b71fd13c3c425f7e70c5f4fcdafcbb",
+    "size": 43765
   },
   "crates/nsh-base/src/sort.rs": {
     "mode": "100644",
@@ -1741,8 +1751,8 @@
   },
   "crates/nsh-base/src/syntax.rs": {
     "mode": "100644",
-    "sha256": "55b62abfc7dd5bf74fbf26cbf7a86f3f8f82c98c9ef50525a36ee897a579f0e7",
-    "size": 22649
+    "sha256": "d1004bffdee8fd0bdf6a43549c31025809c983ee2c61ee5164dc21631e98d21f",
+    "size": 22683
   },
   "crates/nsh-base/src/table.rs": {
     "mode": "100644",
@@ -1756,8 +1766,8 @@
   },
   "crates/nsh-base/src/term/emulator.rs": {
     "mode": "100644",
-    "sha256": "878b7f5441283a5d8445bb3f6d5d9fcb816a0fc53bf5e766837b000bc90189e3",
-    "size": 5953
+    "sha256": "9c70cb3517322bc1420410984bd57a38d7c16b5f087ccce8f4167abc5f755e2f",
+    "size": 6171
   },
   "crates/nsh-base/src/term/keys.rs": {
     "mode": "100644",
@@ -1766,8 +1776,8 @@
   },
   "crates/nsh-base/src/term/mod.rs": {
     "mode": "100644",
-    "sha256": "a82cc771a9a12aa96f4facfca7d89099198e0ddc6c5b373518d3453479260c31",
-    "size": 58446
+    "sha256": "820b6163351d95c64d59fcc4254916a25dcc3c7f7680dbae6afab5b1a9af4e7a",
+    "size": 58620
   },
   "crates/nsh-base/src/term/palette.rs": {
     "mode": "100644",
@@ -1786,8 +1796,8 @@
   },
   "crates/nsh-base/src/text_view/common.rs": {
     "mode": "100644",
-    "sha256": "48af8c8dc65388f50f3bf4a9a9c46497f484d8021f33685e8480b5805f099d28",
-    "size": 14202
+    "sha256": "510c46d3f7caaca61c554f20a8c5a1b44483ba28a4bec9055de668bfe8ad9150",
+    "size": 14219
   },
   "crates/nsh-base/src/text_view/document.rs": {
     "mode": "100644",
@@ -1806,8 +1816,8 @@
   },
   "crates/nsh-base/src/text_view/highlight.rs": {
     "mode": "100644",
-    "sha256": "3622a232a749c55346f9dab3fad231c3865788cde3536e4a8764aa022b2e770d",
-    "size": 36855
+    "sha256": "d9664398ef6a0fde0bab575b1635056cf45e166ee4b55ffa9aa8611cfbc70729",
+    "size": 54638
   },
   "crates/nsh-base/src/text_view/html/mod.rs": {
     "mode": "100644",
@@ -1886,8 +1896,8 @@
   },
   "crates/nsh-base/src/text_view/selection.rs": {
     "mode": "100644",
-    "sha256": "cde20d1e7dd6044bbbe1a773f1715fda47078a099768bb06885f11add67927b7",
-    "size": 67609
+    "sha256": "e222001316d8e0d69675d89a3be38b6fd7b423301e51d3e8b9fcc5b2a43c9b52",
+    "size": 68663
   },
   "crates/nsh-base/src/text_view/tex_text.rs": {
     "mode": "100644",
@@ -1901,8 +1911,8 @@
   },
   "crates/nsh-base/src/theme.rs": {
     "mode": "100644",
-    "sha256": "232b15ab1c70b2d9313b470c3d17277fbba9757d9c510d806b3123e0c890fff6",
-    "size": 91628
+    "sha256": "1ff28a9c7ad579af5d452c98f2dc5c0086e9e95fc4798983d5453868994ee409",
+    "size": 96244
   },
   "crates/nsh-base/src/time_field.rs": {
     "mode": "100644",
@@ -1926,8 +1936,8 @@
   },
   "crates/nsh-base/src/toast/mod.rs": {
     "mode": "100644",
-    "sha256": "9acb555f4c348ca607d9427b5a72ade6067108f063b2689857cfff5eb9d9484d",
-    "size": 4148
+    "sha256": "b8067411d3a780753cb780d531b84aeaada9250da885cc25f3eaa059b9fe172f",
+    "size": 4139
   },
   "crates/nsh-base/src/toast/root.rs": {
     "mode": "100644",
@@ -1936,8 +1946,8 @@
   },
   "crates/nsh-base/src/toast/stack.rs": {
     "mode": "100644",
-    "sha256": "42aee4b69f9ea5b82c11fa315088059647ee343bf7b3679a032897ee9b37335f",
-    "size": 14698
+    "sha256": "405b049b32b0790745d27c5c8fd57f348f66c8c8029c68c67d914f0b0d10469d",
+    "size": 14832
   },
   "crates/nsh-base/src/toggle.rs": {
     "mode": "100644",
@@ -1956,8 +1966,8 @@
   },
   "crates/nsh-base/src/tree.rs": {
     "mode": "100644",
-    "sha256": "7608f9261489d49cb3590359fdbeba6120c838f6a0d3e6a542bb35bb85f73571",
-    "size": 51872
+    "sha256": "9a84025145a58dd91c985a83ca1bb5f5b5beb158a76f7bccc2324b4cd20e025d",
+    "size": 52787
   },
   "crates/nsh-base/src/updater_prompt.rs": {
     "mode": "100644",
@@ -2031,8 +2041,8 @@
   },
   "crates/nsh-base/tests/base/data_table.rs": {
     "mode": "100644",
-    "sha256": "dc9b422ec5af2b4637bc028adbe8653b7b23aa2e93a8c5b922d8eab1a2f60595",
-    "size": 72117
+    "sha256": "21523ed50fa6935718369a647d108e91f9e27e5ac2a6d129079c6aca25571959",
+    "size": 88624
   },
   "crates/nsh-base/tests/base/date_picker.rs": {
     "mode": "100644",
@@ -2046,8 +2056,8 @@
   },
   "crates/nsh-base/tests/base/diff.rs": {
     "mode": "100644",
-    "sha256": "457554a402edbb9398471e1755f5582a24a4f2c63fe5d4a4b772148546ed65aa",
-    "size": 76594
+    "sha256": "4069b244ce718ae9b902dafaff49491f3c5859f98cb4d0a8d8d07da002ebd767",
+    "size": 94070
   },
   "crates/nsh-base/tests/base/diff_decorations.rs": {
     "mode": "100644",
@@ -2081,13 +2091,13 @@
   },
   "crates/nsh-base/tests/base/editor.rs": {
     "mode": "100644",
-    "sha256": "4a371a8cb987e6efb7be07d4668c7fb93b6a91e722d970457af5bc8f83f14ca6",
-    "size": 102060
+    "sha256": "88c040f867bd2aebc12fc6c3e59cddc40dc04ef972b4c9360b4410f2a8e40a33",
+    "size": 107672
   },
   "crates/nsh-base/tests/base/editor_completion.rs": {
     "mode": "100644",
-    "sha256": "ee120d6bb8a4777bc3482b8c8d6dca38784e741269810e239f4255fffa2a700a",
-    "size": 44861
+    "sha256": "805383d5038bab2b5d5f011ca65c89f69e21201528b83b81d0a974071b1a8556",
+    "size": 48771
   },
   "crates/nsh-base/tests/base/editor_definition.rs": {
     "mode": "100644",
@@ -2201,13 +2211,13 @@
   },
   "crates/nsh-base/tests/base/resizable.rs": {
     "mode": "100644",
-    "sha256": "d6f3048a9ee0075c73c66776719d54567fd9aed78c62a83bb4ab5bc526fa04cd",
-    "size": 49483
+    "sha256": "c8ee3e528f76edc7e00005feeadd8a7f74ac75a6ca68aae84b8299b8402c1cbf",
+    "size": 55959
   },
   "crates/nsh-base/tests/base/rich_editor/accessibility.rs": {
     "mode": "100644",
-    "sha256": "e9bb2eef46438057ef09e308984632b71baac208c7e1425e88bfc820c1942c56",
-    "size": 7915
+    "sha256": "e692b00f14780dc1d505a1459efa510d405038c8d73316920c8370f1f1675939",
+    "size": 8810
   },
   "crates/nsh-base/tests/base/rich_editor/code_highlight.rs": {
     "mode": "100644",
@@ -2266,13 +2276,18 @@
   },
   "crates/nsh-base/tests/base/rich_editor/mod.rs": {
     "mode": "100644",
-    "sha256": "df47f927365990e3a334ae1a45b2c82e034a8bfda105ab669ac820336d59458a",
-    "size": 44044
+    "sha256": "9317470f23db301d5005dbdb442c921134d6d4c0309248688f24f40e5620477c",
+    "size": 44062
   },
   "crates/nsh-base/tests/base/rich_editor/node_view_presses.rs": {
     "mode": "100644",
-    "sha256": "eede6256d4db31c4128a4e26df061120e14fde7ca5e2040b50a517df0cafa451",
-    "size": 5551
+    "sha256": "fae557106d55582f6b5027560f0f43fb7406cf4b44c83ab0ccb39b2f91d2e550",
+    "size": 7350
+  },
+  "crates/nsh-base/tests/base/rich_editor/outer_scroll.rs": {
+    "mode": "100644",
+    "sha256": "284bfa67ccbb5b96ec4ad8a6a39ba8563410a2e7bfcdf5e85193e5be3c706882",
+    "size": 4240
   },
   "crates/nsh-base/tests/base/rich_editor/selection.rs": {
     "mode": "100644",
@@ -2311,8 +2326,8 @@
   },
   "crates/nsh-base/tests/base/rich_editor/typing.rs": {
     "mode": "100644",
-    "sha256": "3e58af4e8dd9dbadccd75e887561c3dcc459b15b9e9ef811aba407e5f6652f1e",
-    "size": 83418
+    "sha256": "b846b38eaf9c2b6ec57b0f57a2f047ffb66f18a1f947c976af8490d992d472ad",
+    "size": 88178
   },
   "crates/nsh-base/tests/base/rich_editor/typing_cost.rs": {
     "mode": "100644",
@@ -2346,8 +2361,8 @@
   },
   "crates/nsh-base/tests/base/slider.rs": {
     "mode": "100644",
-    "sha256": "65adc4929c275f68d2a504bc1029fdd83504d97a8ace0d49da1e722338feb2cf",
-    "size": 45530
+    "sha256": "140f2f1605b869e430be5ea211fbf0b5005ed9c05085bd306c943626485ef02a",
+    "size": 47480
   },
   "crates/nsh-base/tests/base/split_view.rs": {
     "mode": "100644",
@@ -2356,8 +2371,8 @@
   },
   "crates/nsh-base/tests/base/submenu.rs": {
     "mode": "100644",
-    "sha256": "9d7f7a278173a3a21f7a340d89eb21517badb7f8d354c58522341a0efff985d5",
-    "size": 23955
+    "sha256": "100514fd851214ae961a8d8d3450f69d5b09d04cd5ed5a2d26f4c6f3402b8b94",
+    "size": 28661
   },
   "crates/nsh-base/tests/base/switch.rs": {
     "mode": "100644",
@@ -2371,8 +2386,8 @@
   },
   "crates/nsh-base/tests/base/term.rs": {
     "mode": "100644",
-    "sha256": "ef3fe2202174dec3d81d012c4db137579d8c5b9e567c9fceac9b303c01519422",
-    "size": 30809
+    "sha256": "5a46023fe5518e6d10c546b439b8cb037506b26ac9fb2d65573f93ed0942a62b",
+    "size": 34823
   },
   "crates/nsh-base/tests/base/term_cells.rs": {
     "mode": "100644",
@@ -2456,8 +2471,8 @@
   },
   "crates/nsh-bundler/src/bundle.rs": {
     "mode": "100644",
-    "sha256": "55ad9a0d6980aca73945bbb0c0211c6ec090bf1a5daa90fee08be8fe402fc9e2",
-    "size": 193555
+    "sha256": "37c4c3e665a28d86cdf008397b81ce64b001c1459caefc13b8d15bd9e8deed18",
+    "size": 211387
   },
   "crates/nsh-bundler/src/classes.rs": {
     "mode": "100644",
@@ -2511,8 +2526,8 @@
   },
   "crates/nsh-bundler/src/plugin.rs": {
     "mode": "100644",
-    "sha256": "181f92938db043e08aff2b284a37055e8df53653a2ea5ab483ab197557fe486d",
-    "size": 71975
+    "sha256": "56374d0d18bb8f8327aed68628555dd2f3bf211c44e2899c42f52bcc228a4aed",
+    "size": 72706
   },
   "crates/nsh-bundler/src/props.rs": {
     "mode": "100644",
@@ -2546,8 +2561,8 @@
   },
   "crates/nsh-cli/src/android.rs": {
     "mode": "100644",
-    "sha256": "7d58531d901e37af3f051014935395a6f09385484c452c36dc75e5b409435d4d",
-    "size": 157588
+    "sha256": "56168045de5f173625881458e004e89e9d5742ecf783c785b2c9a973329e7975",
+    "size": 158574
   },
   "crates/nsh-cli/src/android/class_file.rs": {
     "mode": "100644",
@@ -2601,8 +2616,8 @@
   },
   "crates/nsh-cli/src/check.rs": {
     "mode": "100644",
-    "sha256": "bb53c1f5d6f8f49d263fbcf1f4705e3bab3ee354b3904e163aecc17b2bebb270",
-    "size": 28822
+    "sha256": "4ac64e764ebccc58decbcfa5ac2546deba14e5c286a5eed42c2fcd97d8b1eb8e",
+    "size": 31462
   },
   "crates/nsh-cli/src/component.rs": {
     "mode": "100644",
@@ -2611,8 +2626,8 @@
   },
   "crates/nsh-cli/src/dev.rs": {
     "mode": "100644",
-    "sha256": "2928df2bbb6bd805d8463f0e804c4120fb4ccf8d759abd49b2359f6eaed99d44",
-    "size": 66767
+    "sha256": "cd3c816ca7ac730d10e1313a6e6f3284488dc7e78dd63c8aa36576af2e200926",
+    "size": 67942
   },
   "crates/nsh-cli/src/dev_port.rs": {
     "mode": "100644",
@@ -2628,6 +2643,11 @@
     "mode": "100644",
     "sha256": "cba54d52f6be6e54f44abda083159ef2fec3957d6c490e03d7e8d5bc90fd5105",
     "size": 15562
+  },
+  "crates/nsh-cli/src/headless.rs": {
+    "mode": "100644",
+    "sha256": "25a41d91d0ddd7fb5aa0367da883ee7ac1db04491f621421a52317d2404111e9",
+    "size": 37140
   },
   "crates/nsh-cli/src/icon_resize.rs": {
     "mode": "100644",
@@ -2661,13 +2681,13 @@
   },
   "crates/nsh-cli/src/main.rs": {
     "mode": "100644",
-    "sha256": "b4cf1db153b0c99be374f8202a14fe833b6f7d39db27584384393632c4f432af",
-    "size": 93143
+    "sha256": "25794ba601bb4ccfd78c03f4f830faa594f1cdf4e31112e4e2707604158cf2ea",
+    "size": 94442
   },
   "crates/nsh-cli/src/module_meta.rs": {
     "mode": "100644",
-    "sha256": "84dc16b1a3383741cd719c276a518b7b75e88613908c751802c1ad3d1a4d659b",
-    "size": 81482
+    "sha256": "e9d65bf758dedf0c5196ec19b87580b92fa93d0b379e1fc1e508a440adff79b1",
+    "size": 81557
   },
   "crates/nsh-cli/src/msix.rs": {
     "mode": "100644",
@@ -2686,8 +2706,8 @@
   },
   "crates/nsh-cli/src/nshm/cargo_toml.rs": {
     "mode": "100644",
-    "sha256": "3cab8e43caaa8f5db73618ec27bc51215dfd6574eda5dd3c74736c6973aa9819",
-    "size": 22145
+    "sha256": "785bb7a76d125be3a1e04b870a369f4a3ea598c23e7ee47379983357b1369858",
+    "size": 36418
   },
   "crates/nsh-cli/src/nshm/dep.rs": {
     "mode": "100644",
@@ -2696,8 +2716,8 @@
   },
   "crates/nsh-cli/src/nshm/fetch.rs": {
     "mode": "100644",
-    "sha256": "8d0d09e4e3a2b8fdc39d25602e05aa553710bbc6a09863bd3afc6656b0a64383",
-    "size": 41095
+    "sha256": "5d1de92bffef9a6fe77d0284cd87a4ce8845ea8d957bffed1bc1a1b42ccb5be9",
+    "size": 41576
   },
   "crates/nsh-cli/src/nshm/manifest.rs": {
     "mode": "100644",
@@ -2711,13 +2731,13 @@
   },
   "crates/nsh-cli/src/nshm/resolve.rs": {
     "mode": "100644",
-    "sha256": "6a08db7ff6506f49ed4d7903f485a9819807fd490a44075c01fedbb41b4c62a7",
-    "size": 46102
+    "sha256": "a28ab8cdf59e33b6f0989769b2b34d80446748eb45243005be48be5176f22936",
+    "size": 52942
   },
   "crates/nsh-cli/src/package.rs": {
     "mode": "100644",
-    "sha256": "8ec7117507f66b62043d9dfff5c8bbdec1066ccdc711661daa2ff9c018a2fac6",
-    "size": 286081
+    "sha256": "0c9fd41756b287a16169dfcdadc97901fd1ba6465c7ed296a4507711b9d3654a",
+    "size": 286088
   },
   "crates/nsh-cli/src/platforms.rs": {
     "mode": "100644",
@@ -2751,8 +2771,8 @@
   },
   "crates/nsh-cli/src/run.rs": {
     "mode": "100644",
-    "sha256": "462bf779103dd5adab42e68a8c0c5e37495abf0643e5100bc0238474fd6f271b",
-    "size": 143993
+    "sha256": "60362e862873da1a81a2645d671e39bf7be36302228931a9fdeaa7d3dd765d80",
+    "size": 150600
   },
   "crates/nsh-cli/src/runner_link.rs": {
     "mode": "100644",
@@ -2769,10 +2789,65 @@
     "sha256": "085395bcbb80ca51649657b1b1b421706e28614c1f25760e0328cf27f1d98e52",
     "size": 22609
   },
-  "crates/nsh-cli/src/rust_app.rs": {
+  "crates/nsh-cli/src/rust_app/build.rs": {
     "mode": "100644",
-    "sha256": "d6567664d63b869839dbd9d6ee028c8aeda4d6222ce58b2c766d6de71d2e8bc1",
-    "size": 534793
+    "sha256": "a7f39f9835220e135a6e7f6c2e6777146111f20f1c6cb4657805571fc0b43d9e",
+    "size": 62225
+  },
+  "crates/nsh-cli/src/rust_app/crates.rs": {
+    "mode": "100644",
+    "sha256": "14a34fba39a82b8be3752b2b6180705bec2836339e76ccf1be180003449a7eda",
+    "size": 91463
+  },
+  "crates/nsh-cli/src/rust_app/features.rs": {
+    "mode": "100644",
+    "sha256": "e5b8ca7ab03efe435249d8aea3d1274de10acf481ff64e5ea9182d6c6330c373",
+    "size": 19570
+  },
+  "crates/nsh-cli/src/rust_app/hack.rs": {
+    "mode": "100644",
+    "sha256": "18967b133f01829ff41d164cf28aecce8fc27e69eda08bbfe7460652fba0828d",
+    "size": 19670
+  },
+  "crates/nsh-cli/src/rust_app/mod.rs": {
+    "mode": "100644",
+    "sha256": "2014a4d286b521025a50e06c14eb45d48fb3b457b0ad1141f7cd8bcec515772a",
+    "size": 23012
+  },
+  "crates/nsh-cli/src/rust_app/prebuild.rs": {
+    "mode": "100644",
+    "sha256": "0f0492d130e754aa1d3d4c8632f6bfcb747298126e026d4199e1fcb6702bb008",
+    "size": 16330
+  },
+  "crates/nsh-cli/src/rust_app/stale_nsh_core_tests.rs": {
+    "mode": "100644",
+    "sha256": "283300199b871a79ec01055adeb9bae244177cff24b20a3ea7a63ea00f67fb65",
+    "size": 3630
+  },
+  "crates/nsh-cli/src/rust_app/templates/android_build.rs": {
+    "mode": "100644",
+    "sha256": "0d9be3a8cda2cc264368de06b211baba3198378973036f3c5a9fd70fcf598d49",
+    "size": 487
+  },
+  "crates/nsh-cli/src/rust_app/templates/hack_lib.rs": {
+    "mode": "100644",
+    "sha256": "2ed9980ed9f01b4777781a1b0a29f4601ef64b9f2f3db443e249fbe192819e49",
+    "size": 100
+  },
+  "crates/nsh-cli/src/rust_app/templates/web_build.rs": {
+    "mode": "100644",
+    "sha256": "1d4e1cdae5059c1137c2d93badf520933b0235703c5d1eb00a8ac884b058af86",
+    "size": 232
+  },
+  "crates/nsh-cli/src/rust_app/tests.rs": {
+    "mode": "100644",
+    "sha256": "1827e70d32f0192ec4f2b9cdb74a4f50247cd287b6cc5f3215f5cbf71c0d081d",
+    "size": 215905
+  },
+  "crates/nsh-cli/src/rust_app/workspace.rs": {
+    "mode": "100644",
+    "sha256": "0a56617ab5ddf71415aba6553e1441a2d1b101dd429897e46b2ea28400d58f06",
+    "size": 77736
   },
   "crates/nsh-cli/src/self_update.rs": {
     "mode": "100644",
@@ -2856,8 +2931,8 @@
   },
   "crates/nsh-cli/src/test.rs": {
     "mode": "100644",
-    "sha256": "e15663f15694bf1fcb5297a84034dd573ee4dd17c97f4e7d9e94519db94c7c14",
-    "size": 64044
+    "sha256": "599c257515e1b5b73a41a9024a5313ce27f88b84180f52c439f0853ae8f22c29",
+    "size": 64117
   },
   "crates/nsh-cli/src/test/coverage.rs": {
     "mode": "100644",
@@ -2866,8 +2941,8 @@
   },
   "crates/nsh-cli/src/test_android.rs": {
     "mode": "100644",
-    "sha256": "6afacad3a682be10b6e4ad2b5725e25b27f33cbb01bacf6c1c515c3b3eaf825c",
-    "size": 6098
+    "sha256": "68a0e5d86c2dbf8d5bc28df051622a019ea49ce102f60857038c7bc896747e67",
+    "size": 6473
   },
   "crates/nsh-cli/src/test_attach.rs": {
     "mode": "100644",
@@ -2876,13 +2951,13 @@
   },
   "crates/nsh-cli/src/test_host.rs": {
     "mode": "100644",
-    "sha256": "ba5f58fb60919a2e29814dba6c22bc3ed90788a728bb35d564d13cbeadb30900",
-    "size": 24196
+    "sha256": "61694a90af1873d830f424b8524f08d605b4955ce9da4dc8054351636f2a8c5d",
+    "size": 27881
   },
   "crates/nsh-cli/src/test_ios.rs": {
     "mode": "100644",
-    "sha256": "12e5d4338a8a4a138f656827b2e4bbf44505f317bfc84c2b8cfe3408e49666ca",
-    "size": 10270
+    "sha256": "b584233d6d6ec84540ff4c9095660b44e91b930d8843e1a4bc6604adf68fc199",
+    "size": 11918
   },
   "crates/nsh-cli/src/test_web.rs": {
     "mode": "100644",
@@ -2891,8 +2966,8 @@
   },
   "crates/nsh-cli/src/ui.rs": {
     "mode": "100644",
-    "sha256": "2abce7d4d7df66f869f418507d4e17de134e917d37d93d6245911b737b6a0c3a",
-    "size": 34949
+    "sha256": "83cb86a6264acebfc3f063aad58c8840643b2e6e55987cdef720f2b355ec8497",
+    "size": 36116
   },
   "crates/nsh-cli/src/updater.rs": {
     "mode": "100644",
@@ -2901,8 +2976,8 @@
   },
   "crates/nsh-cli/src/web.rs": {
     "mode": "100644",
-    "sha256": "8ef1eecc86723fa255e49cd07962aede1587ddb7bbe08904b990999c9ba0c031",
-    "size": 212783
+    "sha256": "a6cdbcc285a9662a67f563ec8ba53aac53e659b24307ade3cec7601704d8a1ab",
+    "size": 219950
   },
   "crates/nsh-cli/src/web/compress.rs": {
     "mode": "100644",
@@ -2911,8 +2986,8 @@
   },
   "crates/nsh-cli/src/web/dev.html": {
     "mode": "100644",
-    "sha256": "45e1017481d876a6546c8689cca20f118a620562517b91cf727447370f7b0888",
-    "size": 11279
+    "sha256": "78be53ec0023328dfee42f2a6290bf837107aebf0d15a85f8940a2c5f77671df",
+    "size": 11296
   },
   "crates/nsh-cli/src/web/index.css": {
     "mode": "100644",
@@ -2921,8 +2996,8 @@
   },
   "crates/nsh-cli/src/web/index.html": {
     "mode": "100644",
-    "sha256": "9895e7fe01ab4535dd4ecaa58134ceb08fc8d8b34aa9900a935dee8b2dc3bd33",
-    "size": 564
+    "sha256": "bbe77a6575cb060f5749d84b1d2e119008b50853244408e54ba87f65e7e5f5bb",
+    "size": 581
   },
   "crates/nsh-cli/src/web/prefetch.js": {
     "mode": "100644",
@@ -2931,8 +3006,8 @@
   },
   "crates/nsh-cli/src/web/prune.rs": {
     "mode": "100644",
-    "sha256": "4d66a086a4eaaf765018957236fe98333f7bf2b6558aeb32421682f89d8423a3",
-    "size": 68884
+    "sha256": "9429d3573ff3ae45c02e8f1db565c0ea0f41493703a0a74d178d56c573ac1afb",
+    "size": 71898
   },
   "crates/nsh-cli/src/web/prune/split.rs": {
     "mode": "100644",
@@ -2961,8 +3036,8 @@
   },
   "crates/nsh-cli/src/windows.rs": {
     "mode": "100644",
-    "sha256": "a6c62f23073803d797a5e5eb5717b77b6c6dd4e8cc151f1d0c6f8743fddc02cb",
-    "size": 64271
+    "sha256": "b02d9215aa3b470166001e81d403bc242e5d943eb90073c822732cf087aa23e4",
+    "size": 65359
   },
   "crates/nsh-cli/src/xar.rs": {
     "mode": "100644",
@@ -2971,8 +3046,8 @@
   },
   "crates/nsh-cli/tests/cli/check.rs": {
     "mode": "100644",
-    "sha256": "67f492be1f953e5212c92de0890b4c4963e66b38fcfcff9a81d0de8166f6b614",
-    "size": 8486
+    "sha256": "acdde51b23839d33cc22f6151e92063d4bea006d81f512ef7d5039080b096cc2",
+    "size": 13252
   },
   "crates/nsh-cli/tests/cli/check_json.rs": {
     "mode": "100644",
@@ -3066,8 +3141,8 @@
   },
   "crates/nsh-core/src/animation/graph.rs": {
     "mode": "100644",
-    "sha256": "d3af33600101728f894745ffa2735881f02e219338b0ec14c1199b8a22a89d07",
-    "size": 223649
+    "sha256": "96340fa628016610e1bd9b3754ef996d11eb6460fe8352092bbaa639beb73d77",
+    "size": 223653
   },
   "crates/nsh-core/src/animation/mod.rs": {
     "mode": "100644",
@@ -3111,13 +3186,13 @@
   },
   "crates/nsh-core/src/canvas/damage.rs": {
     "mode": "100644",
-    "sha256": "8031ba32162562a37aff42b14ae68f51866eecc61481b8e144e57eb338c6aed7",
-    "size": 44838
+    "sha256": "2daf7ac050455a6ec5473d0c4d4e4a8c4d99a22d45be92717c8b028ef6b236cd",
+    "size": 45855
   },
   "crates/nsh-core/src/canvas/hit.rs": {
     "mode": "100644",
-    "sha256": "2e3528e7f911e5d4ab735b19e8f79a54a037748598edc88dd9309195106b8e36",
-    "size": 22410
+    "sha256": "6b68c0a96f9f5495a53c46a2083d4d46139a46ff6e7f2ab542dbb047e98fa341",
+    "size": 23612
   },
   "crates/nsh-core/src/canvas/render.rs": {
     "mode": "100644",
@@ -3144,10 +3219,10 @@
     "sha256": "93afe9bf38e8f7b12108fedc4863f8e1bee3a55ae7d0c75e788b79b02fb72a93",
     "size": 29607
   },
-  "crates/nsh-core/src/core/canvas_draw_tests.rs": {
+  "crates/nsh-core/src/core/apply.rs": {
     "mode": "100644",
-    "sha256": "29900524c7d588b844e6ef66cf803cbdc1b7edd05527dd7b46b463fb86478c1e",
-    "size": 11128
+    "sha256": "4bd52c38df7498a2f9177d0065114cde183ca775cf112c9361e15a70eb49d769",
+    "size": 20399
   },
   "crates/nsh-core/src/core/canvas_render.rs": {
     "mode": "100644",
@@ -3156,18 +3231,23 @@
   },
   "crates/nsh-core/src/core/classes.rs": {
     "mode": "100644",
-    "sha256": "51c1a6896885582cf41c072d366da7840dab9053a317700137798a8c44101229",
-    "size": 128991
+    "sha256": "3ba22842e038e0b864a096eaf475ea3e282ce0e314ceaca65703838e547e6f54",
+    "size": 150846
   },
-  "crates/nsh-core/src/core/component_host_tests.rs": {
+  "crates/nsh-core/src/core/commit.rs": {
     "mode": "100644",
-    "sha256": "4328cfa841edce5ee5dcb4cb547d89a398a51f7aa98c432a434e0b72ea53df39",
-    "size": 21270
+    "sha256": "1f7b1a17b04598bb08e9b1148e64806999b244072c226fa22f0a55f40b152ef8",
+    "size": 34263
   },
   "crates/nsh-core/src/core/components.rs": {
     "mode": "100644",
-    "sha256": "5988b4dfb802af8c8bffcd6eb63f6a21b6f9d5d29995b939df010e15b0516a92",
-    "size": 443997
+    "sha256": "92ee84e3350e7e2268c82ce7ae4f3768c2e2e10b619f025d97bfbcf0110eae14",
+    "size": 445070
+  },
+  "crates/nsh-core/src/core/config.rs": {
+    "mode": "100644",
+    "sha256": "1adef16d0a659a64ffb6eeea00111bba929f6b393532aec2a322d1f58dd63a0c",
+    "size": 26497
   },
   "crates/nsh-core/src/core/cull.rs": {
     "mode": "100644",
@@ -3176,23 +3256,18 @@
   },
   "crates/nsh-core/src/core/drag.rs": {
     "mode": "100644",
-    "sha256": "85d68681b95145bea90f3912b9f674499a365a76bbf25f8dd454651a3fe8517b",
-    "size": 37879
-  },
-  "crates/nsh-core/src/core/drag_tests.rs": {
-    "mode": "100644",
-    "sha256": "a084482bbc1a39656e1c2427612c8c7343e636fc500a3bc24d659a3e088d79b7",
-    "size": 19253
-  },
-  "crates/nsh-core/src/core/each_placeholder_tests.rs": {
-    "mode": "100644",
-    "sha256": "b893a7a87c01a4c64c694f1612cd80c177ada22ca655cde924c0ce791c50ce4e",
-    "size": 24733
+    "sha256": "1cefb20e8ba2f2219280bfb36290ef985e183e962366fde9f507d4ec8af51550",
+    "size": 38254
   },
   "crates/nsh-core/src/core/edge_pin.rs": {
     "mode": "100644",
     "sha256": "69bcf79d3e2f8fe811e3ec5645843f9084c8a9500a63a9ac6d117e51b6c85eaf",
     "size": 10890
+  },
+  "crates/nsh-core/src/core/focus.rs": {
+    "mode": "100644",
+    "sha256": "373967a0801990f5760526820cf439536bd3ddafee431671cb501ed30c7b5133",
+    "size": 21515
   },
   "crates/nsh-core/src/core/focus_ring.rs": {
     "mode": "100644",
@@ -3204,10 +3279,30 @@
     "sha256": "ef7a0770d642327f00550bccd20a4c203a50782e9a3378c852a862507af92b3b",
     "size": 11405
   },
-  "crates/nsh-core/src/core/host_children_tests.rs": {
+  "crates/nsh-core/src/core/fonts.rs": {
     "mode": "100644",
-    "sha256": "d86c09338dcc252adb85a59aaa43cad7920ec07933470da855ac794c441ba670",
-    "size": 42554
+    "sha256": "33ba8037f3487f35ef61887261875a2d7339204681a3dfd9bb4f69ebc53a5dba",
+    "size": 8331
+  },
+  "crates/nsh-core/src/core/frames.rs": {
+    "mode": "100644",
+    "sha256": "ed7ce5795b440c9f5cd7f9138315449b09628f3c666a49ff02661ee2fa77c10e",
+    "size": 16812
+  },
+  "crates/nsh-core/src/core/helpers.rs": {
+    "mode": "100644",
+    "sha256": "b39fed8beca8b47657ec23cb69e657b627655eee740d593ce8416ee33d6bee32",
+    "size": 22191
+  },
+  "crates/nsh-core/src/core/input.rs": {
+    "mode": "100644",
+    "sha256": "2e0d733237dfec6121751f30ff34512aa9a062461c3407b7bcc179f066c36e07",
+    "size": 2522
+  },
+  "crates/nsh-core/src/core/layout.rs": {
+    "mode": "100644",
+    "sha256": "f2e4891b0fafd4f0f9b604035091da0840a4f3204328ceb85e40d195ac68d3a4",
+    "size": 59648
   },
   "crates/nsh-core/src/core/layout_cache.rs": {
     "mode": "100644",
@@ -3226,33 +3321,53 @@
   },
   "crates/nsh-core/src/core/list.rs": {
     "mode": "100644",
-    "sha256": "bf8b27f7dea5ab34781d4fe18ab62c124d55888b4eff33401cec8cf8e9fe2904",
-    "size": 252957
+    "sha256": "d1aa6b80fefd448a6e290405b1404cf977ed158c2d086b6002ae8fbb20158f43",
+    "size": 265032
   },
   "crates/nsh-core/src/core/list_motion.rs": {
     "mode": "100644",
     "sha256": "97bfa026cb2b53f2afc08f31ae4c097719a7675569a5a177bb6556687ba58b6e",
     "size": 7942
   },
+  "crates/nsh-core/src/core/lists.rs": {
+    "mode": "100644",
+    "sha256": "7a6e7247a42c77705f37cf0d5b957051e37d5a158aa5a8a9da148551fc9fa60e",
+    "size": 43038
+  },
   "crates/nsh-core/src/core/measure.rs": {
     "mode": "100644",
-    "sha256": "b0bd02429f871ecfb11b913a634ad3cd4076cec45e03d86ff3601f02a21f52d7",
-    "size": 51914
+    "sha256": "3f1d20250484a0ea1efa705633889172130e3eac8b1528bb2130f72e2dbcd53a",
+    "size": 84479
   },
   "crates/nsh-core/src/core/mod.rs": {
     "mode": "100644",
-    "sha256": "1ab45cdccc46ddc6787899013c2089e13c200322e53f21a744ae1dd0663aaae5",
-    "size": 775295
+    "sha256": "9beb8652e71564c8488f739a0318266130d22538ce7de0b8046838f387bd9a2b",
+    "size": 107074
+  },
+  "crates/nsh-core/src/core/mount.rs": {
+    "mode": "100644",
+    "sha256": "bedf02fe88de96b179b0d5cefd94f9a0130b356c29f2ad23564160792ac2f4bf",
+    "size": 37509
+  },
+  "crates/nsh-core/src/core/nodes.rs": {
+    "mode": "100644",
+    "sha256": "f60cdedd5cf8e6a64a52d9426e0959f9779fcef91ab887774e47fe941616ecb1",
+    "size": 32476
+  },
+  "crates/nsh-core/src/core/order.rs": {
+    "mode": "100644",
+    "sha256": "0f213183e644461f22d404b434d0757ae708ae51c370ce2da484eefb93b51f4b",
+    "size": 19121
   },
   "crates/nsh-core/src/core/overlay.rs": {
     "mode": "100644",
-    "sha256": "3d47acf89173c80395ef585d23dd4c26b22617ca5fadbb4b65430a6b10259dea",
-    "size": 151558
+    "sha256": "995c021778b770ba972a305c5521c7b1f1d41b12648b14f6fa8ef8b3dfdd7d85",
+    "size": 151716
   },
   "crates/nsh-core/src/core/pace.rs": {
     "mode": "100644",
-    "sha256": "884aefe8c0a8a10c2ddd7ba68b09d776204379d3b4d0523df1a556a122228d27",
-    "size": 18686
+    "sha256": "0066775b1850d7182d2b30a4797f77f1ace84d8d6330cfb00b6563cb6d5d5b6f",
+    "size": 19129
   },
   "crates/nsh-core/src/core/parent_viewport.rs": {
     "mode": "100644",
@@ -3264,10 +3379,10 @@
     "sha256": "30e35a9eaf417d5c60763ce8eaf73cce6f12b92f13320cfa65dc089988b88889",
     "size": 6620
   },
-  "crates/nsh-core/src/core/reconciliation_tests.rs": {
+  "crates/nsh-core/src/core/props.rs": {
     "mode": "100644",
-    "sha256": "0842f7288692ad90fd64a2f7a63cea9761341d780c7205eb043eae858153fe69",
-    "size": 39166
+    "sha256": "b6e61bddeade970838c465a0e4f8cae10e7e1f78cfbcb87d9b54fd45d97e0d48",
+    "size": 114524
   },
   "crates/nsh-core/src/core/relations.rs": {
     "mode": "100644",
@@ -3306,38 +3421,353 @@
   },
   "crates/nsh-core/src/core/slots.rs": {
     "mode": "100644",
-    "sha256": "3753aefe5b9ced4dd6b73fc99ba0e358392c4408237f19aed4fa4effb5edcf92",
-    "size": 29315
+    "sha256": "8f0bfc4565245f357f6e0350fcb19af229b085c6a4acc4201873bb062a6bdae6",
+    "size": 29589
   },
   "crates/nsh-core/src/core/sticky.rs": {
     "mode": "100644",
     "sha256": "a2f3f4bd0345585ed1e86e2de83800c5b2040cde1ac8a79bedf80ba87112d361",
     "size": 11217
   },
+  "crates/nsh-core/src/core/style.rs": {
+    "mode": "100644",
+    "sha256": "64728e1b5f6e3f98bff2c79d0037c608dd7ceff1f04e93a3939e21c5d64f3ff4",
+    "size": 29524
+  },
   "crates/nsh-core/src/core/terminal_layout.rs": {
     "mode": "100644",
-    "sha256": "74268b6bcbfab06d19cad17fa2865152fadf3826db800f4d4cc6d93b68593600",
-    "size": 149733
+    "sha256": "5d7b68d2fb061ba871440d4bfb126c013dd1145cb5f0a066c83526d21af92bb8",
+    "size": 150226
   },
-  "crates/nsh-core/src/core/tests.rs": {
+  "crates/nsh-core/src/core/tests/animation.rs": {
     "mode": "100644",
-    "sha256": "ee2a0bfaf4a8c1d16f8995501510fb168bd18ad3a1e23be407803133eb2bec82",
-    "size": 2891722
+    "sha256": "3745cf38c7823c3b16955cae974d68960a5acddef1e2ea1b28e70ae516096e4a",
+    "size": 9145
+  },
+  "crates/nsh-core/src/core/tests/asset_variants.rs": {
+    "mode": "100644",
+    "sha256": "1ab442af4e31ab27919b70cf5c84b38c75f2761a8a761854af7712bd24ecf7a8",
+    "size": 2143
+  },
+  "crates/nsh-core/src/core/tests/audio.rs": {
+    "mode": "100644",
+    "sha256": "b76827b0c63f247d357042893a2fc0940c021d950d999ae1f85c77f44b0637a0",
+    "size": 17255
+  },
+  "crates/nsh-core/src/core/tests/baseline_reorder_batch.rs": {
+    "mode": "100644",
+    "sha256": "c446180f250186e8ebada6e48c6b95f1e2283e054a77d08ad0a976c8f26cbf57",
+    "size": 2496
+  },
+  "crates/nsh-core/src/core/tests/builders.rs": {
+    "mode": "100644",
+    "sha256": "e1f448d96701e815da89fbf3a047444b5603e507a816565a196a5f4df0553572",
+    "size": 6100
+  },
+  "crates/nsh-core/src/core/tests/built_in_scrollbars.rs": {
+    "mode": "100644",
+    "sha256": "09d34fc01954693712799cb1b5cb2577f7cfdad9be57cbeaa7062d9c4971d5ca",
+    "size": 27384
+  },
+  "crates/nsh-core/src/core/tests/by_name.rs": {
+    "mode": "100644",
+    "sha256": "4edb966a896ed9c1ec1af7bd0da182a75399adbebcbbf36dbc3f97ff7499ffa5",
+    "size": 5758
+  },
+  "crates/nsh-core/src/core/tests/canvas_draw.rs": {
+    "mode": "100644",
+    "sha256": "29900524c7d588b844e6ef66cf803cbdc1b7edd05527dd7b46b463fb86478c1e",
+    "size": 11128
+  },
+  "crates/nsh-core/src/core/tests/component_host.rs": {
+    "mode": "100644",
+    "sha256": "4328cfa841edce5ee5dcb4cb547d89a398a51f7aa98c432a434e0b72ea53df39",
+    "size": 21270
+  },
+  "crates/nsh-core/src/core/tests/components.rs": {
+    "mode": "100644",
+    "sha256": "72cf21518b3aeaa28609c31305ccc18c677c0bc8d9e918ecd8164a540ebd474a",
+    "size": 295640
+  },
+  "crates/nsh-core/src/core/tests/download_decisions.rs": {
+    "mode": "100644",
+    "sha256": "2357488615832f4fc4f4c72bbbd1ab463a718888254a052dd859e76c8d3b8571",
+    "size": 42293
+  },
+  "crates/nsh-core/src/core/tests/drag.rs": {
+    "mode": "100644",
+    "sha256": "16ab41fdd106e24d3d40a06859890104b6a34ef48f22e21b3f8cd497a9bc5244",
+    "size": 25668
+  },
+  "crates/nsh-core/src/core/tests/each_order.rs": {
+    "mode": "100644",
+    "sha256": "695f5ae9053a7d88dea4af2911b015da5b7732a3a6bb958447d391ba50b3c684",
+    "size": 9769
+  },
+  "crates/nsh-core/src/core/tests/each_placeholder.rs": {
+    "mode": "100644",
+    "sha256": "b893a7a87c01a4c64c694f1612cd80c177ada22ca655cde924c0ce791c50ce4e",
+    "size": 24733
+  },
+  "crates/nsh-core/src/core/tests/each_updates.rs": {
+    "mode": "100644",
+    "sha256": "d8ba532d965f29c2d20fbd4725c38a2f9c2b6a8cd374ad10127146dfe82e76f2",
+    "size": 47876
+  },
+  "crates/nsh-core/src/core/tests/events.rs": {
+    "mode": "100644",
+    "sha256": "d98748c51914e967a62e186d71ce553bfab8d11cb4761b05f1fa05ceea57249e",
+    "size": 68724
+  },
+  "crates/nsh-core/src/core/tests/first_mount.rs": {
+    "mode": "100644",
+    "sha256": "dfba8a9a175b4de0e811e215ffeac008a3f2d758225582956ba2f4e3b8cf44fd",
+    "size": 3405
+  },
+  "crates/nsh-core/src/core/tests/focus.rs": {
+    "mode": "100644",
+    "sha256": "0a761fdc5cea6f45a413c37d485c68a7862740a3f6fc31ec87d0b934fc892656",
+    "size": 70754
+  },
+  "crates/nsh-core/src/core/tests/folded_runs.rs": {
+    "mode": "100644",
+    "sha256": "5a1b6bf9df990aed7c4dba6b4e3bbad451ccaa23d1e5c68c8b1ec997bbc70c08",
+    "size": 6784
+  },
+  "crates/nsh-core/src/core/tests/host_children.rs": {
+    "mode": "100644",
+    "sha256": "d86c09338dcc252adb85a59aaa43cad7920ec07933470da855ac794c441ba670",
+    "size": 42554
+  },
+  "crates/nsh-core/src/core/tests/images.rs": {
+    "mode": "100644",
+    "sha256": "745ccfe0a260b745e79a2fac31fb1c7f14380615119cf5716356ae142047e7a5",
+    "size": 47397
+  },
+  "crates/nsh-core/src/core/tests/inputs.rs": {
+    "mode": "100644",
+    "sha256": "afcac368a150ac0768449f2cf2cc6c90a32664837a45dda7689b46e961dd54e9",
+    "size": 26219
+  },
+  "crates/nsh-core/src/core/tests/layout.rs": {
+    "mode": "100644",
+    "sha256": "2c76be9f114f5a2dc33806d0a04493cb19f3a01b4c7d5dd2605f5ae98c616760",
+    "size": 61267
+  },
+  "crates/nsh-core/src/core/tests/layout_consistency.rs": {
+    "mode": "100644",
+    "sha256": "20cf9159ad8ac35e36999b25153d9475e2901b1f309cf899d70d6d72ce936b1c",
+    "size": 14995
+  },
+  "crates/nsh-core/src/core/tests/layout_kept_by_restyle.rs": {
+    "mode": "100644",
+    "sha256": "a2e408b94cf2b085d877f8c237d7d28f0f75d2ed1872292b241ca71e7f1f340c",
+    "size": 6471
+  },
+  "crates/nsh-core/src/core/tests/lazy_rows_reading_their_position.rs": {
+    "mode": "100644",
+    "sha256": "ca52046a605aa6457f58e34613cbc8c546ccb9e085f2fd500dce1971ec357be7",
+    "size": 3578
+  },
+  "crates/nsh-core/src/core/tests/lists.rs": {
+    "mode": "100644",
+    "sha256": "6f3fe47251b4af640d662dc4528d41980f380fd6279e89d180ab4fb488be8271",
+    "size": 140115
+  },
+  "crates/nsh-core/src/core/tests/live_row_reorders.rs": {
+    "mode": "100644",
+    "sha256": "2bddf35e3b84f97a84d8c8f06ea948daa41297611458116e1bb4a94adc427648",
+    "size": 48323
+  },
+  "crates/nsh-core/src/core/tests/misc.rs": {
+    "mode": "100644",
+    "sha256": "e247676c7d643383022e66a7bf855dafc0f8c505fd144701cdb9a2d6aa6b4a78",
+    "size": 136497
+  },
+  "crates/nsh-core/src/core/tests/mod.rs": {
+    "mode": "100644",
+    "sha256": "cd51598bc6b23b49ce72906173d68f6940dd6cb2c56a25914da53a52ec2bc9d6",
+    "size": 163974
+  },
+  "crates/nsh-core/src/core/tests/overlays.rs": {
+    "mode": "100644",
+    "sha256": "2913b696c1b3203188e5d092fcb1e5c44bf15d5bb6429a5fec54b44e0d645724",
+    "size": 123806
+  },
+  "crates/nsh-core/src/core/tests/own_widths.rs": {
+    "mode": "100644",
+    "sha256": "4ba8b102d14ce0067ba98ebb13285e8691cd099422596be4fd98ab75c9076a9b",
+    "size": 951
+  },
+  "crates/nsh-core/src/core/tests/painter.rs": {
+    "mode": "100644",
+    "sha256": "59b2bfbf6129845cdc341778741a3dbca0aa1b6163dbc9e45668a6bfd7f1badb",
+    "size": 18161
+  },
+  "crates/nsh-core/src/core/tests/part_class_tokens.rs": {
+    "mode": "100644",
+    "sha256": "697c07abe6e3b061142f4421d05439aca302710c71787aa710beec91280d63de",
+    "size": 3773
+  },
+  "crates/nsh-core/src/core/tests/positional_regressions.rs": {
+    "mode": "100644",
+    "sha256": "0becd6e8a68574616a3566d9247c7e7d09dd6a47231b55b0382e4862dc1c2508",
+    "size": 10416
+  },
+  "crates/nsh-core/src/core/tests/reclaimed_cells.rs": {
+    "mode": "100644",
+    "sha256": "1ee2f906a23ac4e17180e06bec5ee01125b14c412e887926195d024dd88d6bef",
+    "size": 15277
+  },
+  "crates/nsh-core/src/core/tests/reconciliation_cleanup.rs": {
+    "mode": "100644",
+    "sha256": "0842f7288692ad90fd64a2f7a63cea9761341d780c7205eb043eae858153fe69",
+    "size": 39166
+  },
+  "crates/nsh-core/src/core/tests/remount.rs": {
+    "mode": "100644",
+    "sha256": "81cae889805d635c4c7bbdd61b7c70fd97ed78baa0c8b4722e7926f15288f1d5",
+    "size": 8337
+  },
+  "crates/nsh-core/src/core/tests/renders.rs": {
+    "mode": "100644",
+    "sha256": "abfe2cbeeb8bcb0b56c13a9a9cd465ad11bcfae77e066e5245f24976277b5017",
+    "size": 31448
+  },
+  "crates/nsh-core/src/core/tests/resolved_style_cache.rs": {
+    "mode": "100644",
+    "sha256": "3f1cbb10d11c07f4ae70b08d75b3b9061392ea0d5a75fc95714fc099f7eabb44",
+    "size": 32425
+  },
+  "crates/nsh-core/src/core/tests/rgba_image_sizes.rs": {
+    "mode": "100644",
+    "sha256": "f85bd2405cc7546807601cd18388aad2b048f8873c753811013aa387a05bee5b",
+    "size": 2978
+  },
+  "crates/nsh-core/src/core/tests/rust_continues_text.rs": {
+    "mode": "100644",
+    "sha256": "350778187f5d783b3c8eab306c0cf195656bd79f2862880b407ffe8af72a6de7",
+    "size": 1619
+  },
+  "crates/nsh-core/src/core/tests/rust_desktop.rs": {
+    "mode": "100644",
+    "sha256": "feea3c0b58231f06f6a14c162fd8df43466061b3524cb25be6239a240b9d6a1e",
+    "size": 9533
+  },
+  "crates/nsh-core/src/core/tests/rust_lazy_context.rs": {
+    "mode": "100644",
+    "sha256": "de2ba2c2a855fb56a24cd476a5ef6de5ad3dece1fee03b922ed8b375d11a127d",
+    "size": 2324
+  },
+  "crates/nsh-core/src/core/tests/rust_menus.rs": {
+    "mode": "100644",
+    "sha256": "9da851e00a8d8cfa3ba48b107396d006f8d6abadc7b3c913358267c42edd5457",
+    "size": 28252
+  },
+  "crates/nsh-core/src/core/tests/rust_selectable_view.rs": {
+    "mode": "100644",
+    "sha256": "eb7b1afa9133e48eb6e18090c76d4edc6f4d3a7c2ef3d397be772ece649dcb10",
+    "size": 1527
+  },
+  "crates/nsh-core/src/core/tests/rust_slot_context.rs": {
+    "mode": "100644",
+    "sha256": "43a36b3e28f2e69d7de37c90fdd5ebf6672cd6afd3b13a80e071113b3b897349",
+    "size": 5655
+  },
+  "crates/nsh-core/src/core/tests/rust_windows.rs": {
+    "mode": "100644",
+    "sha256": "fd0a6e7bc8c0019334424078dd0cfd494c0079610aa49fb2e8079e275e136f8e",
+    "size": 79331
+  },
+  "crates/nsh-core/src/core/tests/scroll.rs": {
+    "mode": "100644",
+    "sha256": "b4631c544650890a4616a0d09b4e28118294b3c989a806a99df84ff86680fb25",
+    "size": 126694
+  },
+  "crates/nsh-core/src/core/tests/styles.rs": {
+    "mode": "100644",
+    "sha256": "419e7a5ef44f97c3a90f6e5065807a105c44576ba71d9f58f00785c98141404c",
+    "size": 48917
+  },
+  "crates/nsh-core/src/core/tests/terminal_layout.rs": {
+    "mode": "100644",
+    "sha256": "e26e62cf06924e8f736fef575bcfb67d56f6427d616bf7179d1ed67e938dc155",
+    "size": 135560
+  },
+  "crates/nsh-core/src/core/tests/text_1.rs": {
+    "mode": "100644",
+    "sha256": "22c9b1267b8f11c95fdd8369d35c8be5a70473b9f3204423bce254bfef9bb19d",
+    "size": 123741
+  },
+  "crates/nsh-core/src/core/tests/text_2.rs": {
+    "mode": "100644",
+    "sha256": "9e3d47ab738f26d3e000429a3f6ebfb3e2efc4995e9b49e1dcc429e99157a808",
+    "size": 118029
+  },
+  "crates/nsh-core/src/core/tests/touch.rs": {
+    "mode": "100644",
+    "sha256": "774b5e2e9436bf45a71f2ffd4e7df9b369b61fd1901143da10e51af701c0ae25",
+    "size": 20219
+  },
+  "crates/nsh-core/src/core/tests/tree_1.rs": {
+    "mode": "100644",
+    "sha256": "badae437f0089db0f2cc750da331e35dc8238a24ec3c7d2fab7de880de652781",
+    "size": 133102
+  },
+  "crates/nsh-core/src/core/tests/tree_2.rs": {
+    "mode": "100644",
+    "sha256": "fcdf698da848a16e907886d37b1e2f8a01aad6c1bad29a4f364288fd67ef0599",
+    "size": 135448
+  },
+  "crates/nsh-core/src/core/tests/ui_scale.rs": {
+    "mode": "100644",
+    "sha256": "f777394f042ac3cf959b3cb4a5f4b570e62ab8443e84d1832a9638a8f77ab70a",
+    "size": 25171
+  },
+  "crates/nsh-core/src/core/tests/views.rs": {
+    "mode": "100644",
+    "sha256": "6b9bdbeb53a5e772eab3a59b822c05f2a34e0aad5df84da24355df60bd64f027",
+    "size": 218670
+  },
+  "crates/nsh-core/src/core/tests/web.rs": {
+    "mode": "100644",
+    "sha256": "6c7035e07f4506ca76877d25b293570806a0a549aafb000250951c4958e3ae1f",
+    "size": 26057
+  },
+  "crates/nsh-core/src/core/tests/windows.rs": {
+    "mode": "100644",
+    "sha256": "e43ad9a7fcf1a8738c0050a77009564225b47fdb2d16c7f35eeeb8999a3dc313",
+    "size": 72032
+  },
+  "crates/nsh-core/src/core/text.rs": {
+    "mode": "100644",
+    "sha256": "fd5d3e0cf48c6212d972eb9d1abe6677197da129fad63ad5547dabe9d8433351",
+    "size": 45991
+  },
+  "crates/nsh-core/src/core/text_measure.rs": {
+    "mode": "100644",
+    "sha256": "79921becfcb8ac7473bcde3ab9eb2dbbe35a44280e15c2fccbfbe78588e9d2ef",
+    "size": 66155
   },
   "crates/nsh-core/src/core/touch.rs": {
     "mode": "100644",
-    "sha256": "edf930a732f96251c6657792b85b28fc464483ff49dc5e317033766e6444db03",
-    "size": 19932
+    "sha256": "927c52e2473eb3a98b56719df0f28ee1dd3d323cd478d290942e5f4a842a96d8",
+    "size": 19972
+  },
+  "crates/nsh-core/src/core/tree.rs": {
+    "mode": "100644",
+    "sha256": "a7d553bb804a42aef4b3d1a5c9b0635ab9225b9af9936b9e76e38b73e2786f90",
+    "size": 48053
   },
   "crates/nsh-core/src/core/ui_scale.rs": {
     "mode": "100644",
-    "sha256": "9d1961b1117d80f78d8a8978852898bf9aa1dea1f7abd79b4e8756153e364064",
-    "size": 22923
+    "sha256": "a0c981b2b3da03d21dded81963c9d7b75af211d79cffb6c4cfe0733199918673",
+    "size": 23725
   },
-  "crates/nsh-core/src/core/ui_scale_tests.rs": {
+  "crates/nsh-core/src/core/viewport.rs": {
     "mode": "100644",
-    "sha256": "643b4a5a1635c50264ab8dc1c3a2d44b9f9d7091ada7ac7f473aa562ddaf67ff",
-    "size": 19791
+    "sha256": "e25579977006e4fb584caf338e5a3601a5eeb5438a7587b4420952ab119aa805",
+    "size": 21962
   },
   "crates/nsh-core/src/core/views.rs": {
     "mode": "100644",
@@ -3353,6 +3783,11 @@
     "mode": "100644",
     "sha256": "a1a0db177aa46c853918081692efac325576c371cbd81d090bb7289e496698f6",
     "size": 6911
+  },
+  "crates/nsh-core/src/core/windows.rs": {
+    "mode": "100644",
+    "sha256": "5f3a9840a73a3c5f0b54622071a617d3990dc521b93a39f19ed3cc25f6b47490",
+    "size": 20754
   },
   "crates/nsh-core/src/css.rs": {
     "mode": "100644",
@@ -3371,8 +3806,8 @@
   },
   "crates/nsh-core/src/desktop.rs": {
     "mode": "100644",
-    "sha256": "8bbb5ad15b31678f8d9263ab53b8609ae2d83598722e690e210f1b7933625c5e",
-    "size": 87675
+    "sha256": "890484f1671c42a055fe914d43ce39efc3f5db097659fccf985289039404041e",
+    "size": 89448
   },
   "crates/nsh-core/src/desktop/login_item.rs": {
     "mode": "100644",
@@ -3398,6 +3833,11 @@
     "mode": "100644",
     "sha256": "898223eb88cc886216ec919b8031bb13607e5d7e8d3527b91c86a65de53fd273",
     "size": 16880
+  },
+  "crates/nsh-core/src/detach_batch.rs": {
+    "mode": "100644",
+    "sha256": "d9326b1a9b461f11d5979d490fd674b49cbe3dcc7e335b2746c6eee7612ed1b2",
+    "size": 12461
   },
   "crates/nsh-core/src/drag.rs": {
     "mode": "100644",
@@ -3431,8 +3871,8 @@
   },
   "crates/nsh-core/src/element/audio.rs": {
     "mode": "100644",
-    "sha256": "26ee001d7f68d973bbc7494632dcedc31dae6b3e40f3f76a7fbfcf3a7d9becd0",
-    "size": 28823
+    "sha256": "d0d8475894fe5da46c4e921fb069b03f1105b87cd7c4d279fb6b1d83f5ec5240",
+    "size": 30115
   },
   "crates/nsh-core/src/element/back.rs": {
     "mode": "100644",
@@ -3441,8 +3881,8 @@
   },
   "crates/nsh-core/src/element/builder.rs": {
     "mode": "100644",
-    "sha256": "4f820f10652c6733e1038b62cb9294deb53e261f1472429205afed070600f612",
-    "size": 159101
+    "sha256": "17963ae9fad0ff07326fe7ef00bddf9d364661a7c66d67c4d2b6fa00216e6053",
+    "size": 160038
   },
   "crates/nsh-core/src/element/call.rs": {
     "mode": "100644",
@@ -3471,8 +3911,8 @@
   },
   "crates/nsh-core/src/element/desktop.rs": {
     "mode": "100644",
-    "sha256": "5f8c2c73808e3a85834f840949b5098a5cd72a7b635be5795206718ffbfc25b4",
-    "size": 84709
+    "sha256": "3e10bc4f919a0ba6b3bff2aba685f8c74e195c49145fddfcb8304672fc39ae78",
+    "size": 84767
   },
   "crates/nsh-core/src/element/element_ref.rs": {
     "mode": "100644",
@@ -3481,8 +3921,8 @@
   },
   "crates/nsh-core/src/element/engine_context.rs": {
     "mode": "100644",
-    "sha256": "fc9f4487a2ec47939119d2c6f5c75dc081ede1feb0422be8127b19fcb129fa1a",
-    "size": 5554
+    "sha256": "852fa40bf62403b28295b5c63b0c1f1408dcbed80d466c8585d8ecf14c19c853",
+    "size": 5568
   },
   "crates/nsh-core/src/element/env.rs": {
     "mode": "100644",
@@ -3491,8 +3931,8 @@
   },
   "crates/nsh-core/src/element/events.rs": {
     "mode": "100644",
-    "sha256": "074863c1e19cda9b827c99d62b563d9797db7bd6020457ed22e485fb8eefb4ae",
-    "size": 40333
+    "sha256": "938d78f0dc990b9e640ffe8ea5be95ad1fabab8d4570580a2d35865a6b8954ee",
+    "size": 40347
   },
   "crates/nsh-core/src/element/flow.rs": {
     "mode": "100644",
@@ -3571,23 +4011,23 @@
   },
   "crates/nsh-core/src/element/reactive.rs": {
     "mode": "100644",
-    "sha256": "ad97f6015ecdca567c990990c1386aa4aff7b011865d944b05b77600dea2e3bf",
-    "size": 54424
+    "sha256": "9a404eaf253fb5f021bdf3bfac8bfbbb12061904229eff63885de655143e531d",
+    "size": 55091
   },
   "crates/nsh-core/src/element/reactive/tests.rs": {
     "mode": "100644",
-    "sha256": "4a95f9e43c1c33af38be2db4ac49e7c2ee1c7eefd92b07bb24c96bbec8e3ee5a",
-    "size": 35078
+    "sha256": "6067088e25f914c94eeb10bf53a238cd48a43e9cebb65d73e645545dead68cd3",
+    "size": 36030
   },
   "crates/nsh-core/src/element/renderer.rs": {
     "mode": "100644",
-    "sha256": "e0012d12183945e535ed0d5056d107d9d1b21884fb26795a781668edc15bc291",
-    "size": 19787
+    "sha256": "30d394f84145e5c915c6d57d5aa1a50f1352f4c9d8e69325b09d8042c3107a0a",
+    "size": 19815
   },
   "crates/nsh-core/src/element/resource.rs": {
     "mode": "100644",
-    "sha256": "4537e33b844e27c42bc3da6163a98742961c2eb4d51159469f04e00c2122bf92",
-    "size": 9069
+    "sha256": "02de1ef61fce76f3186e54d922d11388ffc1f4d8430faeeae08715a4eafc1b36",
+    "size": 9495
   },
   "crates/nsh-core/src/element/responder.rs": {
     "mode": "100644",
@@ -3621,8 +4061,8 @@
   },
   "crates/nsh-core/src/element/system.rs": {
     "mode": "100644",
-    "sha256": "a2b4b86095ab3dd0dc884dd3dd2d90dd6a6730c0783a41efb7aed11ba4aa0737",
-    "size": 38649
+    "sha256": "e4d9c077f7109b6e7cbafac5e9c724ebac52e9db4a81efa37745e8b8e2a9f1d0",
+    "size": 38663
   },
   "crates/nsh-core/src/element/task.rs": {
     "mode": "100644",
@@ -3661,8 +4101,8 @@
   },
   "crates/nsh-core/src/file_type.rs": {
     "mode": "100644",
-    "sha256": "3b1990625298793aca56f6ca4d7a0d3d7427e1b4c355a06ca9053ecd82541436",
-    "size": 12386
+    "sha256": "86bef83b818e7749091b868e5e30e87e9fcf8042227ba90be960c1a4aeebb70b",
+    "size": 13699
   },
   "crates/nsh-core/src/filesystem.rs": {
     "mode": "100644",
@@ -3721,8 +4161,8 @@
   },
   "crates/nsh-core/src/gpu.rs": {
     "mode": "100644",
-    "sha256": "ff971503338730baf236369a7f980e2bc61ddcdada830a6e37c9ef1ca96f8afe",
-    "size": 4127
+    "sha256": "2cf2e227fd664bea1f2573c20702b989f7557b72303414ef4e5abd2309d6d274",
+    "size": 4141
   },
   "crates/nsh-core/src/grid.rs": {
     "mode": "100644",
@@ -3736,8 +4176,8 @@
   },
   "crates/nsh-core/src/i18n.rs": {
     "mode": "100644",
-    "sha256": "b63dd6236d2863ff8383963e13b6b798bb2708f62bdd8ce66d15c0d55982eb0f",
-    "size": 16320
+    "sha256": "2bda2642586e2f789a90a2c3db001e320423aebde0d9e028af0b203f797cbfcc",
+    "size": 16334
   },
   "crates/nsh-core/src/id_table.rs": {
     "mode": "100644",
@@ -3771,18 +4211,18 @@
   },
   "crates/nsh-core/src/image/header.rs": {
     "mode": "100644",
-    "sha256": "ad988af4ec95b750971ea7cb0f520c86d458712fb1a5ada64cc9d207e83a2e13",
-    "size": 4565
+    "sha256": "1e4b47a8fb553567c5dc09c35e6bf1ffe16b3314527d068b2489b984586bdae1",
+    "size": 4579
   },
   "crates/nsh-core/src/image/loader.rs": {
     "mode": "100644",
-    "sha256": "4a44c8dfdba93bceaed49cf4110e13e6f303402a5c1808ca92fcb395b6ac4959",
-    "size": 45168
+    "sha256": "7b42d539075709b4b75848f065f00e4ac1814ce5758163eb84db70250d34cd68",
+    "size": 46332
   },
   "crates/nsh-core/src/image/loader/tests.rs": {
     "mode": "100644",
-    "sha256": "9a321c87113803877480f450e428a3543886340b45de6a6aaec442c6c0d2ee95",
-    "size": 41318
+    "sha256": "8d10274aaae6ea51cf1e0be651f97f88e278d7f2425760b5d44e1e5b2c32d31d",
+    "size": 42495
   },
   "crates/nsh-core/src/image/memory.rs": {
     "mode": "100644",
@@ -3816,8 +4256,8 @@
   },
   "crates/nsh-core/src/js/host_values.rs": {
     "mode": "100644",
-    "sha256": "800d558577d4acc6a05786be05fd2311924f4ef43c3d43d2e37c6e2774a135be",
-    "size": 50220
+    "sha256": "02ac2b5b08867e138d81652ce16b0d7643d8c310938bf0e8d0967891c9502dc8",
+    "size": 50651
   },
   "crates/nsh-core/src/js/limits.rs": {
     "mode": "100644",
@@ -3856,8 +4296,8 @@
   },
   "crates/nsh-core/src/lib.rs": {
     "mode": "100644",
-    "sha256": "116dc176942706fa23cf64c397ac23e547ad0cc7cb1f374f18b9e4f467136f95",
-    "size": 7498
+    "sha256": "a3d39db06a4432e497d1471607e0159729ccba32b078020484f5e2bcfd3f497b",
+    "size": 9337
   },
   "crates/nsh-core/src/list_diff.rs": {
     "mode": "100644",
@@ -3901,8 +4341,8 @@
   },
   "crates/nsh-core/src/ops.rs": {
     "mode": "100644",
-    "sha256": "2ab12828a852d6566086cb5d27c576b39fa65443e12eca91bbef55a2f460c699",
-    "size": 220832
+    "sha256": "1857ea0f0be22ec101ac911153e3210c134e720c6f2ed3a7d0d8498d0693abd7",
+    "size": 220977
   },
   "crates/nsh-core/src/overlay.rs": {
     "mode": "100644",
@@ -3916,8 +4356,8 @@
   },
   "crates/nsh-core/src/platform.rs": {
     "mode": "100644",
-    "sha256": "6364d3bb64aff5e640849f64e1939933a4e8c2433bb8757e8c4b75cddf422c4c",
-    "size": 113202
+    "sha256": "d07a68b9adac72ab7e69280ade49a6d1cc67254b03f89a580f6a9f2240cf75be",
+    "size": 113996
   },
   "crates/nsh-core/src/platform/clipboard.rs": {
     "mode": "100644",
@@ -3934,6 +4374,16 @@
     "sha256": "b4c9ec345a30d35ce0713d2e1cec0a6bbc89559fe4939d9d1e1643f4194b2d9e",
     "size": 5912
   },
+  "crates/nsh-core/src/pooled_tls.rs": {
+    "mode": "100644",
+    "sha256": "09a19b2059c6c371c6f2951af9e035d4a549af2b641c2d496de699ef6051594f",
+    "size": 10593
+  },
+  "crates/nsh-core/src/pooled_tls_tests.rs": {
+    "mode": "100644",
+    "sha256": "4b6a8c82cfc66f111e7f4cb40ec5eb9b1ff70fc5f1581c8484f4ff0e8348466e",
+    "size": 9580
+  },
   "crates/nsh-core/src/prelude.rs": {
     "mode": "100644",
     "sha256": "6c7a66b51527a91d89869fc85d651bce9b8eb13eae3cf008af8f72ac5c2c70be",
@@ -3941,13 +4391,13 @@
   },
   "crates/nsh-core/src/props.rs": {
     "mode": "100644",
-    "sha256": "ebe94c1c7a04c8c3f0ecab2ed82379d0caa739d8e6d77eac6c52e1e579b5c7c0",
-    "size": 44464
+    "sha256": "d0eb04b76fe0587f927c4703a72db95970a5446dc4351c4725427367785486c3",
+    "size": 44476
   },
   "crates/nsh-core/src/reactive.rs": {
     "mode": "100644",
-    "sha256": "bcd14f5850d8054894c18dc5fbf9fcd459d565e7631d009e708cc615b71d1f63",
-    "size": 68623
+    "sha256": "6cb8bbf450b3dec383a7d269c6db6c0a852e70b50dcecb93b6385fa3bbc00c47",
+    "size": 68822
   },
   "crates/nsh-core/src/reactive/tests.rs": {
     "mode": "100644",
@@ -3956,8 +4406,8 @@
   },
   "crates/nsh-core/src/resource.rs": {
     "mode": "100644",
-    "sha256": "ddcb0736e76fcfc5c14d5e1fa365e3ceef821d4a0a14fd3925147b6a38db402f",
-    "size": 6811
+    "sha256": "1bd489473bdf3ecaf76d43c0cc8adea294d6719813572a9b39b62be48c96ddce",
+    "size": 7278
   },
   "crates/nsh-core/src/restart.rs": {
     "mode": "100644",
@@ -4021,8 +4471,8 @@
   },
   "crates/nsh-core/src/runtime/fs.rs": {
     "mode": "100644",
-    "sha256": "577fffc2732190789e33b8eb95810efea5c04fb57b869c3d487390464dd51d1f",
-    "size": 97787
+    "sha256": "a6343a7d033c9d7148019e3a167133b02cc1a08c7777de363caf6fbdc8f1c323",
+    "size": 98139
   },
   "crates/nsh-core/src/runtime/haptics.rs": {
     "mode": "100644",
@@ -4131,13 +4581,13 @@
   },
   "crates/nsh-core/src/selection.rs": {
     "mode": "100644",
-    "sha256": "393f83aa6f22b78ac6eb8c4b1e15244cc418b649a00e76d91074801e05adbfd0",
-    "size": 179452
+    "sha256": "5358678d6829d13645032b970a6f173596a4719a550eb4ddd06935013489a4c7",
+    "size": 180906
   },
   "crates/nsh-core/src/shader.rs": {
     "mode": "100644",
-    "sha256": "831b8b89a4cefb9fcf286428671d85fe8b2dba460c48e3eb754eef3b74b4b88e",
-    "size": 59499
+    "sha256": "e449f144f0d4fbaa4cb0e9b6c3d8b13adadf90ff4cece54f9f45b8db316fc33f",
+    "size": 59513
   },
   "crates/nsh-core/src/shape.rs": {
     "mode": "100644",
@@ -4161,8 +4611,8 @@
   },
   "crates/nsh-core/src/style.rs": {
     "mode": "100644",
-    "sha256": "052db606d7bb3808a826000df259f0ff9559dfa39686c2010a831e268bd29cae",
-    "size": 285932
+    "sha256": "f316c6b4860695f590410a40f76e58afaa122d8e781d6fd37b67ae020141a8d1",
+    "size": 310771
   },
   "crates/nsh-core/src/svg/drawing.rs": {
     "mode": "100644",
@@ -4231,23 +4681,23 @@
   },
   "crates/nsh-core/src/tailwind/tests.rs": {
     "mode": "100644",
-    "sha256": "a0cac6e7285a62315c5deef9f92b10f074c3aeac0c6e77e20f358c61b2ff6dc5",
-    "size": 128682
+    "sha256": "f90ec85338af4f898e09af98d6ad1391eb114f6cede30764989d1c51a21b466e",
+    "size": 130371
   },
   "crates/nsh-core/src/tailwind/theme.rs": {
     "mode": "100644",
-    "sha256": "97552220fce2e61d719c42e165a0c99457c5ea60bdba117505c0bc0a40a329c7",
-    "size": 35412
+    "sha256": "73cc5bb61a886fb74c9e310d9a86ab7e64a1e73781d59a088c44a18e984b0c6c",
+    "size": 35748
   },
   "crates/nsh-core/src/tailwind/utilities.rs": {
     "mode": "100644",
-    "sha256": "5728e41068ec677be5f1ae8c990844577eab79625e4a2127d27328e637f3ace6",
-    "size": 149574
+    "sha256": "d90dd063bc68011f9cd3c2c347a7f372ed9487983b06ea27b1b64c6bc30e2f37",
+    "size": 150285
   },
   "crates/nsh-core/src/text.rs": {
     "mode": "100644",
-    "sha256": "410d1b1abc26fbe3d59bc3e326018bcced0b32611fd2da4c30db33f1752a9793",
-    "size": 164552
+    "sha256": "97d60b867e7ad560d5cbc3adb0ca5967ab54e9e243b2d10f25325a9db281f50b",
+    "size": 164566
   },
   "crates/nsh-core/src/text/ui_scale.rs": {
     "mode": "100644",
@@ -4256,8 +4706,8 @@
   },
   "crates/nsh-core/src/text/woff.rs": {
     "mode": "100644",
-    "sha256": "b1443ec1db12a353fa1a6f756a08cce4c4e2e3f2d874acc1f45a55b10af0f949",
-    "size": 7742
+    "sha256": "874464846f0ffda8e08527e5fdc7a102d15f380c2b0ee1f90c1e280038e7a4f0",
+    "size": 7756
   },
   "crates/nsh-core/src/text_edit.rs": {
     "mode": "100644",
@@ -4266,8 +4716,8 @@
   },
   "crates/nsh-core/src/time.rs": {
     "mode": "100644",
-    "sha256": "c8a290a7672f161e09ee525a0de8ad31015455045e28dfc9ab3fec10a2aa1401",
-    "size": 14037
+    "sha256": "0fdef5306b498a96eb4f0a880e04170bb134d6e3d27ed907f9c4a05f132d1092",
+    "size": 14949
   },
   "crates/nsh-core/src/transform.rs": {
     "mode": "100644",
@@ -4276,13 +4726,13 @@
   },
   "crates/nsh-core/src/transition.rs": {
     "mode": "100644",
-    "sha256": "a9b84134aee61ced69b88dc31d8ea3a8bf78fcf06fa8c9fb55cd4556af48164d",
-    "size": 95637
+    "sha256": "cc25bd9b855fff7a3ac9316ffc7c8fd4195d667fe5b1e8c3c74c91a396790720",
+    "size": 102376
   },
   "crates/nsh-core/src/url_host.rs": {
     "mode": "100644",
-    "sha256": "95a87ddd221cc38843f5ae5b3761c61d858853a6a1194eca98dfebe86256764e",
-    "size": 21045
+    "sha256": "0041bc184cc0c7d7f39906f4e707f2d596175de7abbb3e7eadf70826f9684215",
+    "size": 21073
   },
   "crates/nsh-core/src/url_scheme.rs": {
     "mode": "100644",
@@ -4331,8 +4781,8 @@
   },
   "crates/nsh-core/unitless.txt": {
     "mode": "100644",
-    "sha256": "792edfc575ef21871c806801bf5d21652711b7213374dfec4db399d363fd561c",
-    "size": 53059
+    "sha256": "79cddcd30db9c211210ddb983abd3494140ebc3f7b071d2acb1287125a5b53c2",
+    "size": 56720
   },
   "crates/nsh-core/untyped.txt": {
     "mode": "100644",
@@ -4361,8 +4811,8 @@
   },
   "crates/nsh-dev/src/protocol.rs": {
     "mode": "100644",
-    "sha256": "c840e142026d96c1112a789f74c0b619b95569d0d06da6a6ff589ec1003dc2de",
-    "size": 62726
+    "sha256": "1584f9b5b01be74a2dee521417eb059fcab40296377fdda3110f80b3d7c2ed14",
+    "size": 65281
   },
   "crates/nsh-dev/src/range.rs": {
     "mode": "100644",
@@ -4391,8 +4841,8 @@
   },
   "crates/nsh-engine/Cargo.toml": {
     "mode": "100644",
-    "sha256": "d2005c3c21ba8185917ed5f2f7a9f96400d1b1c495ffd38e13c78805602f98d9",
-    "size": 4651
+    "sha256": "b6bb88e3c6393ea1a4a506758146946b621130d7fe81462855a50981e77d5dab",
+    "size": 4822
   },
   "crates/nsh-engine/src/access.rs": {
     "mode": "100644",
@@ -4406,8 +4856,8 @@
   },
   "crates/nsh-engine/src/browser.rs": {
     "mode": "100644",
-    "sha256": "c9491f9e22665a18425429c2da6a59defd67b3006ef311d5ad93df2ce93174c4",
-    "size": 14435
+    "sha256": "49d9c17e909f5442d981812d09cbd83a44cf133b8eacd0f0b865a0b85466c7a8",
+    "size": 14807
   },
   "crates/nsh-engine/src/cache.rs": {
     "mode": "100644",
@@ -4421,18 +4871,18 @@
   },
   "crates/nsh-engine/src/frames.rs": {
     "mode": "100644",
-    "sha256": "eecf0d9bd3187b69f5621e7c16a0964f608110a7f45c18f0b3c24257a2065568",
-    "size": 37315
+    "sha256": "cb3e444d9deba5677822f457f8962b74eedda590f50bacccdd195684caee40a2",
+    "size": 37932
   },
   "crates/nsh-engine/src/gpu.rs": {
     "mode": "100644",
-    "sha256": "1c85d9dae38280ca2eb179959ff61b5f35d1808e0a5c0f0daa43f4d4218f469d",
-    "size": 78274
+    "sha256": "58f8b82558aa79f61828969d1d63fb7496070b398ad25227cc0131134834fad7",
+    "size": 87707
   },
   "crates/nsh-engine/src/gpu_off.rs": {
     "mode": "100644",
-    "sha256": "a20d303e2093023f1226f990f3ee8f1c6b9607b97b385cb3eff2b923d41518c5",
-    "size": 3466
+    "sha256": "d4ce7d7bb34b6a169d77e68c6ca3aa2c8fab1f02a1aa148062441ff98fe1966f",
+    "size": 3864
   },
   "crates/nsh-engine/src/host_channel.rs": {
     "mode": "100644",
@@ -4446,8 +4896,8 @@
   },
   "crates/nsh-engine/src/lib.rs": {
     "mode": "100644",
-    "sha256": "4edba1843d25f9928a5f90070b0071e9e4afbcf776c5e3e6a70c4d6ef1e019f1",
-    "size": 341020
+    "sha256": "d3b0065e48338eaca4ff4fa928037f0d5efba4767dd835077a05833914baac7b",
+    "size": 349043
   },
   "crates/nsh-engine/src/local_storage.rs": {
     "mode": "100644",
@@ -4461,8 +4911,8 @@
   },
   "crates/nsh-engine/src/net.rs": {
     "mode": "100644",
-    "sha256": "a7161001ff83d41868e612d017efe894b31844193665276e7bd5683bd4202211",
-    "size": 42158
+    "sha256": "3f5f2df42d0aa1fb9a4ffe1e60c55f765f43a2b56aa98b1224d6502d58bd0c12",
+    "size": 42175
   },
   "crates/nsh-engine/src/perf.rs": {
     "mode": "100644",
@@ -4471,13 +4921,13 @@
   },
   "crates/nsh-engine/src/script.rs": {
     "mode": "100644",
-    "sha256": "73e261da1f15e033cc816d95fc2d791cdb12465c3dea71fa7205b4db04054c79",
-    "size": 28748
+    "sha256": "97523e0aa8b14878c552e34b1cb9ea19e764bd09712dc8567381e719bb1f77c7",
+    "size": 29129
   },
   "crates/nsh-engine/src/shader.rs": {
     "mode": "100644",
-    "sha256": "e9612a6149829c4723a9fda72fa9a8c1beeebc6fa9ce07e886bad3a9f34822f9",
-    "size": 125973
+    "sha256": "5a334c3d5e9aac9836e163366f1163ee5842bf9ed357bc8cf2c4f92517d82adf",
+    "size": 127308
   },
   "crates/nsh-engine/src/shader_frame.rs": {
     "mode": "100644",
@@ -4491,8 +4941,8 @@
   },
   "crates/nsh-engine/src/shader_surfaces.rs": {
     "mode": "100644",
-    "sha256": "af05069bce90c7dbe8fa2b14476a1edb88759ee4a2fb152962ad5071e5b0a715",
-    "size": 14559
+    "sha256": "b9edf77aa0820edecceb04405091c1f0c6a1088706fd3336c84424789c7313fe",
+    "size": 16548
   },
   "crates/nsh-engine/src/shader_surfaces_windows.rs": {
     "mode": "100644",
@@ -4551,8 +5001,8 @@
   },
   "crates/nsh-engine/tests/engine/components.rs": {
     "mode": "100644",
-    "sha256": "e2c57d7c44bb8f3dca4ef525bbba822c4115d6464c0467a5844cfe0585a47fba",
-    "size": 494359
+    "sha256": "87b6c2eb9fd55191fb606e235cd60d00f933a5440d7552dc06824be6780be086",
+    "size": 498381
   },
   "crates/nsh-engine/tests/engine/counter.rs": {
     "mode": "100644",
@@ -4596,13 +5046,13 @@
   },
   "crates/nsh-engine/tests/engine/fs.rs": {
     "mode": "100644",
-    "sha256": "ac55e97cfe8aeff4f81e2fa3c008c80ac023423db006dbd02e947e1b882d3562",
-    "size": 39470
+    "sha256": "577d2a0b8ebcf00446743f68a737797b5fc94bcb3e11718ae6c6fab7f5e8dfce",
+    "size": 40342
   },
   "crates/nsh-engine/tests/engine/gc_bench.rs": {
     "mode": "100644",
-    "sha256": "a54d9591ca5c4e8e4f672cd3fedac12fe0cb3b588b235fa71babf52cadce75e3",
-    "size": 10432
+    "sha256": "6bb7501a4e4ba4e97b6aec249114e7bf3c1485012015569a6c23b6172a304fda",
+    "size": 10724
   },
   "crates/nsh-engine/tests/engine/handle_bench.rs": {
     "mode": "100644",
@@ -4681,13 +5131,13 @@
   },
   "crates/nsh-engine/tests/engine/logs.rs": {
     "mode": "100644",
-    "sha256": "22201bd9432b8e3801064aba2a5b77d3a64f4a4b148133af5a39e2e26a33c0e2",
-    "size": 2176
+    "sha256": "2e29711f1842817a331bb536f1c13eed1708c82381e78da98d137c6650da8014",
+    "size": 3270
   },
   "crates/nsh-engine/tests/engine/main.rs": {
     "mode": "100644",
-    "sha256": "e019e732d4299de412d4d176251b2a75400a5ec61694952fc97e7296b42043b4",
-    "size": 2654
+    "sha256": "33e4a5c6af54e1651e5498769ddd147648f57a0b829ff35befa8ca1970e4b08d",
+    "size": 2691
   },
   "crates/nsh-engine/tests/engine/menu_hold.rs": {
     "mode": "100644",
@@ -4729,6 +5179,11 @@
     "sha256": "af599677c74ef4a7bf494de8b74a485c680f0b4f0da03a37ed65fe1aaee190c0",
     "size": 58187
   },
+  "crates/nsh-engine/tests/engine/plot.rs": {
+    "mode": "100644",
+    "sha256": "5d594732d8cac4a0703afc0c7b3fa75343645e2a21b32842b3405332fe12c5be",
+    "size": 2113
+  },
   "crates/nsh-engine/tests/engine/process.rs": {
     "mode": "100644",
     "sha256": "405a2d3874f6f0505c375091bfb87dfcf30da76031e3dc4f88a9627ba3ccd4ee",
@@ -4739,10 +5194,20 @@
     "sha256": "7611316800a475ab0fc2144af719c6c6b27368ad20dd970e6ff93f1ec6beb584",
     "size": 2542
   },
+  "crates/nsh-engine/tests/engine/resizable.rs": {
+    "mode": "100644",
+    "sha256": "03b7040f7f210ed9cf0e1287cd4f0ffc570d703dfcb8a619d5024ecaaba254f8",
+    "size": 4425
+  },
   "crates/nsh-engine/tests/engine/rich_editor_paste.rs": {
     "mode": "100644",
     "sha256": "2aaeaaf3fec5e4a2af4bd7066fe5d90904511414c4eb033657124258e561928e",
     "size": 4913
+  },
+  "crates/nsh-engine/tests/engine/roving.rs": {
+    "mode": "100644",
+    "sha256": "0199f4327f7716cf33f56d986cea3609c280f6389872a5247bcffe9795eefc66",
+    "size": 2227
   },
   "crates/nsh-engine/tests/engine/runtime.rs": {
     "mode": "100644",
@@ -4896,8 +5361,8 @@
   },
   "crates/nsh-extra/src/camera/ios.rs": {
     "mode": "100644",
-    "sha256": "f71869876c078186cc7432e7fc49b6f4d1ae3f78c4d1412c83a80b370bfa5a34",
-    "size": 17999
+    "sha256": "7821bc383e5d0ee95da8adc71e43a5ce66f9e86cf7a1d2bdf4f0a8ade999379a",
+    "size": 18016
   },
   "crates/nsh-extra/src/camera/mod.rs": {
     "mode": "100644",
@@ -4916,8 +5381,8 @@
   },
   "crates/nsh-extra/src/location/apple.rs": {
     "mode": "100644",
-    "sha256": "9f0231d05bbf25afac7d323f4a60e24d38cce86ec2a79e4659467503b90a4999",
-    "size": 11063
+    "sha256": "e75443e280d2a352847994024f2ea4e787a919d8f450a117298155418ce60c3a",
+    "size": 11080
   },
   "crates/nsh-extra/src/location/mod.rs": {
     "mode": "100644",
@@ -4931,8 +5396,8 @@
   },
   "crates/nsh-extra/src/location/web.rs": {
     "mode": "100644",
-    "sha256": "798b7bf21defe9cf6d1a511fb3b622548266b07f31325b47a1c09716f987c5f9",
-    "size": 11367
+    "sha256": "b959a327cc1b44c933eb48213893bd8bad5472b1ae7ad25c2d5e4302a6acfded",
+    "size": 11384
   },
   "crates/nsh-extra/src/photos/ios.rs": {
     "mode": "100644",
@@ -4966,8 +5431,8 @@
   },
   "crates/nsh-extra/src/push/ios.rs": {
     "mode": "100644",
-    "sha256": "e2ba3e7e50e7c36f72c8a3465e5bd252f41924b444949e2d1e3320d73bd34061",
-    "size": 9512
+    "sha256": "9552a2d81ce49816235c92ca2de160547b36d714f7b62d7e7417548480dbdf2f",
+    "size": 9529
   },
   "crates/nsh-extra/src/push/mod.rs": {
     "mode": "100644",
@@ -4991,8 +5456,8 @@
   },
   "crates/nsh-extra/src/share/ios.rs": {
     "mode": "100644",
-    "sha256": "8ba6ce8735ca0b564a67ceb78741979534c5aace8a0f171cdc20c917c83f17e4",
-    "size": 25553
+    "sha256": "cb98078da3860bb21f82be718db418137ecd7c2388ee32c34e1340662a0e220a",
+    "size": 25570
   },
   "crates/nsh-extra/src/share/js.rs": {
     "mode": "100644",
@@ -5001,8 +5466,8 @@
   },
   "crates/nsh-extra/src/share/macos.rs": {
     "mode": "100644",
-    "sha256": "73a6716e5aa13418edf1ea3fe832e8a188142719e6b2da1154e5e8d24b0e1fb8",
-    "size": 20237
+    "sha256": "d4ac754e989b8d9035d9b521f691f4d67b3ee01a267a8399b7f6562021e68914",
+    "size": 20254
   },
   "crates/nsh-extra/src/share/mod.rs": {
     "mode": "100644",
@@ -5021,13 +5486,13 @@
   },
   "crates/nsh-extra/src/speech/android.rs": {
     "mode": "100644",
-    "sha256": "9ad37cd856b362a66b7468fa05fb27f91e0099d95e80538dfdb8250375fcf80d",
-    "size": 20578
+    "sha256": "a4c91cc7ca51252ee006f6508f8b6a96d5c8ecd3f682f5ca821489300c038839",
+    "size": 20595
   },
   "crates/nsh-extra/src/speech/apple.rs": {
     "mode": "100644",
-    "sha256": "a622f6b08fd8e0f3b213fdc4b46af17368695b19f5df21bfc853f7d48444f54a",
-    "size": 24577
+    "sha256": "b3f0400d73b16ad0de8265f1edc4c00c752007b3a727ab31bbe18dca27a4929a",
+    "size": 24594
   },
   "crates/nsh-extra/src/speech/apple/ios.rs": {
     "mode": "100644",
@@ -5051,8 +5516,8 @@
   },
   "crates/nsh-extra/src/speech/web.rs": {
     "mode": "100644",
-    "sha256": "f4577673827cc3d0d0850396ebac34af9670c399224fec98ebd9b37d8db21455",
-    "size": 10436
+    "sha256": "a122657d6adc5f79d1a211a5171bc8d9cb570a920aaea9fbdfb9d64ac02a9b91",
+    "size": 10453
   },
   "crates/nsh-extra/src/speech/winrt.rs": {
     "mode": "100644",
@@ -5256,13 +5721,13 @@
   },
   "crates/nsh-js/src/animated.rs": {
     "mode": "100644",
-    "sha256": "5277173d2627d1b13156bdbd33e0dd0b8a64c2cb424c1531fe7c6d26acccb7bc",
-    "size": 119046
+    "sha256": "332b59d127e192825ea96247d06c067d4751c78adf553339b859f94b4c3e3119",
+    "size": 128740
   },
   "crates/nsh-js/src/bytecode.rs": {
     "mode": "100644",
-    "sha256": "f0e9d77b04d5af65da22935f55316ce916a90ef83a087755c3ae389416256e45",
-    "size": 19826
+    "sha256": "1502709487d5a2487eff77f9e0e8aff184c4b6db94571ef8425b31f5dc1a3704",
+    "size": 20547
   },
   "crates/nsh-js/src/canvas.rs": {
     "mode": "100644",
@@ -5296,8 +5761,8 @@
   },
   "crates/nsh-js/src/components.rs": {
     "mode": "100644",
-    "sha256": "f752c709111608d59035db57d20613b32485f92797dffe24a37a8b77e6dbc99a",
-    "size": 67697
+    "sha256": "a82a8fbe6b12f93ad3279f11ab8865bd6895fdd0d6687103b225051021d239ed",
+    "size": 67868
   },
   "crates/nsh-js/src/console.rs": {
     "mode": "100644",
@@ -5321,8 +5786,8 @@
   },
   "crates/nsh-js/src/dom.rs": {
     "mode": "100644",
-    "sha256": "dd17dbef0116d3d43e52edd82af90415a4870af0ec284c4ed7609cbab28abb50",
-    "size": 374374
+    "sha256": "910f537d28427fe01a3a18cc89f603fa59e60987f6de8a9b4d538a4fb23a303d",
+    "size": 375576
   },
   "crates/nsh-js/src/env.rs": {
     "mode": "100644",
@@ -5341,8 +5806,8 @@
   },
   "crates/nsh-js/src/host.rs": {
     "mode": "100644",
-    "sha256": "f98fbbf38269bf2a71b3a0c97ed63342ab28c4771031c96b39e9731b771b1644",
-    "size": 215875
+    "sha256": "d2f11e10933fec9c9e3cf81d8924d578b71a0715db2576c84c8368585377af70",
+    "size": 226005
   },
   "crates/nsh-js/src/host_channel.rs": {
     "mode": "100644",
@@ -5371,13 +5836,13 @@
   },
   "crates/nsh-js/src/list.rs": {
     "mode": "100644",
-    "sha256": "9a9413fe6ebc448121746a9946124eae3df0efe1434b0c6117f6a90693077ad8",
-    "size": 178128
+    "sha256": "a3c065cefa3ec4e4c9ecbcb1d40cd9758d6e8bbc7bded68cb8db3b6ab3e932f9",
+    "size": 178175
   },
   "crates/nsh-js/src/modules.rs": {
     "mode": "100644",
-    "sha256": "5a8248356c25bd18f99b5b1d0b7c66ab5ce48bed3c16489c570f161e3bf23fbc",
-    "size": 61144
+    "sha256": "40ddb28df23df429e4686e451295a69d40cf730818692e0bc529b90a19fec4c4",
+    "size": 61982
   },
   "crates/nsh-js/src/navigation.rs": {
     "mode": "100644",
@@ -5396,8 +5861,8 @@
   },
   "crates/nsh-js/src/protocol.rs": {
     "mode": "100644",
-    "sha256": "8086a007a60a75a75b7ea9d2afbb64f1f142171b8ca3e91a8867439796b0440e",
-    "size": 86755
+    "sha256": "9c717b98cf3f93ce965ef92649fe69e60f371e0a3e43174defcd6dd6b3526a05",
+    "size": 86549
   },
   "crates/nsh-js/src/reactive.rs": {
     "mode": "100644",
@@ -5411,13 +5876,13 @@
   },
   "crates/nsh-js/src/resource.rs": {
     "mode": "100644",
-    "sha256": "60b7cbef4ba96b56ae292e0d16f6bd49f0cfab735bf6ac359fd566ead9ba91dd",
-    "size": 25783
+    "sha256": "f7327c3a5f1d36e3db104ecbda73d50284ee66b0ad91e12f2563e9f5b16d2775",
+    "size": 26947
   },
   "crates/nsh-js/src/sandbox.rs": {
     "mode": "100644",
-    "sha256": "74edc6aef7a8b6789cbabf3bfd96b9bd9790037ccf1a554e2c7ed1813644916b",
-    "size": 17356
+    "sha256": "595e19018cefaae966fdaa3dc06ecf841943956a28a23c932d660ef932766db4",
+    "size": 17847
   },
   "crates/nsh-js/src/standard/bounds.rs": {
     "mode": "100644",
@@ -5434,10 +5899,15 @@
     "sha256": "35923ae3a353872a6c6762b2d71884bd5983d74579a1c16fa35325cf96302c63",
     "size": 13849
   },
+  "crates/nsh-js/src/standard/encoding.rs": {
+    "mode": "100644",
+    "sha256": "7a00783baa8b1e1883ad957378c3efba5d73b7df1cf6893e60c3ed03ab7922d3",
+    "size": 3444
+  },
   "crates/nsh-js/src/standard/mod.rs": {
     "mode": "100644",
-    "sha256": "06f883f4da4664df2532cf455606b348cd557c3ccff8f7531bd9931b9a3ee463",
-    "size": 11184
+    "sha256": "35653aeef4cd124d54f1c45d798a73cb8b4869b8a85ab1c8738302511bbd5e4b",
+    "size": 11226
   },
   "crates/nsh-js/src/standard/os.rs": {
     "mode": "100644",
@@ -5466,13 +5936,23 @@
   },
   "crates/nsh-js/src/standard/url.rs": {
     "mode": "100644",
-    "sha256": "3932ebecfac23274d6d06ea62411e6908ca2bb108d7bc823b5120757a4ab2ab1",
-    "size": 6033
+    "sha256": "ffb55055cc3654fe10a1b27ac00d1c0fd8d489302bea22867e1df55ab45a0608",
+    "size": 6086
   },
   "crates/nsh-js/src/standard/url/browser.rs": {
     "mode": "100644",
-    "sha256": "c03fe9ba7c7e8d3e1405393130af19dcbd93cd853b299f16af7f17881856c5dd",
-    "size": 4742
+    "sha256": "c9bdaa3cdd12439225f098e3292a8974f8ff0dd67137366507207bc29841e911",
+    "size": 4696
+  },
+  "crates/nsh-js/src/standard/url/file_path.rs": {
+    "mode": "100644",
+    "sha256": "2d0cd5dc1bf92391b6637e09cae8fee0a6d945b158aa3d7502808706b4133c58",
+    "size": 1743
+  },
+  "crates/nsh-js/src/standard/url/file_path/tests.rs": {
+    "mode": "100644",
+    "sha256": "8f0169dce67d2159892d736966903b4021ba82834fbb100f1a35f01a57ba3839",
+    "size": 1797
   },
   "crates/nsh-js/src/standard/websocket.rs": {
     "mode": "100644",
@@ -5496,8 +5976,8 @@
   },
   "crates/nsh-js/src/state.rs": {
     "mode": "100644",
-    "sha256": "1f9a693b32391fb824ef14ce7ba4025633886debff312de0705fcff4af258c37",
-    "size": 6274
+    "sha256": "89c57943232ac5ee106d2dc3a77be2a87ec8e195976e717f7cd0cdeca4774534",
+    "size": 6291
   },
   "crates/nsh-js/src/timers.rs": {
     "mode": "100644",
@@ -5506,13 +5986,13 @@
   },
   "crates/nsh-js/src/touch.rs": {
     "mode": "100644",
-    "sha256": "46fe945048865e5a49f92e8e5c7d72bc1658b4ba93835e207a4711af445182c1",
-    "size": 60885
+    "sha256": "10f21e5e964ab3a2ba3379a9617542c0926f16e9564441fb210fd931976cd74a",
+    "size": 60750
   },
   "crates/nsh-js/src/web/blob.rs": {
     "mode": "100644",
-    "sha256": "7228f3e84fe95f32593d0cb5b41a1b1b5b4d99a70df5b60dd8edb855c09bfc07",
-    "size": 38341
+    "sha256": "7e33d599fc97725dbf8448e8014e02059f687e1995e5afeaa6ca30e2a7db56d4",
+    "size": 39073
   },
   "crates/nsh-js/src/web/encoding.rs": {
     "mode": "100644",
@@ -5526,8 +6006,8 @@
   },
   "crates/nsh-js/src/web/fetch.rs": {
     "mode": "100644",
-    "sha256": "e979988ff325df75795411531ed32c59450b3dabeb30bbfa7e423fdb4cf26384",
-    "size": 66366
+    "sha256": "ab65c3a5ec1b2e5d170ef8a7e89ba18949c828d35108a116875078b35d43c1ba",
+    "size": 66733
   },
   "crates/nsh-js/src/web/format/collate.rs": {
     "mode": "100644",
@@ -5591,8 +6071,8 @@
   },
   "crates/nsh-js/src/web/mod.rs": {
     "mode": "100644",
-    "sha256": "e4892bd7e79aec895bf0883589f683c75635b723fd6421dfe48139654058e70d",
-    "size": 30624
+    "sha256": "8ef40bec8fa3d754f1fdb9598938bc779e44969752d4deed578e0aa832174580",
+    "size": 30641
   },
   "crates/nsh-js/src/web/streams/mod.rs": {
     "mode": "100644",
@@ -5656,28 +6136,28 @@
   },
   "crates/nsh-js/tests/standard/safety.rs": {
     "mode": "100644",
-    "sha256": "554fe1483839d2677d73c3c52baeb5e47607c04a8fcdc7e10e7662aafea05fbd",
-    "size": 4944
+    "sha256": "fecd6c3eb814ee2ba1984ea8b93bd1d738655b47fcfc976f075a937cc2dbb0b7",
+    "size": 4926
   },
   "crates/nsh-js/tests/standard/url-parity.expected.json": {
     "mode": "100644",
-    "sha256": "5d8e15e64afaa2179bab594d0e00df8844cf86f8761e5de4bdafcbc410be9ea2",
-    "size": 3177
+    "sha256": "22a8e72d2258973ca0712a6bc79d90a8edead65bad91be6e1dfbab867052f437",
+    "size": 3163
   },
   "crates/nsh-js/tests/standard/url-parity.js": {
     "mode": "100644",
-    "sha256": "4dfc2b9be2de137ddc1f0861b594e4afbea770c2dd875ace81034742331cd0c8",
-    "size": 1461
+    "sha256": "99fb7697c614d5bb7c1fbd429295bbd0441b06b867fb8d9986f7588402d6e34e",
+    "size": 1582
   },
   "crates/nsh-js/tests/standard/utilities.rs": {
     "mode": "100644",
-    "sha256": "19d61e1e119383283fd03a7c0c2a65261f5321c37a303af6d389b2bfee9d4e8e",
-    "size": 5877
+    "sha256": "c2445d6b9758e2fe0a0b44dbd163d074a1b11380f00abee4ca1215e8e3c39134",
+    "size": 6639
   },
   "crates/nsh-js/tests/web.rs": {
     "mode": "100644",
-    "sha256": "7a11b97b95fdee3812c5a47346e86e1ee2351d0a5f25ed3f2ea7f0ae1d342af2",
-    "size": 68537
+    "sha256": "420c8573c560bc1a923b175def000e32db2972dfd00081cf52a026c13a50546f",
+    "size": 74778
   },
   "crates/nsh-js/third_party/llrt-types/LICENSE": {
     "mode": "100644",
@@ -5841,8 +6321,8 @@
   },
   "crates/nsh-macos-host/src/lib.rs": {
     "mode": "100644",
-    "sha256": "53846934719779807784f8080ea876bdaf2a7734300d9b05ba52474d4c60bc74",
-    "size": 8569
+    "sha256": "08f35990d019ffb4faf34ed479ecc6f33e1a9e43457a2a4f6c1c7106c256832b",
+    "size": 8869
   },
   "crates/nsh-macos-host/src/main.rs": {
     "mode": "100644",
@@ -5876,8 +6356,8 @@
   },
   "crates/nsh-macros/src/lib.rs": {
     "mode": "100644",
-    "sha256": "6630c963631c3c7ea743b79084f1c8971d3f6c7d7929a460fdc58ca6292ac6bd",
-    "size": 141212
+    "sha256": "b6cb967eb3d8f0e0e322c97a66b9e8ae281fc28038dafd94576e331ea1f77405",
+    "size": 141929
   },
   "crates/nsh-macros/src/native_components.rs": {
     "mode": "100644",
@@ -5981,8 +6461,8 @@
   },
   "crates/nsh-platform-android/java/com/longbridge/nsh/AppActivity.java": {
     "mode": "100644",
-    "sha256": "675d3c59debcf4298113062a7ace6b654ce6fcd5076bdd443192816712db43a1",
-    "size": 4930
+    "sha256": "8821241a49ef831b0b6873ce18d83334227deb5165d61377f29e0cb7e327780d",
+    "size": 5252
   },
   "crates/nsh-platform-android/java/com/longbridge/nsh/AppFocus.java": {
     "mode": "100644",
@@ -6011,8 +6491,8 @@
   },
   "crates/nsh-platform-android/java/com/longbridge/nsh/Backdrop.java": {
     "mode": "100644",
-    "sha256": "fc25a10c7e7878d930947cea2a232fb730289fe0ad72102273ad92bff7f6434f",
-    "size": 28216
+    "sha256": "f80edbc395a148a781bbcef4e67f4b8dfe033c56e9251e00e5379fdab81afecd",
+    "size": 29250
   },
   "crates/nsh-platform-android/java/com/longbridge/nsh/BackdropWatch.java": {
     "mode": "100644",
@@ -6036,8 +6516,8 @@
   },
   "crates/nsh-platform-android/java/com/longbridge/nsh/Box.java": {
     "mode": "100644",
-    "sha256": "a3c16bc6e150c7d24d8c89bad188994580fe6b4bff491b330b3c81e7781a284a",
-    "size": 105320
+    "sha256": "b2c103450352e9b93b53ad23857c7ce34c47b4292b4b6497c83e4ee041da61aa",
+    "size": 105950
   },
   "crates/nsh-platform-android/java/com/longbridge/nsh/Caches.java": {
     "mode": "100644",
@@ -6086,13 +6566,13 @@
   },
   "crates/nsh-platform-android/java/com/longbridge/nsh/Decor.java": {
     "mode": "100644",
-    "sha256": "e1cd5620257546862492afa0deb06009611056ed5e0473cf7ba1727d3a493cab",
-    "size": 67197
+    "sha256": "3c04b730fc47e6a8ce3062b7bfc908f900e3d8b82032137e293948f77be613c1",
+    "size": 69075
   },
   "crates/nsh-platform-android/java/com/longbridge/nsh/DevActivity.java": {
     "mode": "100644",
-    "sha256": "a826c5b2ee806e3b61220e6793a710f00b2adca58d73047f5ddd8038d14268ae",
-    "size": 8068
+    "sha256": "0e110a0fea81b5a0571d7b3f6979a2d23b278c8a25b44c4f766b33c924a19d16",
+    "size": 8113
   },
   "crates/nsh-platform-android/java/com/longbridge/nsh/Effects.java": {
     "mode": "100644",
@@ -6141,13 +6621,13 @@
   },
   "crates/nsh-platform-android/java/com/longbridge/nsh/ImageBox.java": {
     "mode": "100644",
-    "sha256": "fef7011f002285283c3168f99d2950aa5282bb84415f85326c71e68249e1b651",
-    "size": 16288
+    "sha256": "374b0d0197678a455f2e6ccad17a9dab4ef4ce98538f6e0c9d6d233f947d342f",
+    "size": 17789
   },
   "crates/nsh-platform-android/java/com/longbridge/nsh/Images.java": {
     "mode": "100644",
-    "sha256": "fe53fdfd049169e807dbb079d6c4edbe89da46940fd11f8daaba5c832dc14e1f",
-    "size": 42151
+    "sha256": "eb90fabbb58e2a730b542d22f485e120d3e27543461bc97b9ac43f89b3ffe508",
+    "size": 42553
   },
   "crates/nsh-platform-android/java/com/longbridge/nsh/InputBox.java": {
     "mode": "100644",
@@ -6184,6 +6664,11 @@
     "sha256": "814accf0bf845ae7cdb1abb9dc1b68a68872ee53143941d8c15f9d60f911156a",
     "size": 1560
   },
+  "crates/nsh-platform-android/java/com/longbridge/nsh/LegacySystemBars.java": {
+    "mode": "100644",
+    "sha256": "8bfb5300ff380f7a55f0a046ebfaeb7be27a2b369c536f5f5af4a03dcb9c4a64",
+    "size": 3269
+  },
   "crates/nsh-platform-android/java/com/longbridge/nsh/MemoryTrim.java": {
     "mode": "100644",
     "sha256": "7aaff0814e78cfb734bf63e9ca2652cfd883f7e3f0489654d3e13a18c91cc8b3",
@@ -6206,8 +6691,8 @@
   },
   "crates/nsh-platform-android/java/com/longbridge/nsh/ModalHost.java": {
     "mode": "100644",
-    "sha256": "560275090d08e37d9352e7590d01b4de47d6502e36a1d4b61c9dc12652151bce",
-    "size": 36608
+    "sha256": "47c83d35f99a953624642cb28d80f39de4811d255d23d6a3bdfc067f8a2296a9",
+    "size": 35581
   },
   "crates/nsh-platform-android/java/com/longbridge/nsh/Mounter.java": {
     "mode": "100644",
@@ -6296,8 +6781,8 @@
   },
   "crates/nsh-platform-android/java/com/longbridge/nsh/NshView.java": {
     "mode": "100644",
-    "sha256": "992215727b033e95c491ae6bfadc5ae8c015609a3de5132ff312579d9cec74e4",
-    "size": 81116
+    "sha256": "8d359bdf5f0e06b679e32a9bf6082c06a8aaa7d2324d39235311490af18da33d",
+    "size": 81727
   },
   "crates/nsh-platform-android/java/com/longbridge/nsh/NumberKeys.java": {
     "mode": "100644",
@@ -6351,8 +6836,13 @@
   },
   "crates/nsh-platform-android/java/com/longbridge/nsh/SafeInsets.java": {
     "mode": "100644",
-    "sha256": "9d6c968e51c72766782c3beda6b3041ba7b857efd0b1cd80791bef545c245a0a",
-    "size": 5286
+    "sha256": "f5481d9a46c667e51914102ce9a9dec1edfdb41269380d32b21e00cbc30b5ce9",
+    "size": 5754
+  },
+  "crates/nsh-platform-android/java/com/longbridge/nsh/SamsungPen.java": {
+    "mode": "100644",
+    "sha256": "b318157bdf9a163f5ab0aab151dceac93ee334d0298f09a7ff76913ff5b87317",
+    "size": 4461
   },
   "crates/nsh-platform-android/java/com/longbridge/nsh/ScreenTheme.java": {
     "mode": "100644",
@@ -6361,8 +6851,8 @@
   },
   "crates/nsh-platform-android/java/com/longbridge/nsh/ScrollBox.java": {
     "mode": "100644",
-    "sha256": "ba1175615c86472566216b2db6e08c5f2aa3cf641bb932b7dc1061cdee9e5882",
-    "size": 109803
+    "sha256": "c794c38603edb9f4ce7040d086c327d0860b96ee411e352794b7a635bf837a8f",
+    "size": 110225
   },
   "crates/nsh-platform-android/java/com/longbridge/nsh/SelectableView.java": {
     "mode": "100644",
@@ -6401,8 +6891,8 @@
   },
   "crates/nsh-platform-android/java/com/longbridge/nsh/SystemUi.java": {
     "mode": "100644",
-    "sha256": "8ffd4c5c4b715c1594720dcbd3a19631d5c12d28409e22a221455eae8d7d4ee7",
-    "size": 28117
+    "sha256": "60455f6b9656277478ddba75bbf88791716bff59de271ac1314c4ff26f0bb429",
+    "size": 27515
   },
   "crates/nsh-platform-android/java/com/longbridge/nsh/TabBarComponent.java": {
     "mode": "100644",
@@ -6426,13 +6916,13 @@
   },
   "crates/nsh-platform-android/java/com/longbridge/nsh/TextBox.java": {
     "mode": "100644",
-    "sha256": "a516b1604e6d9c5799970ab00809e46fa3a2be3e2d48ef8d187813e19c545c69",
-    "size": 52719
+    "sha256": "dd829f2481b112b58e1e3e694948c6d02179f69601cde28e7b02246bf871f263",
+    "size": 59556
   },
   "crates/nsh-platform-android/java/com/longbridge/nsh/TextLayouts.java": {
     "mode": "100644",
-    "sha256": "2916cfcc8750c4b46d64fd63e8c4cf23ded6fd1c26ca7b858ed0baa985d672e6",
-    "size": 82913
+    "sha256": "e9007a8f2a3c7d38183cdbf390025777536601c185c4f1166801d50ec1548955",
+    "size": 84066
   },
   "crates/nsh-platform-android/java/com/longbridge/nsh/TouchTracker.java": {
     "mode": "100644",
@@ -6466,8 +6956,8 @@
   },
   "crates/nsh-platform-android/java/com/longbridge/nsh/WindowSetup.java": {
     "mode": "100644",
-    "sha256": "09b3182e6fddef27fbabd9743cbdfbe93dd63deb0bf2f3c25cc269ca7304fe3e",
-    "size": 3546
+    "sha256": "0ae724fe04eaadeefc185fe18fffa9201d3fedb3d243252090b64fa5562bfddd",
+    "size": 3832
   },
   "crates/nsh-platform-android/java/org/rustls/platformverifier/CertificateVerifier.java": {
     "mode": "100644",
@@ -6551,8 +7041,8 @@
   },
   "crates/nsh-platform-android/src/notifications.rs": {
     "mode": "100644",
-    "sha256": "a71b7af08447a6b08f1ac28c40cf634612484c428a5ee0865bf9243a164218b1",
-    "size": 9605
+    "sha256": "26473f05d937161c1514208952c7db082da27582091a49b11fc20e7b1899f476",
+    "size": 9622
   },
   "crates/nsh-platform-android/src/package.rs": {
     "mode": "100644",
@@ -6576,8 +7066,8 @@
   },
   "crates/nsh-platform-android/src/presenting.rs": {
     "mode": "100644",
-    "sha256": "a23eca29a3be21f7a6bc60bd1950c55599d9be20c11c3ef158ec1a8d8194876c",
-    "size": 4595
+    "sha256": "f92e167bacc0a7af711315a48af2a4ed49cae7d793a745e7e01cd6cf4d4aa8bf",
+    "size": 4612
   },
   "crates/nsh-platform-android/src/proxy.rs": {
     "mode": "100644",
@@ -6648,6 +7138,11 @@
     "mode": "100644",
     "sha256": "69aa3881f6bb7a4ed7a8ba53b0cda063190277a7bb04128995f66f09ac9557b4",
     "size": 1519
+  },
+  "crates/nsh-platform-android/tests/ScrollBounce.tsx": {
+    "mode": "100644",
+    "sha256": "3ddd209d3c9fca56ac35c752a76c96ea10193e374a5206a3d5ef3a1de970f5ec",
+    "size": 884
   },
   "crates/nsh-platform-android/tests/ScrollPress.tsx": {
     "mode": "100644",
@@ -6764,6 +7259,26 @@
     "sha256": "888cf028f7b900c0340911d3d321478eed6a5570dfe2be4e01c07aff3d38f509",
     "size": 3029
   },
+  "crates/nsh-platform-android/tests/embedded-environment/AndroidManifest.xml": {
+    "mode": "100644",
+    "sha256": "511a378c3429c10d6b0499a59a745c6eac124b9226a0922142ac56a4cd9461b7",
+    "size": 687
+  },
+  "crates/nsh-platform-android/tests/embedded-environment/App.tsx": {
+    "mode": "100644",
+    "sha256": "e8ea4a91b17d7762cb7151f54e9ecd03fdf97bd2d210d31c73321b44d00ae8c7",
+    "size": 230
+  },
+  "crates/nsh-platform-android/tests/embedded-environment/nsh.json": {
+    "mode": "100644",
+    "sha256": "4469d180fb365d00d1c33c22d6aea13c5d4e2daf486b7f27ff0bc4d87210b95e",
+    "size": 129
+  },
+  "crates/nsh-platform-android/tests/embedded-environment/run.py": {
+    "mode": "100755",
+    "sha256": "63f226a7ce1a8494cbdebadb2c2d5079b8c98bbd6ee4720545e67ae64cbe8c77",
+    "size": 3265
+  },
   "crates/nsh-platform-android/tests/embedding-focus/AndroidManifest.xml": {
     "mode": "100644",
     "sha256": "385d6137445d83b08b1d00b9581c88a1b97c25b0cf36dda7e0d33a8d7b54a7ed",
@@ -6796,8 +7311,8 @@
   },
   "crates/nsh-platform-android/tests/image-budget/AndroidManifest.xml": {
     "mode": "100644",
-    "sha256": "c2dc887a0cec4a1b66e9d568da4a5c5416c3735d5be9d33de47553a3ef7c81d3",
-    "size": 597
+    "sha256": "6e5e7d3eeff312f5d2c58f7cf5eeba3431684d40e5588f0b92d41b78d5db816a",
+    "size": 721
   },
   "crates/nsh-platform-android/tests/image-budget/native.rs": {
     "mode": "100644",
@@ -6904,6 +7419,11 @@
     "sha256": "f3dd9abc985bfa3d2eb530fb896c0d77a7aba566f3dba8eb390223c9ec574333",
     "size": 5015
   },
+  "crates/nsh-platform-android/tests/java/com/longbridge/nsh/EmbeddedEnvironmentRegression.java": {
+    "mode": "100644",
+    "sha256": "29102514e14eab589dda3902fe9ba15b5331d488739638be230fdd00f0a3b33e",
+    "size": 3813
+  },
   "crates/nsh-platform-android/tests/java/com/longbridge/nsh/EmbeddedFocusRegression.java": {
     "mode": "100644",
     "sha256": "32e55cc948c45bfd0b491a463954c6995be34c66857f1d203dc59a004bf8f28a",
@@ -6941,8 +7461,8 @@
   },
   "crates/nsh-platform-android/tests/java/com/longbridge/nsh/ImageBudgetRegression.java": {
     "mode": "100644",
-    "sha256": "b231f4b9b8cb5806dd98ade449c2566799e90c32643c7128f4addd781db9e5ad",
-    "size": 17682
+    "sha256": "b7ca3f4ae816f61a543ade0c297c3c37d0e4da53550ca9a8e077e870f3ea970c",
+    "size": 21108
   },
   "crates/nsh-platform-android/tests/java/com/longbridge/nsh/KeyAncestryTest.java": {
     "mode": "100644",
@@ -7021,8 +7541,13 @@
   },
   "crates/nsh-platform-android/tests/java/com/longbridge/nsh/SafeInsetsTest.java": {
     "mode": "100644",
-    "sha256": "3334dbae9733394d2bedc29cdfc4aacf12d8304d78828d51d30c64e6b995e912",
-    "size": 5182
+    "sha256": "020d2bb65394565f0bcc607039bac56ee87a404200098c20b0edf93b0532d433",
+    "size": 6338
+  },
+  "crates/nsh-platform-android/tests/java/com/longbridge/nsh/SamsungPenRegression.java": {
+    "mode": "100644",
+    "sha256": "91522245047243f5aa4e1340389d69c55c78de2cb1e1ea15885393b7a430a1b3",
+    "size": 11214
   },
   "crates/nsh-platform-android/tests/java/com/longbridge/nsh/ScreenThemeTest.java": {
     "mode": "100644",
@@ -7043,6 +7568,11 @@
     "mode": "100644",
     "sha256": "10e87dab8ec93fe16840b9902c7fc618c6ce1d2b159fc79fe7564be3a6ec38b2",
     "size": 2840
+  },
+  "crates/nsh-platform-android/tests/java/com/longbridge/nsh/SkipInkTest.java": {
+    "mode": "100644",
+    "sha256": "3f1cb605ecf9632b9065fd00e57bbb5a46b1b166dca0fb47430c09d3f726b41e",
+    "size": 1996
   },
   "crates/nsh-platform-android/tests/java/com/longbridge/nsh/StackPopOrderRegression.java": {
     "mode": "100644",
@@ -7066,18 +7596,13 @@
   },
   "crates/nsh-platform-android/tests/java/com/longbridge/nsh/TouchRoutingRegression.java": {
     "mode": "100644",
-    "sha256": "b4b71275287e9e8110ca12ea9cf4e57a4d46debf36c1c1f1426d6b5baf0dbc8e",
-    "size": 15796
+    "sha256": "ee65dc8ae456fbb5098277638374bf76b7a07a0147b97edf7a60a5c8ccee0634",
+    "size": 20139
   },
   "crates/nsh-platform-android/tests/java/com/longbridge/nsh/TransformA11yRegression.java": {
     "mode": "100644",
     "sha256": "9a2f780b4d58279aea909a0347cee882cc63f8646c1514d8bcc2e8aa157f302d",
     "size": 11156
-  },
-  "crates/nsh-platform-android/tests/java/com/longbridge/nsh/UnderlinePlacementTest.java": {
-    "mode": "100644",
-    "sha256": "9bd0a49525cf72a175e026de0e0e6820da174232d593e8607b0e3a43ac1a6c0f",
-    "size": 1168
   },
   "crates/nsh-platform-android/tests/java/com/longbridge/nsh/VariableWeightTest.java": {
     "mode": "100644",
@@ -7106,8 +7631,8 @@
   },
   "crates/nsh-platform-android/tests/java/com/longbridge/nsh/WindowSetupTest.java": {
     "mode": "100644",
-    "sha256": "c7d07b10fe94ae3266f6b9c0a172bceea7c8927f641ab84d3d71231e1bfa8e04",
-    "size": 2018
+    "sha256": "684170f193e1e97e96d72d46b5a67d1297d17f940860d3ea33197271ac8027a3",
+    "size": 2868
   },
   "crates/nsh-platform-android/tests/java/org/rustls/platformverifier/CertificateVerifierTest.java": {
     "mode": "100644",
@@ -7143,6 +7668,21 @@
     "mode": "100644",
     "sha256": "538b7b1e72dd0db4441dd1f4254358318f33f4a45cd2f63b11537f8dcb082c3b",
     "size": 92
+  },
+  "crates/nsh-platform-android/tests/samsung-pen/AndroidManifest.xml": {
+    "mode": "100644",
+    "sha256": "7768946e06962e267f390547f4c41921165ce0494f9c05c8a930b7d9beff128b",
+    "size": 478
+  },
+  "crates/nsh-platform-android/tests/samsung-pen/run.py": {
+    "mode": "100755",
+    "sha256": "98d1da5b57a588ad1ddae203a35084fe64b61e9cab642930d261ebd5fdc045fb",
+    "size": 2982
+  },
+  "crates/nsh-platform-android/tests/scroll-bounce.test.tsx": {
+    "mode": "100644",
+    "sha256": "2870fc3c2682d2eeceb099d52ff51121212b2d518da7a6ab5c14cf36c1ce4dd6",
+    "size": 1368
   },
   "crates/nsh-platform-android/tests/scroll-press.test.tsx": {
     "mode": "100644",
@@ -7296,8 +7836,8 @@
   },
   "crates/nsh-platform-apple/src/core_text.rs": {
     "mode": "100644",
-    "sha256": "d34e8a9d80582fa70bc58b31fb7421bc12496ea39b84fc36f91c36caaf635ec7",
-    "size": 153614
+    "sha256": "9f360316f18c5aa8cffafaeb910cfda9b5ab3bd1db32f0721c735cdc404e987a",
+    "size": 162459
   },
   "crates/nsh-platform-apple/src/generations.rs": {
     "mode": "100644",
@@ -7308,6 +7848,11 @@
     "mode": "100644",
     "sha256": "f13f2112307bb5f4f059fa7e8b2ab0726710a9d4b609f727ce0e36d6224865bc",
     "size": 9194
+  },
+  "crates/nsh-platform-apple/src/headless.rs": {
+    "mode": "100644",
+    "sha256": "3ad83543a165c41ece1c287cf410be26de2c50071400d21b3694c649f6767113",
+    "size": 19100
   },
   "crates/nsh-platform-apple/src/image_source.rs": {
     "mode": "100644",
@@ -7321,8 +7866,8 @@
   },
   "crates/nsh-platform-apple/src/lib.rs": {
     "mode": "100644",
-    "sha256": "0e262b4bca949703e7fd93397f2c72c150ee255ae7c53c0b7cc94e80a2e83374",
-    "size": 3616
+    "sha256": "be6b16932375ac9c5398dc0f0fe1a23eb19fab65a002b52df9d8c664961f9e90",
+    "size": 3896
   },
   "crates/nsh-platform-apple/src/locale.rs": {
     "mode": "100644",
@@ -7336,8 +7881,8 @@
   },
   "crates/nsh-platform-apple/src/notifications.rs": {
     "mode": "100644",
-    "sha256": "cac5f48c059434fd58406dc2af6c5992b1d4510e7cf5f0480c0c2418ce59c40c",
-    "size": 39261
+    "sha256": "fdcb7c67d36c2ea9105de8bffdbd66177c9867707726e95c1791464f85d9e6c2",
+    "size": 39831
   },
   "crates/nsh-platform-apple/src/os_log.c": {
     "mode": "100644",
@@ -7396,8 +7941,8 @@
   },
   "crates/nsh-platform-ios/include/module.modulemap": {
     "mode": "100644",
-    "sha256": "65e827239c102ed3bd3518005dad635aef5c4a45468b828553cd7c2926a69936",
-    "size": 338
+    "sha256": "63b75b64b4eefeee66a29b6f19980458d1353a374ae0ae4e6004c0b5dea2ccc2",
+    "size": 367
   },
   "crates/nsh-platform-ios/include/nsh.h": {
     "mode": "100644",
@@ -7406,8 +7951,8 @@
   },
   "crates/nsh-platform-ios/src/agent.rs": {
     "mode": "100644",
-    "sha256": "eb4737522163b6021c3a7a65c88e7a316be7014034fca2e562286724ba27530b",
-    "size": 34851
+    "sha256": "52a793f3baf58a02d606a5b307d3deb8258626a954a6ba82e6131b457bf380ee",
+    "size": 36007
   },
   "crates/nsh-platform-ios/src/animation.rs": {
     "mode": "100644",
@@ -7516,8 +8061,8 @@
   },
   "crates/nsh-platform-ios/src/mount.rs": {
     "mode": "100644",
-    "sha256": "4f2eb1a783b31b529772d31820b819c3c116368041e177fec30d902561b5417e",
-    "size": 353119
+    "sha256": "f66f77ac5bc5e12bc05361070ae242baa8548b6947fe2f57a3350329fc5c554f",
+    "size": 354074
   },
   "crates/nsh-platform-ios/src/native_view.rs": {
     "mode": "100644",
@@ -7526,8 +8071,8 @@
   },
   "crates/nsh-platform-ios/src/navigation.rs": {
     "mode": "100644",
-    "sha256": "923d82124efd5f72b0886867f8b6ee68de254766a2c057a7dc6395129314ce7e",
-    "size": 153077
+    "sha256": "1bc38d6f83a3f28ccc68e04ed3f6ae950af29260995a403aa727133da568b523",
+    "size": 158433
   },
   "crates/nsh-platform-ios/src/net.rs": {
     "mode": "100644",
@@ -7591,13 +8136,13 @@
   },
   "crates/nsh-platform-ios/src/surface.rs": {
     "mode": "100644",
-    "sha256": "299b90dd4629a3756dc565ecbdd90f12378b674fdce1349362e87931d9ee4adb",
-    "size": 76767
+    "sha256": "25b27de6021ff5a0e58e1515a855ab9b23bab20c1026917d51c9de0c3da223cb",
+    "size": 78184
   },
   "crates/nsh-platform-ios/src/synth.rs": {
     "mode": "100644",
-    "sha256": "19a61fde1c3bea9ea23b350c0b1bd625101b96fb3108aad088817072589959cf",
-    "size": 18040
+    "sha256": "ed88f7dd8cb3673757979a8c299dedd238b0619d616c43fed98adb6063208dc5",
+    "size": 19755
   },
   "crates/nsh-platform-ios/src/system.rs": {
     "mode": "100644",
@@ -7626,8 +8171,8 @@
   },
   "crates/nsh-platform-ios/src/text.rs": {
     "mode": "100644",
-    "sha256": "5716524ba31617b5b811af7c9639f51e78f0e2462c3e0983219468fb85661b94",
-    "size": 130417
+    "sha256": "f669b85e7b532c907c07464fd840c07474e552d98d96933066a1f41cf001a33f",
+    "size": 130358
   },
   "crates/nsh-platform-ios/src/text_access.rs": {
     "mode": "100644",
@@ -7641,13 +8186,13 @@
   },
   "crates/nsh-platform-ios/src/text_view.rs": {
     "mode": "100644",
-    "sha256": "536fdefc6bd4abadea81da0fa66a614159d9f8ff1e27afca8815c8e512c278a4",
-    "size": 39894
+    "sha256": "a17d29e8cf577b257753e3083eefa1631d3d0bb6d2e206ced176eb903ce695ba",
+    "size": 39932
   },
   "crates/nsh-platform-ios/src/touch.rs": {
     "mode": "100644",
-    "sha256": "890521dda944b7baa1eb9c1f9b7bec0cc1667c1394707e150f8b9c713fc480e7",
-    "size": 26154
+    "sha256": "ce904c0211ae199a6ac1165c8b18849a996e34921e7aa9b093aa84170d4f46fb",
+    "size": 26354
   },
   "crates/nsh-platform-ios/src/video.rs": {
     "mode": "100644",
@@ -7661,13 +8206,13 @@
   },
   "crates/nsh-platform-ios/src/visual.rs": {
     "mode": "100644",
-    "sha256": "bfb7a9d7790b14f9bee65629607bf499d4f80ed46709278ced4002a2740b33de",
-    "size": 49595
+    "sha256": "6fd4bd94573804587792a60e5fb52ef0ce17a1915bb0114450697e581aa10cbc",
+    "size": 64776
   },
   "crates/nsh-platform-ios/src/web.rs": {
     "mode": "100644",
-    "sha256": "f0e6a5dd0a9c9c2961610b7664924824ca343ad98cabde488154ea803b25626c",
-    "size": 33244
+    "sha256": "20377e2f0ae54c3cdd308412cd054c0b66926e45117df1c038bb0dd75103a6ff",
+    "size": 33661
   },
   "crates/nsh-platform-ios/src/zoom.rs": {
     "mode": "100644",
@@ -7921,8 +8466,8 @@
   },
   "crates/nsh-platform-ios/tests/navigation/App.tsx": {
     "mode": "100644",
-    "sha256": "ffbcf87df7347fd11d9ca99630169d53bd005a052c3c479f90cab2713bbaa586",
-    "size": 4379
+    "sha256": "a77fa130280e4afc13459ed415a2158bc48980c44b4573a3cde1739a2a60682c",
+    "size": 5136
   },
   "crates/nsh-platform-ios/tests/navigation/BottomBar.test.tsx": {
     "mode": "100644",
@@ -7961,8 +8506,8 @@
   },
   "crates/nsh-platform-ios/tests/navigation/Swipe.test.tsx": {
     "mode": "100644",
-    "sha256": "5e75ad37fc37507438c84c5e8546ef03b38252c6b73083420ad927a33e35dcf7",
-    "size": 3964
+    "sha256": "0739c195ced76f6eab9fa38126ea06c2ebcb3668dfea5a8f4024167cf5834f22",
+    "size": 4584
   },
   "crates/nsh-platform-ios/tests/navigation/Transition.test.tsx": {
     "mode": "100644",
@@ -8281,8 +8826,8 @@
   },
   "crates/nsh-platform-linux/src/desktop_file.rs": {
     "mode": "100644",
-    "sha256": "988ad83fe0303128156ce6cccefa61cf6587c6b41eba8d7b850e26bf44171d71",
-    "size": 5709
+    "sha256": "f632683db0b0e2a684ac87f3a239f8fce8ea85e8fd6f32fcf6ee2c7126ddde88",
+    "size": 6126
   },
   "crates/nsh-platform-linux/src/dev.rs": {
     "mode": "100644",
@@ -8331,8 +8876,8 @@
   },
   "crates/nsh-platform-linux/src/input.rs": {
     "mode": "100644",
-    "sha256": "c6636c4fc1310d9b4ec771a20387a2a5720d4023e927d03eb2e5422fd722feb0",
-    "size": 174801
+    "sha256": "c471c24a23ad3206677d0e8d6e01c26bacbf6d97b5fa48299292ad04e21dabb0",
+    "size": 175647
   },
   "crates/nsh-platform-linux/src/key_focus.rs": {
     "mode": "100644",
@@ -8356,13 +8901,13 @@
   },
   "crates/nsh-platform-linux/src/links.rs": {
     "mode": "100644",
-    "sha256": "68aa416c28875158680b0a4060d6e765b7d811b5fbef3786028f94b047556d51",
-    "size": 30196
+    "sha256": "ab77e825bd696c716c76c386c832f60462a25afe316fa122fc8a6aedbe057eea",
+    "size": 30492
   },
   "crates/nsh-platform-linux/src/login_item.rs": {
     "mode": "100644",
-    "sha256": "35b54aa2c6f5f774663f190ac70619029641205c1421fdc91b37d6a178dd85cb",
-    "size": 14649
+    "sha256": "3a48483fa856a0570f723a7a3ad5a261460a7c8133fb84cfafc301ff5ac7bf05",
+    "size": 14797
   },
   "crates/nsh-platform-linux/src/menu_style.rs": {
     "mode": "100644",
@@ -8371,8 +8916,8 @@
   },
   "crates/nsh-platform-linux/src/mount.rs": {
     "mode": "100644",
-    "sha256": "0d8da746c127fcdbc32a434d360f8305c405f38a18b2ec7570d7676f0fe57fa4",
-    "size": 26279
+    "sha256": "199bfa76f7aff61bd1bbe930a32a519a89f19a8610e2153f48ae9acc8ec41592",
+    "size": 26281
   },
   "crates/nsh-platform-linux/src/native.rs": {
     "mode": "100644",
@@ -8381,8 +8926,8 @@
   },
   "crates/nsh-platform-linux/src/native/web.rs": {
     "mode": "100644",
-    "sha256": "d40a5debabcc2853b946cd64b58247e4332bd4e06a41609d6d1d86f6f54716dc",
-    "size": 60072
+    "sha256": "0e7d36966fa960a95a160541d3dc7f68e87bc23a413416cae266894dc3dd1ab4",
+    "size": 60316
   },
   "crates/nsh-platform-linux/src/native/web_evaluation.rs": {
     "mode": "100644",
@@ -8396,13 +8941,13 @@
   },
   "crates/nsh-platform-linux/src/native/webkit.rs": {
     "mode": "100644",
-    "sha256": "fa8e991e86d37dadf51cf8ed0d5534ce7576f72edec4e49b56b741c065a77e42",
-    "size": 49653
+    "sha256": "919a5620ebea4a60300676d1c50e2d34a509ebcb8ea3e8e4498eb8e1f7be8165",
+    "size": 49810
   },
   "crates/nsh-platform-linux/src/navigation.rs": {
     "mode": "100644",
-    "sha256": "a61fceda927ac624bb21c0d4bd19e37b8ee41f930838ae87612a997753090bfd",
-    "size": 87270
+    "sha256": "acdf2db8f801b36f9231dcebcf2890433b8077a5a12142790cd457013c9384db",
+    "size": 90699
   },
   "crates/nsh-platform-linux/src/notifications.rs": {
     "mode": "100644",
@@ -8431,8 +8976,8 @@
   },
   "crates/nsh-platform-linux/src/selectable_view.rs": {
     "mode": "100644",
-    "sha256": "2e6a70fb91493e90b81a96b26f1f5c4173616d51a23b2b6776a9cbc7f247c144",
-    "size": 43552
+    "sha256": "5dae4f7e530aee19fc2d986f6edded3cf48ccacb1adad1a9d8a5f6737d3d9a78",
+    "size": 46886
   },
   "crates/nsh-platform-linux/src/session.rs": {
     "mode": "100644",
@@ -8456,8 +9001,8 @@
   },
   "crates/nsh-platform-linux/src/surface.rs": {
     "mode": "100644",
-    "sha256": "514cf7a4cae594f97e7f33a3c2426371bb83ef43e142c9cbc749ef482f96114f",
-    "size": 107662
+    "sha256": "7e0a236a79db9bb5ab1f0952b3c798a93f635924ab28d101903696dc226e00ae",
+    "size": 107836
   },
   "crates/nsh-platform-linux/src/synth.rs": {
     "mode": "100644",
@@ -8466,13 +9011,13 @@
   },
   "crates/nsh-platform-linux/src/system.rs": {
     "mode": "100644",
-    "sha256": "a8d45ea9aca8ebead6cc86a9e58bead8871ef0e58e92bdf2c871e1dcae0465a8",
-    "size": 92875
+    "sha256": "1234dd3dd5d8f2704199ce30bb7358ce29066c4b6da103183d6e4ad17d5c58db",
+    "size": 94670
   },
   "crates/nsh-platform-linux/src/text.rs": {
     "mode": "100644",
-    "sha256": "c2b0ec0373d83ccdf2058ca2ba583b221eea38c2c4f08099b61d6970d9b8532c",
-    "size": 219512
+    "sha256": "e69af9e391e5bb0b019ffe2be04411db7e7da3ae2c53f60393e031696eeb794d",
+    "size": 224641
   },
   "crates/nsh-platform-linux/src/text_input.rs": {
     "mode": "100644",
@@ -8491,8 +9036,8 @@
   },
   "crates/nsh-platform-linux/src/view.rs": {
     "mode": "100644",
-    "sha256": "a7523b759f53604c8ed78cdd600e096f6180aba3c65a25248851b46a1ae7d648",
-    "size": 85979
+    "sha256": "37657a7c51845a733e4a2c272514a34da2251e8517d55e6bc920995ac815f03e",
+    "size": 87206
   },
   "crates/nsh-platform-linux/src/window.rs": {
     "mode": "100644",
@@ -8526,8 +9071,8 @@
   },
   "crates/nsh-platform-macos/src/access.rs": {
     "mode": "100644",
-    "sha256": "1bb9ce85e0479888eb921b22e85f0d30345d7484343786321295fc110b5abdd3",
-    "size": 85096
+    "sha256": "b6220cc2a59e7cc5efa41a835ee10493a9600600018dc9996d0b92871bf72210",
+    "size": 85320
   },
   "crates/nsh-platform-macos/src/access/scroll_bar.rs": {
     "mode": "100644",
@@ -8556,8 +9101,8 @@
   },
   "crates/nsh-platform-macos/src/app.rs": {
     "mode": "100644",
-    "sha256": "355bddb1492a13d147f1453b48844ababdb85169e786b58a1cc4655bcc1e1dbb",
-    "size": 72312
+    "sha256": "7e76ec9354ad1d75c890205df417907b3a9540b144beccefca445ec8cac14530",
+    "size": 73053
   },
   "crates/nsh-platform-macos/src/blur.rs": {
     "mode": "100644",
@@ -8591,8 +9136,8 @@
   },
   "crates/nsh-platform-macos/src/chrome.rs": {
     "mode": "100644",
-    "sha256": "801270f943d71f8610cc3acff5b232b1a2e095101b0e42a1ecd8e193afdb7cb6",
-    "size": 98185
+    "sha256": "87a24f0ae5c5cee4beae9f526f54b99d967a295461d37e5935fc49509f0da73f",
+    "size": 113054
   },
   "crates/nsh-platform-macos/src/decor.rs": {
     "mode": "100644",
@@ -8641,8 +9186,8 @@
   },
   "crates/nsh-platform-macos/src/gpu_view.rs": {
     "mode": "100644",
-    "sha256": "51408e9ffb8733f76f2a7ffc5d17fab6febbf6fa40fded4e146335236424db91",
-    "size": 11401
+    "sha256": "76f8e93920ae0deab74db0f7838e5017201da4fc8336ab356e6707721f263c88",
+    "size": 13146
   },
   "crates/nsh-platform-macos/src/image.rs": {
     "mode": "100644",
@@ -8651,8 +9196,8 @@
   },
   "crates/nsh-platform-macos/src/input.rs": {
     "mode": "100644",
-    "sha256": "0844bcde2642225699bfe39c9059ec78b7b98825b20a006d6821276411b6648e",
-    "size": 198343
+    "sha256": "99401c64b25d8738a2524eaa4c5ad5bdb548c1aafced6a2bfcd65abea761d4b3",
+    "size": 200832
   },
   "crates/nsh-platform-macos/src/keyboard.rs": {
     "mode": "100644",
@@ -8676,13 +9221,13 @@
   },
   "crates/nsh-platform-macos/src/mount.rs": {
     "mode": "100644",
-    "sha256": "f6a0d9e34259e8ab86776fb5ee6e782c2c2cfbefa97293f8f5192a7898cef396",
-    "size": 47701
+    "sha256": "49e5db3b82b3c3a0fb3d0fd5ab86ae0b3d098ddf629861b3ce1e78e254093345",
+    "size": 49825
   },
   "crates/nsh-platform-macos/src/native.rs": {
     "mode": "100644",
-    "sha256": "2d507373ac87eb48d14eb2ea88903be61accd78c716f11ab5ca01dce1f35fa99",
-    "size": 136998
+    "sha256": "8b8c762c3235e43483473d9ed48cc3f869da92f8b27c53063f919eec6cc4c3ea",
+    "size": 137651
   },
   "crates/nsh-platform-macos/src/navigation.rs": {
     "mode": "100644",
@@ -8706,8 +9251,8 @@
   },
   "crates/nsh-platform-macos/src/popup.rs": {
     "mode": "100644",
-    "sha256": "e4286fe5b8387671e210b2b6ecffe7acac559f2430f8f1f37562d1595c3d1538",
-    "size": 44359
+    "sha256": "2ca6f0328bed00ebcec537134c708a688855b049910b4da9efe68202cdfe8435",
+    "size": 45985
   },
   "crates/nsh-platform-macos/src/presenting.rs": {
     "mode": "100644",
@@ -8721,18 +9266,18 @@
   },
   "crates/nsh-platform-macos/src/scroll.rs": {
     "mode": "100644",
-    "sha256": "f6a9b3b954d8170fbf31a10a6119f85348ed2fdebb1905041490cd267894bf07",
-    "size": 180245
+    "sha256": "02020762c81672582bcae3164aa51e425986c6c2569c723c1012a6a2e239f433",
+    "size": 187311
   },
   "crates/nsh-platform-macos/src/selectable_view.rs": {
     "mode": "100644",
-    "sha256": "d8cd24eb0d00e6d8044654158725c33e5c11b71d75f137d00e9b1bd19ca7c85d",
-    "size": 27812
+    "sha256": "4ec109f687fb8d2fda6a601a5d26c74da2a99167361dfd9f76308a2597fd841e",
+    "size": 43306
   },
   "crates/nsh-platform-macos/src/shader.rs": {
     "mode": "100644",
-    "sha256": "b7484b68d4c4a591587396885decb96ecb90d97457107f1a84f99cc851bc07b6",
-    "size": 127617
+    "sha256": "fca5947f8e9b97b69ba1d2f12a7666aab5c0b5bf9a23beb3115c7a55f877eea0",
+    "size": 127635
   },
   "crates/nsh-platform-macos/src/sight.rs": {
     "mode": "100644",
@@ -8746,28 +9291,28 @@
   },
   "crates/nsh-platform-macos/src/synth.rs": {
     "mode": "100644",
-    "sha256": "500bd229612c727785a2f2e8ce19c1843630d6a20ba60ba93363c45f801746c5",
-    "size": 46226
+    "sha256": "c2e3b7bd986f98df83748e35af152fd62902f6209813207e2b3e9a3be920d5a6",
+    "size": 48250
   },
   "crates/nsh-platform-macos/src/system.rs": {
     "mode": "100644",
-    "sha256": "b3f508390fe9668d91f80e9a22a5ad62293859ca689f32c644a43e28962dfb65",
-    "size": 95406
+    "sha256": "e2630f4083449539b3b54828bf58e7d3bf8ae9fbe22fd6554df176923b44b493",
+    "size": 95592
   },
   "crates/nsh-platform-macos/src/text.rs": {
     "mode": "100644",
-    "sha256": "a4fa79e9d6f2aac7d3909a641a5e8ef8c4308d0c3be4e19b3d1094958bc6ed86",
-    "size": 349395
+    "sha256": "58fdd4922aa9afbfee2d5fd4d510b38913732b98f4578f6d0f5d4b18dc15cb43",
+    "size": 374478
   },
   "crates/nsh-platform-macos/src/text/raster.rs": {
     "mode": "100644",
-    "sha256": "5259c68a32dab0c6e57e6c372c97ba991e91cadbd7de84803f4df5c0c5d3f156",
-    "size": 127132
+    "sha256": "7b89545b541ba19685ec2674dbb0f7fff43424a0948ee3501400928df7a28a19",
+    "size": 136102
   },
   "crates/nsh-platform-macos/src/text_input.rs": {
     "mode": "100644",
-    "sha256": "c04249960dae82c3dc1f3ab32ef631d68200dd968a11f8884c6f9591bb10f997",
-    "size": 272443
+    "sha256": "1230df5edce3a1caa3c2d5428ece3a41ee80849e59693522725546d7aed33d7f",
+    "size": 273871
   },
   "crates/nsh-platform-macos/src/transition.rs": {
     "mode": "100644",
@@ -8776,33 +9321,33 @@
   },
   "crates/nsh-platform-macos/src/tray.rs": {
     "mode": "100644",
-    "sha256": "0c57b1b159a51d1ca23ab0ea7ddef2b9d8d874f036849b998150f339c7a1f112",
-    "size": 15792
+    "sha256": "0091a5e39a73b8217662a8cf29b54db2b7fd74054cacff575935c18b6005ef84",
+    "size": 16108
   },
   "crates/nsh-platform-macos/src/view.rs": {
     "mode": "100644",
-    "sha256": "163e665a29917d03a57c14ba633ba92e754bd0dbfe1168f63ed49e4a59161f1b",
-    "size": 232660
+    "sha256": "513fca04d048c96fc4e2afed925fa6352ed2374941aa57207a10e7b531240cef",
+    "size": 237237
   },
   "crates/nsh-platform-macos/src/visual.rs": {
     "mode": "100644",
-    "sha256": "aa3febe8e03adead34e3ffb0a9e4c4fe64c648168f1bd2b19b7f7f6adb62e8d7",
-    "size": 94953
+    "sha256": "3685168f93ac819f30d69d789bd171bf062760cc801cb5a6a259ded6c759b125",
+    "size": 106387
   },
   "crates/nsh-platform-macos/src/window.rs": {
     "mode": "100644",
-    "sha256": "bfa1fd020ada0e65f8472d5809b64e4964ff5bd66d192842f17134db7735d3d6",
-    "size": 135073
+    "sha256": "d3a68694612f7ae02f7a24e272c3147045b9202b5c145479ff1816cb610d32e6",
+    "size": 135074
   },
   "crates/nsh-platform-macos/src/window_state.rs": {
     "mode": "100644",
-    "sha256": "7ed9fc777bc25f2cc3f7d1a0a3871579c0855d144181a44d772d9352d21fc63e",
-    "size": 41824
+    "sha256": "da3603c205e26f7d5aa80bc3c58122c67c97a7d4ab5436f8d26e63800d4ae193",
+    "size": 42314
   },
   "crates/nsh-platform-macos/tests/accessibility.rs": {
     "mode": "100644",
-    "sha256": "94db9e9fa559e88089c11bc5fc4121d05fb704ca90ec3ff7198c703b8c1e505a",
-    "size": 36357
+    "sha256": "c52ba4e0738024d80c59cde8e5cac4a090527eafce6b52cdd08c624a267e424e",
+    "size": 36482
   },
   "crates/nsh-platform-macos/tests/accessibility/actions.rs": {
     "mode": "100644",
@@ -8813,6 +9358,11 @@
     "mode": "100644",
     "sha256": "8d65856515389d944c8975d5a55e03398b678fb49e6b6909c7129a192a877c7f",
     "size": 9098
+  },
+  "crates/nsh-platform-macos/tests/accessibility/initial_disabled.rs": {
+    "mode": "100644",
+    "sha256": "57940da4e5c27d918154deee042d436104373d6035f41fdf94a0040131e9ae88",
+    "size": 7504
   },
   "crates/nsh-platform-macos/tests/accessibility/input_confirm.rs": {
     "mode": "100644",
@@ -8878,6 +9428,16 @@
     "mode": "100644",
     "sha256": "649b088b8ccde99c86bcff9dab09b406b51ab11f31861e8dbc57c0cfaca9e1a1",
     "size": 1024
+  },
+  "crates/nsh-platform-macos/tests/host/DragPreview.test.tsx": {
+    "mode": "100644",
+    "sha256": "4b122e2782689d675dd963f9adece264624f74b6eda0bcf450f512d978824fcc",
+    "size": 564
+  },
+  "crates/nsh-platform-macos/tests/host/DragPreview.tsx": {
+    "mode": "100644",
+    "sha256": "473e3026d04d660025af8ff6843ebe56e4bfaa60f8946183706eea3ab7d84159",
+    "size": 1088
   },
   "crates/nsh-platform-macos/tests/host/Edit.test.tsx": {
     "mode": "100644",
@@ -9106,8 +9666,8 @@
   },
   "crates/nsh-platform-macos/tests/layout_marks.rs": {
     "mode": "100644",
-    "sha256": "7073812c13188fe4a4e05f60152e3795edb156cb3db51445e6bb3d37208e6ecc",
-    "size": 4255
+    "sha256": "63aced5d46ad9aed879906a21a8b49040a5932e876138f2f3c4924cd6ed45fd6",
+    "size": 8540
   },
   "crates/nsh-platform-macos/tests/live_resize_text.rs": {
     "mode": "100644",
@@ -9178,6 +9738,11 @@
     "mode": "100644",
     "sha256": "69248a6865b8c2bcd08d0f597b40532c77a10b133cf379ffdfaf8dd47964004a",
     "size": 7480
+  },
+  "crates/nsh-platform-macos/tests/native/fading_scroll.rs": {
+    "mode": "100644",
+    "sha256": "f3826f9a6bf384d146b6297cd2c8b1114392299b7f3da46130e9dff064f845ee",
+    "size": 6763
   },
   "crates/nsh-platform-macos/tests/native/file_panels.rs": {
     "mode": "100644",
@@ -9276,8 +9841,8 @@
   },
   "crates/nsh-platform-macos/tests/native/input_press.rs": {
     "mode": "100644",
-    "sha256": "54000f8edcc284f28d029f08d506269e8ac5c7a0bcf9537c60c43db49d350deb",
-    "size": 9102
+    "sha256": "9e2f60feacf13b8db7759ce1ba8747263273e8b263b656f8a77f9b4d8e8d972c",
+    "size": 11952
   },
   "crates/nsh-platform-macos/tests/native/input_restyle.rs": {
     "mode": "100644",
@@ -9316,8 +9881,8 @@
   },
   "crates/nsh-platform-macos/tests/native/main.rs": {
     "mode": "100644",
-    "sha256": "e5421511cca5296b9a8dbc0c25d14be4fece1adab00ec4320aa429fd53e3bfc6",
-    "size": 24083
+    "sha256": "a2ee2471a7f32f979e0fddba3ffa1ac86f066f81f12f98f59b9498072a052a25",
+    "size": 24992
   },
   "crates/nsh-platform-macos/tests/native/mask_corners.rs": {
     "mode": "100644",
@@ -9331,8 +9896,8 @@
   },
   "crates/nsh-platform-macos/tests/native/menu_labels.rs": {
     "mode": "100644",
-    "sha256": "a84729336cce1da867b4e0e2b7ee7aedc1cb3a7d859ba985faa87bb3020933f7",
-    "size": 6611
+    "sha256": "b7df5b910607f3044132d41a6992eb7c7b7385aef9cbdf9693e37c09776dcdcd",
+    "size": 7921
   },
   "crates/nsh-platform-macos/tests/native/menu_lifetime.rs": {
     "mode": "100644",
@@ -9398,6 +9963,11 @@
     "mode": "100644",
     "sha256": "92054be01f8fc0e87b2dc114595a642bb8a95c6ece4c2791f8e2cb42f15f57c2",
     "size": 8293
+  },
+  "crates/nsh-platform-macos/tests/native/popup_menu_dispatch.rs": {
+    "mode": "100644",
+    "sha256": "0ec6eb665dba0aee45c0cc649b0d2fe09bba58e1564a41b3c8557332d3687708",
+    "size": 12091
   },
   "crates/nsh-platform-macos/tests/native/presenting.rs": {
     "mode": "100644",
@@ -9474,6 +10044,11 @@
     "sha256": "8bded2e9e6d0f98bdf6a87145b0ed3dc313fd4b8a3b4b28f95a3e2323046281e",
     "size": 15770
   },
+  "crates/nsh-platform-macos/tests/native/scrollbar_selection.rs": {
+    "mode": "100644",
+    "sha256": "b4d2d9553b8ed111614502ba3d77035251b0567010b4047b6c8efb235ed9d072",
+    "size": 9047
+  },
   "crates/nsh-platform-macos/tests/native/selection_autoscroll.rs": {
     "mode": "100644",
     "sha256": "4c64f36204e0a905715d67f8be4d7880cbc9f122808c5c4aaf2d34cfff4a84d7",
@@ -9518,6 +10093,11 @@
     "mode": "100644",
     "sha256": "36dc7ace3f0f04ce05aff2c4eadba5c27b6f499e23bb6402ce49c8e84f6f394d",
     "size": 37184
+  },
+  "crates/nsh-platform-macos/tests/native/tooltip_hover.rs": {
+    "mode": "100644",
+    "sha256": "0e99e80136bbc28d16204a758509cb2d72add12bc2b25d34da84f72d33e32408",
+    "size": 13061
   },
   "crates/nsh-platform-macos/tests/native/transition_hover.rs": {
     "mode": "100644",
@@ -9631,8 +10211,8 @@
   },
   "crates/nsh-platform-tui/src/app.rs": {
     "mode": "100644",
-    "sha256": "61e6185eb341e65792f556d960b99fd784c6aa0d9c85cbe7db2f90da14cce7ef",
-    "size": 83603
+    "sha256": "6c3b01879073d45393a75b2d4cb4325a20a5c01d98bc55d8c48b8fa6c44f3b9a",
+    "size": 84480
   },
   "crates/nsh-platform-tui/src/canvas.rs": {
     "mode": "100644",
@@ -9711,8 +10291,8 @@
   },
   "crates/nsh-platform-tui/src/mount.rs": {
     "mode": "100644",
-    "sha256": "c4fe825e061fa9aa14eb36655c4a9569e7f68259fdf932515bd1762264c4cdd3",
-    "size": 34582
+    "sha256": "7a6c8e75bbd098c67269c8c972f20fde5f99e7b04f0231e73074f4aba506e71c",
+    "size": 35705
   },
   "crates/nsh-platform-tui/src/native.rs": {
     "mode": "100644",
@@ -9796,8 +10376,8 @@
   },
   "crates/nsh-platform-tui/tests/tui/app.rs": {
     "mode": "100644",
-    "sha256": "df838b2105fd38d4828928be88c313819ac6308d750304fed7cdf25567ad5438",
-    "size": 23468
+    "sha256": "16e6fe5df05fc33452b8e784ebe2f9882a8b09423c0a3d0f0c7432b2314448c1",
+    "size": 23664
   },
   "crates/nsh-platform-tui/tests/tui/canvas.rs": {
     "mode": "100644",
@@ -9901,8 +10481,8 @@
   },
   "crates/nsh-platform-tui/tests/tui/popup.rs": {
     "mode": "100644",
-    "sha256": "bbcc3991acf7d1c3e4dd8d0d56c037ca34b0787ac9df443b905bd89545f20eda",
-    "size": 71800
+    "sha256": "f80aeb685638389b13d6612b1ceea54fcea913efd28951aef84539262959433c",
+    "size": 74811
   },
   "crates/nsh-platform-tui/tests/tui/scroll.rs": {
     "mode": "100644",
@@ -9936,8 +10516,8 @@
   },
   "crates/nsh-platform-web/Cargo.toml": {
     "mode": "100644",
-    "sha256": "bf59dcd5749e41c3c0eff3db90485c45cb49bfceb5d737fde8246ada01bd5e56",
-    "size": 4780
+    "sha256": "4eb424759d0a31079319ea6e2f6d8ec4bdfa389cf8972fecadc29b9d4c57a37e",
+    "size": 5078
   },
   "crates/nsh-platform-web/build.rs": {
     "mode": "100644",
@@ -9946,8 +10526,8 @@
   },
   "crates/nsh-platform-web/src/animation.rs": {
     "mode": "100644",
-    "sha256": "5ce7252b7bf33e5e72e042fb6dbeeb3bc4bac98223a28d973d5911891e7a28c4",
-    "size": 24975
+    "sha256": "a937b2a8d91e29ca8b0872c8de686774d2d22b635b63174ebf5a50d7ccf1c464",
+    "size": 37339
   },
   "crates/nsh-platform-web/src/app_sets.rs": {
     "mode": "100644",
@@ -9976,13 +10556,13 @@
   },
   "crates/nsh-platform-web/src/browser/dom.rs": {
     "mode": "100644",
-    "sha256": "34a23b41d136e04616cf8dba5c6e05ae0b531c63f18bb5ff3cafea45b4412914",
-    "size": 28198
+    "sha256": "b1b60273182199190aebb139bbecc78fa355784305d82deb978b08690bbe62d9",
+    "size": 28488
   },
   "crates/nsh-platform-web/src/browser/engine.rs": {
     "mode": "100644",
-    "sha256": "2d1eea3f226e81442d697e237d07def6afefb2385256a6723373290774633125",
-    "size": 15172
+    "sha256": "d3a20ae3c7969b8e0acc5365b69497b5ab246f7f8606302199a44d167fca24d5",
+    "size": 15265
   },
   "crates/nsh-platform-web/src/browser/events.rs": {
     "mode": "100644",
@@ -10016,7 +10596,7 @@
   },
   "crates/nsh-platform-web/src/browser/mod.rs": {
     "mode": "100644",
-    "sha256": "296ce97d9c99dd91efb2422f11ec4c20992415969a847f32a54545956e88cdd5",
+    "sha256": "ebd87cbc9292953beb0c147adda6092e9e534729f36cce2ecfa874082b7e4997",
     "size": 26829
   },
   "crates/nsh-platform-web/src/browser/modules.rs": {
@@ -10066,8 +10646,8 @@
   },
   "crates/nsh-platform-web/src/encode.rs": {
     "mode": "100644",
-    "sha256": "af3f0726d36f39750a39189036b9485b1a72b62b25bfeee80d1a7517f2ae6045",
-    "size": 107643
+    "sha256": "e11913ae74eb81ba1e5faa0a7591c24f4b7961cc4b860b0813d4b0a70a2951c9",
+    "size": 112331
   },
   "crates/nsh-platform-web/src/encode/input.rs": {
     "mode": "100644",
@@ -10096,8 +10676,8 @@
   },
   "crates/nsh-platform-web/src/lib.rs": {
     "mode": "100644",
-    "sha256": "25d53b1cca22679cffb0200b4b350a1c2bb0ea31d6fec4f1901322dfc87bc912",
-    "size": 103146
+    "sha256": "89bd5489e8e2794872f3d636bf2636d5ddc1222239a82fcd32fb4d319d74364a",
+    "size": 105328
   },
   "crates/nsh-platform-web/src/net.rs": {
     "mode": "100644",
@@ -10106,8 +10686,8 @@
   },
   "crates/nsh-platform-web/src/shader.rs": {
     "mode": "100644",
-    "sha256": "43fb95c4986cf989e3ebe40e332c414e74eac80d65172cd1a1f8bd8f430f0128",
-    "size": 7149
+    "sha256": "5424c1ee66082080ac8607ad38b6f11aeccf05aebe25e54e8080b4f84af65c86",
+    "size": 7238
   },
   "crates/nsh-platform-web/src/storage.rs": {
     "mode": "100644",
@@ -10116,13 +10696,13 @@
   },
   "crates/nsh-platform-web/src/text.rs": {
     "mode": "100644",
-    "sha256": "6d7a315b19ce94013f71a812d6c75647fd7c5f6d5786ef4c4cc2f05bd136ea49",
-    "size": 90200
+    "sha256": "d24f432847d8d56fcc4f9599a4827e28454fecc86ea0f77ce6e18a68d2dcafdc",
+    "size": 91817
   },
   "crates/nsh-platform-web/src/text/bidi.rs": {
     "mode": "100644",
-    "sha256": "fc7d082bbde4ef7b9742045b814a8ea24aae660b755d8d61959dec7e4b78b81c",
-    "size": 11584
+    "sha256": "406184b1c8c4541d8d0058b4c117faba26ed4daf065f7513f3b83c12da18c411",
+    "size": 12182
   },
   "crates/nsh-platform-web/src/text/css.rs": {
     "mode": "100644",
@@ -10276,8 +10856,8 @@
   },
   "crates/nsh-platform-web/tests/text/main.rs": {
     "mode": "100644",
-    "sha256": "9e5786ff34e860e01076745227163650876754d5831d552c6666bfdbb562ab38",
-    "size": 1891
+    "sha256": "63baacc0c0935e95ee7fcbf2027231a2566e7fb5b1a431318d0e433473c5fa1a",
+    "size": 2995
   },
   "crates/nsh-platform-web/tests/text_engine/batch.rs": {
     "mode": "100644",
@@ -10296,8 +10876,8 @@
   },
   "crates/nsh-platform-web/tests/text_engine/clamp.rs": {
     "mode": "100644",
-    "sha256": "696d1f1315f033c5139137637831ce0277804eb284caa01e583460aa07828dd2",
-    "size": 12531
+    "sha256": "821557b40ec47864eaaf348946a110af58c29c2940a05760020dfd1e9805de10",
+    "size": 18535
   },
   "crates/nsh-platform-web/tests/text_engine/edits.rs": {
     "mode": "100644",
@@ -10366,8 +10946,8 @@
   },
   "crates/nsh-platform-web/third_party/browser-buffer/README.md": {
     "mode": "100644",
-    "sha256": "d1b956e92b17f6cf5c77f07a75431634df0253420ff257bea4738e32c0a770f3",
-    "size": 518
+    "sha256": "4ed5ab7c19f243e9a5b8de3b142aa8a22bd0df0b84df624694729c344bbce7a6",
+    "size": 819
   },
   "crates/nsh-platform-web/third_party/browser-buffer/sources.json": {
     "mode": "100644",
@@ -10411,8 +10991,8 @@
   },
   "crates/nsh-platform-web/web/browser/bootstrap.js": {
     "mode": "100644",
-    "sha256": "dc8033f148eda6e308991a97a10f8c2b0f3b4d877621fb7fdd3ad176c19dea88",
-    "size": 227777
+    "sha256": "cc3b857c585d377238a6655ac1d120b9272d503d91b6653e63307217df3691a8",
+    "size": 231409
   },
   "crates/nsh-platform-web/web/browser/browser-check.py": {
     "mode": "100644",
@@ -10421,8 +11001,8 @@
   },
   "crates/nsh-platform-web/web/browser/buffer.js": {
     "mode": "100644",
-    "sha256": "1fd19073655b60e681e1d0d795b457206d961cff81e436d37b7897a762847245",
-    "size": 64829
+    "sha256": "083c24c021463e11ca2ee2e77b56cbb7576b21059279b3caab81a785d474818b",
+    "size": 65313
   },
   "crates/nsh-platform-web/web/browser/canvas.js": {
     "mode": "100644",
@@ -10436,8 +11016,13 @@
   },
   "crates/nsh-platform-web/web/browser/components.js": {
     "mode": "100644",
-    "sha256": "70c400d02003ed0c26c6e5e2ca66aea0e141f4198390c1299b9b111ec75ab54f",
-    "size": 5774
+    "sha256": "351fc154e6953e326d40d69bc1938f881bd4951690dbe9fd68772f3cac1c8050",
+    "size": 6060
+  },
+  "crates/nsh-platform-web/web/browser/components.test.mjs": {
+    "mode": "100644",
+    "sha256": "dd580d7e07e7a6693d710ec2dbae2d5b24663975559922c88390a55b35810288",
+    "size": 1358
   },
   "crates/nsh-platform-web/web/browser/dom.js": {
     "mode": "100644",
@@ -10471,8 +11056,8 @@
   },
   "crates/nsh-platform-web/web/browser/gesture.js": {
     "mode": "100644",
-    "sha256": "01fb435b9a53a535345ce2d00cfb0f3c0bfe06e35633c90f54197f526e75178c",
-    "size": 6568
+    "sha256": "e6ecda9c7a87bb421bf49b84b867ef90ab89d31fc4b447c6b99fe896550a087c",
+    "size": 6760
   },
   "crates/nsh-platform-web/web/browser/gesture.test.mjs": {
     "mode": "100644",
@@ -10506,13 +11091,13 @@
   },
   "crates/nsh-platform-web/web/browser/keymap.js": {
     "mode": "100644",
-    "sha256": "1cde6163e9df31ca302d2d8dd810e22fbdb3ef6e8cefc1287a8f6653237072a1",
-    "size": 2702
+    "sha256": "d62a15f03d36ee7b6ac66bf53c0e6aac38685d68b6401e4fd5abe7bb2d87368c",
+    "size": 5539
   },
   "crates/nsh-platform-web/web/browser/keymap.test.mjs": {
     "mode": "100644",
-    "sha256": "45f0a686d6becb998a24fd72906d3d1af4196f1ba2fdaad3fc675e84716cb097",
-    "size": 911
+    "sha256": "a7bc224be4b550b352e5a8647186d87128191f0c257e1711087238c9d42a2b1a",
+    "size": 2115
   },
   "crates/nsh-platform-web/web/browser/list.js": {
     "mode": "100644",
@@ -10581,8 +11166,8 @@
   },
   "crates/nsh-platform-web/web/browser/reactive.test.mjs": {
     "mode": "100644",
-    "sha256": "e8ea9cd1782d6ae795819de9e8f88d94762aafc0529db35fa4e318b7a871a800",
-    "size": 97786
+    "sha256": "99385252bc5ca08ee202e6e4bf20e0edcf4c0574c52a10e34da7b9b0b1e7a2ce",
+    "size": 98016
   },
   "crates/nsh-platform-web/web/browser/realm.js": {
     "mode": "100644",
@@ -10616,13 +11201,13 @@
   },
   "crates/nsh-platform-web/web/browser/standard.js": {
     "mode": "100644",
-    "sha256": "9edae83e2c407bae53bcfeeb813fac58a7da96c665e6011b3dc74566f4b2df65",
-    "size": 7487
+    "sha256": "559e19212251c7ae8e671b723880fc46da497492ee27270f6cbd35e818fb004e",
+    "size": 7988
   },
   "crates/nsh-platform-web/web/browser/standard.test.mjs": {
     "mode": "100644",
-    "sha256": "a69b742e313b89582144a334f40c3e5009e76f52fccb2dfe208335e074e9c0b7",
-    "size": 6167
+    "sha256": "9c817d4ad6b7d3374446aafdbee4e926a823d8b6b80b5e0cfeb6c120a81e242b",
+    "size": 8450
   },
   "crates/nsh-platform-web/web/browser/testing.js": {
     "mode": "100644",
@@ -10648,6 +11233,11 @@
     "mode": "100644",
     "sha256": "3e2e5b406ac67283cf22ec7a991c26be6a1391e4e495a3f8ebbba1050b2f771e",
     "size": 948
+  },
+  "crates/nsh-platform-web/web/by-name-browser.test.mjs": {
+    "mode": "100644",
+    "sha256": "9cc319721dcd1c4ad2e94bef4aa0e4cdabb6d52d6800bced1b6bad2898642bbf",
+    "size": 5975
   },
   "crates/nsh-platform-web/web/click-browser.test.mjs": {
     "mode": "100644",
@@ -10676,8 +11266,8 @@
   },
   "crates/nsh-platform-web/web/index.html": {
     "mode": "100644",
-    "sha256": "a24854fb7e532855b9547f0aa1b94de409da6902604e9fa75640b9982afdb940",
-    "size": 4643
+    "sha256": "fe06d6382c74462b0b1ca9a847eb9abcb25f648144506ce515d991b22aa8f92a",
+    "size": 4660
   },
   "crates/nsh-platform-web/web/local-time.test.mjs": {
     "mode": "100644",
@@ -10701,13 +11291,13 @@
   },
   "crates/nsh-platform-web/web/nsh.js": {
     "mode": "100644",
-    "sha256": "93c721210cf845d2f42b310542a1d8e7553a870a124e359c6f7ba03f0d8cd70f",
-    "size": 645123
+    "sha256": "9b894bbc27f1f0e342bed4515d0cdbd5fed45aa1fac9781547b9cf92e9ad2479",
+    "size": 647751
   },
   "crates/nsh-platform-web/web/nsh.test.mjs": {
     "mode": "100644",
-    "sha256": "9f376b2501a9f286da9c851e6ed77935e2ac246786602cea417a04fc77359d23",
-    "size": 463112
+    "sha256": "a1006975da1e858b4dee25cfd81d2b021fa248f5d84fcac946fdf0220dd4f36d",
+    "size": 475969
   },
   "crates/nsh-platform-web/web/realm-browser.test.mjs": {
     "mode": "100644",
@@ -10776,13 +11366,13 @@
   },
   "crates/nsh-platform-windows/src/access/uia/text.rs": {
     "mode": "100644",
-    "sha256": "a25b0264fa5eb6c756e3a9d6015e1bc4f2dc3d3f77fea741383bc8143a4c1b59",
-    "size": 14648
+    "sha256": "5d5b942fc6f3573849b11649eb8b2c41389bf415fc28c991ea4b56dcf8e06e76",
+    "size": 16880
   },
   "crates/nsh-platform-windows/src/agent.rs": {
     "mode": "100644",
-    "sha256": "51dd0c874cbdf04659e8de46a2932f2dfd0785c3f4aa122b888c534dde02833b",
-    "size": 27923
+    "sha256": "b9b0f58707b2ce8292f5b25c60070de23ae7d5e44a31c3ed78fe444995d0fcf4",
+    "size": 28976
   },
   "crates/nsh-platform-windows/src/animation.rs": {
     "mode": "100644",
@@ -10791,13 +11381,13 @@
   },
   "crates/nsh-platform-windows/src/app.rs": {
     "mode": "100644",
-    "sha256": "55653365cdec8883db4ff115c50fe8066302a528d74a33fb28f530a98053ce30",
-    "size": 54946
+    "sha256": "b5ae3ad6115150c08c5b9a0b02ea59a35f6cc9bb641f495bc535c3bcbec670cb",
+    "size": 55644
   },
   "crates/nsh-platform-windows/src/app_window.rs": {
     "mode": "100644",
-    "sha256": "fcc7afea8bf5771d3ec36f6f5dbf7ec70df6cffa8496c6e1a4c340bb8dd743b1",
-    "size": 162197
+    "sha256": "0888b0d05c1c81c5b7f031cb918ee6103a846af20321486c749db1afd888c7c8",
+    "size": 167623
   },
   "crates/nsh-platform-windows/src/audio.rs": {
     "mode": "100644",
@@ -10811,8 +11401,8 @@
   },
   "crates/nsh-platform-windows/src/backdrop.rs": {
     "mode": "100644",
-    "sha256": "8a9519ac070196dc59ed6161f1f432db83d69d6d1f431974463addf9a067faf4",
-    "size": 8551
+    "sha256": "8f6baa86cd2cbdf72d8a688107538ca70235b6843e3840deaed97d2c79a8a61a",
+    "size": 10822
   },
   "crates/nsh-platform-windows/src/box_none.rs": {
     "mode": "100644",
@@ -10821,13 +11411,13 @@
   },
   "crates/nsh-platform-windows/src/canvas.rs": {
     "mode": "100644",
-    "sha256": "be6e5902622901d08d52a67f7dafda992728bc129f9aff2647732df91feb800b",
-    "size": 169813
+    "sha256": "304c1f5819dd1155245e686be6084ca58a37609ee2f54a0a1ffb15c22b2c0357",
+    "size": 176038
   },
   "crates/nsh-platform-windows/src/canvas/offscreen.rs": {
     "mode": "100644",
-    "sha256": "f446e4b4ec30a148e26bfcd89c5e7e40a815777c44456d51d6af591238196d0c",
-    "size": 36759
+    "sha256": "eb250e561762c60c8dd650f25b5ce3e60a90026c6840a8a9d695820393ca3119",
+    "size": 36785
   },
   "crates/nsh-platform-windows/src/chrome.rs": {
     "mode": "100644",
@@ -10836,18 +11426,18 @@
   },
   "crates/nsh-platform-windows/src/compose.rs": {
     "mode": "100644",
-    "sha256": "d8124c5967bf641b030d05e3f514437fca69cdeb7f8a1d85ff76ae3fbebf732c",
-    "size": 34160
+    "sha256": "767915448e2b9fcfcdcbef7a1af2f30fc2007c3b4f19c1fa80e13cd3dc4ea946",
+    "size": 34742
   },
   "crates/nsh-platform-windows/src/decor.rs": {
     "mode": "100644",
-    "sha256": "9f3dfc2410950e7edcbfdc86cf9e1b00c4cf60f52bf3a619b2456e75dcc7f7be",
-    "size": 58205
+    "sha256": "028813b8d0d90255aacb415d36b42c8a6ab467635569778ddf4bc537447971a6",
+    "size": 72039
   },
   "crates/nsh-platform-windows/src/decor/cache.rs": {
     "mode": "100644",
-    "sha256": "59a96fd360d4169f9ded0dc47579e5ac0fdda0448bd5ec47fa9366682dadd20a",
-    "size": 12127
+    "sha256": "dbef9da8bd1ba36fe3d8c3c85c5e53c4bc68a57fded99ebdbdd56d917866827d",
+    "size": 12979
   },
   "crates/nsh-platform-windows/src/decor/gradient.rs": {
     "mode": "100644",
@@ -10871,8 +11461,8 @@
   },
   "crates/nsh-platform-windows/src/file_requests.rs": {
     "mode": "100644",
-    "sha256": "089e58fd49372ea07d4937901d89f86fcce2a63d7898cceeb9b32612b7fb8734",
-    "size": 12907
+    "sha256": "fe4aa3a2db70c6880db0ee96d10cc1f2c5e7e1af42102b0f470c96e19fb44a97",
+    "size": 12984
   },
   "crates/nsh-platform-windows/src/fps.rs": {
     "mode": "100644",
@@ -10881,13 +11471,13 @@
   },
   "crates/nsh-platform-windows/src/geom.rs": {
     "mode": "100644",
-    "sha256": "89737a88e0558c4eaac63648573780305a8612fe6ca5c6ae6f2631e516349206",
-    "size": 11992
+    "sha256": "315b0d365f44f13ee78ffcca2d1f773cd225c3d2918d7dc4f4b18249f622f9a0",
+    "size": 11312
   },
   "crates/nsh-platform-windows/src/gfx.rs": {
     "mode": "100644",
-    "sha256": "e1147a0df28ec9efc0e14cedbe85ce98b7cdede8558d6b596492f49a3cf411ee",
-    "size": 31105
+    "sha256": "c2ce0f467ed7fce5cf66cb0f62677e8ed8d034e37128c8d15b5620c61ab21e30",
+    "size": 31088
   },
   "crates/nsh-platform-windows/src/global_shortcut.rs": {
     "mode": "100644",
@@ -10896,33 +11486,38 @@
   },
   "crates/nsh-platform-windows/src/gpu_view.rs": {
     "mode": "100644",
-    "sha256": "9d714ebd028c81588e35c3c57603bb63225cb513e9048d9c1aebdf4547d5f54f",
-    "size": 19880
+    "sha256": "0d00e524077d6b6012f89a7270c2a89bbc9f264c93be78d4771c857f0ab699d1",
+    "size": 29453
+  },
+  "crates/nsh-platform-windows/src/headless.rs": {
+    "mode": "100644",
+    "sha256": "4f56d9f83ad3ffe5780815e3bfa0acc6a97ffa3507443ce5f41d99e57a4b6e01",
+    "size": 6495
   },
   "crates/nsh-platform-windows/src/image.rs": {
     "mode": "100644",
-    "sha256": "c68ad56af209fa8e10ccc0125d0661906d73135b85c4cc10211144938ec00721",
-    "size": 104130
+    "sha256": "d16efce374ade9b7c5f339295eb786e42fe360da973c0fb9441c2eca1eb123cf",
+    "size": 122413
   },
   "crates/nsh-platform-windows/src/input.rs": {
     "mode": "100644",
-    "sha256": "fefd1a87d332559e0adccc5bd45c364c46bc320c51708dab4123fe15a4b5e563",
-    "size": 201461
+    "sha256": "7c07232dfce88a2126c8b2649492ea510a06c5d8c02338de4b619b362e708639",
+    "size": 222379
   },
   "crates/nsh-platform-windows/src/keyboard.rs": {
     "mode": "100644",
-    "sha256": "4a9df51167d746fb6baf0b6a6ed61c3fdd77ef55acd0898f7c19dfffc5720c81",
-    "size": 78554
+    "sha256": "477c90b4f368cf8348dfc8736ae0cfccf3b7d86300f299568e098dca81b03d34",
+    "size": 81509
   },
   "crates/nsh-platform-windows/src/keymap.rs": {
     "mode": "100644",
-    "sha256": "9baf6dbb2ea88062bd2b266009fd5e0897ef59ac3093593817022611ffba441c",
-    "size": 10528
+    "sha256": "64135ab79e02ce858f716e47b48e02c51d91c420a10bed98f3b7db7a95b40127",
+    "size": 10805
   },
   "crates/nsh-platform-windows/src/lib.rs": {
     "mode": "100644",
-    "sha256": "8e13870e9a2046cd3391a78295865d59bfd04aec2f71c4ae895419a3680259a3",
-    "size": 2919
+    "sha256": "1c7154f65ba549bae1082b60a4ea57d5184186de217910e51392c481ffa0ba0f",
+    "size": 2950
   },
   "crates/nsh-platform-windows/src/linking.rs": {
     "mode": "100644",
@@ -10936,13 +11531,13 @@
   },
   "crates/nsh-platform-windows/src/mount.rs": {
     "mode": "100644",
-    "sha256": "1a5a39b57071dfacfe7c4fa74d173fa5beca48237a2918ccd55c323e5fdfa75a",
-    "size": 33165
+    "sha256": "efe9adaa336e90296e39ea2c4d48d4bd7fdac274d58ce7cfe077124f001f62bd",
+    "size": 32184
   },
   "crates/nsh-platform-windows/src/native.rs": {
     "mode": "100644",
-    "sha256": "099a86b35bb02b5d0327bac2c622654d1122beb4de7997310065927649ab4587",
-    "size": 71676
+    "sha256": "7a4c2341585140efb29330f9d8068f85687933be5893ca2cde36ecc11811974e",
+    "size": 88656
   },
   "crates/nsh-platform-windows/src/native/video.rs": {
     "mode": "100644",
@@ -10951,8 +11546,8 @@
   },
   "crates/nsh-platform-windows/src/native/web.rs": {
     "mode": "100644",
-    "sha256": "2ed139ad610e2b4d0a0097b0a1b3026ca2b711636b10501e825fb4300e63085e",
-    "size": 157715
+    "sha256": "687143ff2c3c6289e786176dcb2ac4705cc143195bd97c24d179768afab3ec0e",
+    "size": 158051
   },
   "crates/nsh-platform-windows/src/native/web_evaluation.rs": {
     "mode": "100644",
@@ -10971,18 +11566,18 @@
   },
   "crates/nsh-platform-windows/src/navigation.rs": {
     "mode": "100644",
-    "sha256": "5a7ffb02ff42807ae5873b0ef7d8f1bb3a405126e26ea2d6989a6cd6e0370e32",
-    "size": 104351
+    "sha256": "97fd7e005d2dc1608793529e2dd7d819fd8a268533bdd9ec700b9a031411cb4f",
+    "size": 120348
   },
   "crates/nsh-platform-windows/src/notifications.rs": {
     "mode": "100644",
-    "sha256": "bf15ecdedede2b3d39e539d6c7974de6594af8a648a94df99a15d3d6f930fbc3",
-    "size": 32782
+    "sha256": "0c628406bfedec3c87e3062bbb6eb657f10b0edad722ba7e49968f75ed770fad",
+    "size": 32916
   },
   "crates/nsh-platform-windows/src/picker.rs": {
     "mode": "100644",
-    "sha256": "40563556d595e9f33858ecadf83d8d3fd2e147251c3dafec28ea77f744047714",
-    "size": 4089
+    "sha256": "34652e7dba44fae76b726a429a001b14bcb4a2bbe0ca7b4d5127333c7af86ffa",
+    "size": 4147
   },
   "crates/nsh-platform-windows/src/popup.rs": {
     "mode": "100644",
@@ -11006,23 +11601,33 @@
   },
   "crates/nsh-platform-windows/src/render.rs": {
     "mode": "100644",
-    "sha256": "5ef7c45444e68de9a3990cd90884e6635a20326bb84510f462357057239d7183",
-    "size": 268289
+    "sha256": "f7422b3b8fe772278211496457f024f4dff4fcb45cc528b0782f3f284e0d8955",
+    "size": 285955
+  },
+  "crates/nsh-platform-windows/src/render/corner_clip.rs": {
+    "mode": "100644",
+    "sha256": "33bcafc093d29189d656450b3cb2b5eb58929efe3653ec7e2e63d8dfd79b11c8",
+    "size": 5235
   },
   "crates/nsh-platform-windows/src/render/motion_cache.rs": {
     "mode": "100644",
-    "sha256": "6caea6d10da2721c9c8233ee9a331f3c97cdf1feaf7ba89a7cbdbca052ef533a",
-    "size": 48416
+    "sha256": "70d63f308a287dc2a4d9460ed58fe71eeb83efcd1d9fedd77eded68fa44f1896",
+    "size": 48327
   },
   "crates/nsh-platform-windows/src/render/tests/capture.rs": {
     "mode": "100644",
     "sha256": "0cc6145fd2008c070203e5a7c0272c2893267c21efd29d7a8c10e36517468992",
     "size": 10156
   },
+  "crates/nsh-platform-windows/src/render/tests/corners.rs": {
+    "mode": "100644",
+    "sha256": "9f578460936429553beae33f288b58377049cbf69e3776a8620d4dc22daea1a9",
+    "size": 21614
+  },
   "crates/nsh-platform-windows/src/richedit.rs": {
     "mode": "100644",
-    "sha256": "682c644a849fcba566c35a1ebbc37a49bb1830164a6301448bdc24afc4c9dc2a",
-    "size": 97580
+    "sha256": "f7649c516dbc0b81d829e59f278779763d6c9b84649c3be4fbfde5432f58f6b5",
+    "size": 100919
   },
   "crates/nsh-platform-windows/src/scroll.rs": {
     "mode": "100644",
@@ -11031,8 +11636,8 @@
   },
   "crates/nsh-platform-windows/src/selectable_view.rs": {
     "mode": "100644",
-    "sha256": "cff71dfcadaeeca95e8cddda127e718a8c816e7b9d28ffb6d2d4d6d2dc88f84b",
-    "size": 33778
+    "sha256": "e33d3cd4d9779da4d8c4754755c307d7ff117da09b02a20c347836db970cf6a4",
+    "size": 40915
   },
   "crates/nsh-platform-windows/src/session.rs": {
     "mode": "100644",
@@ -11041,18 +11646,18 @@
   },
   "crates/nsh-platform-windows/src/shader.rs": {
     "mode": "100644",
-    "sha256": "be8beb3e9e22c23d4d96aacb5f2c2a9dc498cd686fe5f38a8dffc72091b2af20",
-    "size": 92918
+    "sha256": "597acd5f1206f28739aecaac401d46b4a546468a035ecfb9915c7a84b908bfab",
+    "size": 108232
   },
   "crates/nsh-platform-windows/src/shell.rs": {
     "mode": "100644",
-    "sha256": "f8684b03eca72569ea4c1eec333a22daf1f5266264748ec3c59cb8c3b83e4d6a",
-    "size": 56632
+    "sha256": "8f71ce7dc88a058dea19061e07f93bc3d8527c083a86e0cd58742c525e8d982d",
+    "size": 61939
   },
   "crates/nsh-platform-windows/src/surface.rs": {
     "mode": "100644",
-    "sha256": "495a192f8fb07d94e2665869e09c3e68da9dd9494b9a022b8139880e49966686",
-    "size": 198636
+    "sha256": "694646905e0a08b3c31912b618691c2f866355d98a446ba2072ee55b77861243",
+    "size": 204641
   },
   "crates/nsh-platform-windows/src/synth.rs": {
     "mode": "100644",
@@ -11061,13 +11666,13 @@
   },
   "crates/nsh-platform-windows/src/system.rs": {
     "mode": "100644",
-    "sha256": "1591d3c4fdaba1eb701c75a4262f2f8c059d482d0364bf9c1c733675b667ed8d",
-    "size": 126554
+    "sha256": "de2eb2ddec2ffa92f5c024cd01d19111f19ea1e3567a099de3e6fde895e8c61b",
+    "size": 127120
   },
   "crates/nsh-platform-windows/src/text.rs": {
     "mode": "100644",
-    "sha256": "a3f2080e16183c5c22efe1587a66898a4ea60ce10644c8b926019e22c70b5714",
-    "size": 252851
+    "sha256": "a6c7eb4c51e49ae9b4581c9a390f94e3269e75785e5ab043eb4d28ec89fb7d2e",
+    "size": 310904
   },
   "crates/nsh-platform-windows/src/text/grown.rs": {
     "mode": "100644",
@@ -11076,28 +11681,28 @@
   },
   "crates/nsh-platform-windows/src/text_input.rs": {
     "mode": "100644",
-    "sha256": "552cf6070b07c54393f1d0bc9cf8c8929bdc1557fbbdcb3a33b1e960cf55ac0f",
-    "size": 278127
+    "sha256": "1401f085f7c1e20e8f44cb6e24cfce327caa59f8a87b2176fb8e9ea1224af0a4",
+    "size": 286262
   },
   "crates/nsh-platform-windows/src/transition.rs": {
     "mode": "100644",
-    "sha256": "7f78cd32fb6e891d2cfc531798a3ff38134237cbb4518b103bd12d832aab9691",
-    "size": 13403
+    "sha256": "f5fbb1e63d087c6847155d68299c6758b678a7285d29740183ba143d6c94bd6a",
+    "size": 13802
   },
   "crates/nsh-platform-windows/src/tray.rs": {
     "mode": "100644",
-    "sha256": "f61a10b3701216d8ed108fadc83e2db19372bf3f6994e87d00d4c1c072592e10",
-    "size": 20336
+    "sha256": "6cd809de4ad8d7be61955c1a425c43e79e1b7617310b6272d6a9f2a7882839dc",
+    "size": 21177
   },
   "crates/nsh-platform-windows/src/view.rs": {
     "mode": "100644",
-    "sha256": "c8eb3a5e1b65742980b5a22b29f32fda8021843b0e3ec4bbfc059a6144f222c1",
-    "size": 56464
+    "sha256": "ababb26ba82b4bfc6e6a8c7de165d46774c64a5741100b3d1c2945e43d95f62e",
+    "size": 56559
   },
   "crates/nsh-platform-windows/src/window.rs": {
     "mode": "100644",
-    "sha256": "43785936a88ff04f6dd94bf0ebb1ea0f253e97d40216996aa12c7bf274770ddc",
-    "size": 150173
+    "sha256": "41d4a7da9b5ce05814a3cc7bb78da17bf51cf98ee59b15abc6c019248672ab89",
+    "size": 156981
   },
   "crates/nsh-platform-windows/src/window_close.rs": {
     "mode": "100644",
@@ -11106,8 +11711,8 @@
   },
   "crates/nsh-platform-windows/src/window_state.rs": {
     "mode": "100644",
-    "sha256": "f2747c61f062cb47678f009edf5016c7a4b0a9ecb5a46f2274e2fd185ed0b778",
-    "size": 42177
+    "sha256": "719f39111664038347e1a56f2aefb6ff2b4102ce013050aabf2378d7741065f2",
+    "size": 42839
   },
   "crates/nsh-platform-windows/src/window_state/screens.rs": {
     "mode": "100644",
@@ -11151,8 +11756,8 @@
   },
   "crates/nsh-testing/src/agent.rs": {
     "mode": "100644",
-    "sha256": "4c5d8b1654e835703f190134be935bb53acd5df84011b6d7c0e39cbdb5ac6c7d",
-    "size": 222719
+    "sha256": "36ce46eb403c53d529f6bc2b18289ec3cbe7d6641438121922ba7cc2c4a30135",
+    "size": 232186
   },
   "crates/nsh-testing/src/agent/forward.rs": {
     "mode": "100644",
@@ -11166,8 +11771,8 @@
   },
   "crates/nsh-testing/src/driver.rs": {
     "mode": "100644",
-    "sha256": "87a26933895c6efe52dc02352c154c9b2fad3cfdb3680fd7532a696d72f8a7d9",
-    "size": 46604
+    "sha256": "1287d28af8f4a139ddc74f42e00408c8b4b408fa80519ea30e5fc0e2149d909f",
+    "size": 47772
   },
   "crates/nsh-testing/src/duration.rs": {
     "mode": "100644",
@@ -11201,8 +11806,8 @@
   },
   "crates/nsh-testing/src/headless/keyboard.rs": {
     "mode": "100644",
-    "sha256": "f1ac056343a3001489846879852fc9fdde8acfff4b1955c57be6e16b8f920287",
-    "size": 45125
+    "sha256": "927b5f9f61010317fc41213d9e3be9791e94ac8b8a5ba6ee6e6e40421245835c",
+    "size": 45161
   },
   "crates/nsh-testing/src/headless/live.rs": {
     "mode": "100644",
@@ -11216,8 +11821,8 @@
   },
   "crates/nsh-testing/src/headless/mod.rs": {
     "mode": "100644",
-    "sha256": "d034755f8a9b1dd9e2983dcbb6a8ee402550532a1f35a9aa7e072ba07b7f0893",
-    "size": 380691
+    "sha256": "a3d72f9457f404dc7ba3572d60d9a25db0d6f6856c9c9389dd158825ac853c1e",
+    "size": 384353
   },
   "crates/nsh-testing/src/headless/net.rs": {
     "mode": "100644",
@@ -11256,8 +11861,8 @@
   },
   "crates/nsh-testing/src/headless/windows.rs": {
     "mode": "100644",
-    "sha256": "5b473613b17f9d78901295f9839b97d095cb7a467180bccc1368f7f734a4d064",
-    "size": 35358
+    "sha256": "40af04d6ce45e9f053f0b0e3c6bffcbae2a77c44e06480c7b80ec42060326da4",
+    "size": 35760
   },
   "crates/nsh-testing/src/lib.rs": {
     "mode": "100644",
@@ -11271,8 +11876,8 @@
   },
   "crates/nsh-testing/src/module.rs": {
     "mode": "100644",
-    "sha256": "85afa580cb175f581c2d109098720d21ac221ffd75cee500f7b3cbeca2f79155",
-    "size": 187913
+    "sha256": "c755e15bc5542f9e487c0133543bb94e8cecc26a2bd93eb70b631daf181f33e4",
+    "size": 187923
   },
   "crates/nsh-testing/src/page_host.rs": {
     "mode": "100644",
@@ -11286,8 +11891,8 @@
   },
   "crates/nsh-testing/src/run.rs": {
     "mode": "100644",
-    "sha256": "75ccdedadcc5d823179255891cde745b0891b48e1f62978c437d504f9aea865e",
-    "size": 72543
+    "sha256": "33ceefa61c4a67ae7a1a7b2eb24b81de8b99c2f6535a864ded5c12c6619d3ea9",
+    "size": 74827
   },
   "crates/nsh-testing/src/runner.rs": {
     "mode": "100644",
@@ -11296,13 +11901,13 @@
   },
   "crates/nsh-testing/src/screen.rs": {
     "mode": "100644",
-    "sha256": "38037707c8dc830ea903c8316b685afbe7a9fdbc34576f8b434c997218346593",
-    "size": 240403
+    "sha256": "a45c585c2f42b99f101b94c13f8d8a761eb0ceae54cc882e1bae45affdb93677",
+    "size": 241767
   },
   "crates/nsh-testing/src/selector.rs": {
     "mode": "100644",
-    "sha256": "e91dcb37c5449138f9fd6a70835c6dfb73d87c67cc70df00c6addca8125ba085",
-    "size": 11769
+    "sha256": "1baaf67f5c5feffaa29f9073596b347503328e8ce627b40c9c4f7696c5c8bd01",
+    "size": 11802
   },
   "crates/nsh-testing/src/storage.rs": {
     "mode": "100644",
@@ -11599,6 +12204,16 @@
     "sha256": "1da999a4f1e0e9d477eddaaaced7d3686f49f3f53534c2577581b9dccb23f2c3",
     "size": 131
   },
+  "crates/nsh-testing/tests/testing/edit-order/App.test.tsx": {
+    "mode": "100644",
+    "sha256": "035dea2b7104e5beca27b698f863a3d23eabcb92d30ce84f700bbbfddf7883b3",
+    "size": 664
+  },
+  "crates/nsh-testing/tests/testing/edit-order/App.tsx": {
+    "mode": "100644",
+    "sha256": "35015e8dcb6e5502bb3ade7b64d6e4707ef0e39bd8faf9040a3d22cd865e8415",
+    "size": 675
+  },
   "crates/nsh-testing/tests/testing/embedding/App.test.tsx": {
     "mode": "100644",
     "sha256": "8097806f3ecf3c95b72f95830b5a117b2bb2ec550a22d6120f0806aa5962c230",
@@ -11631,8 +12246,8 @@
   },
   "crates/nsh-testing/tests/testing/field-escape/App.test.tsx": {
     "mode": "100644",
-    "sha256": "7a530e79c84882f02faba36cc3a7ed77064750150fb106e12e03c2d25a2c49d3",
-    "size": 4537
+    "sha256": "9c46b7480e324accc6c666b0353817b8cde1487fd5fdd52b2569c6866d7f1137",
+    "size": 2904
   },
   "crates/nsh-testing/tests/testing/field-escape/App.tsx": {
     "mode": "100644",
@@ -11663,6 +12278,16 @@
     "mode": "100644",
     "sha256": "1bed8b857794863bcb5a8e6e711b9e1b9165110383662df34e4559d28b43de97",
     "size": 120544
+  },
+  "crates/nsh-testing/tests/testing/handler-batch/App.test.tsx": {
+    "mode": "100644",
+    "sha256": "95de5e8434e1c35377e912eadde30522472638136fe3cf7bffb03b2c5d50310e",
+    "size": 536
+  },
+  "crates/nsh-testing/tests/testing/handler-batch/App.tsx": {
+    "mode": "100644",
+    "sha256": "e113d39ae0e00204c0f475dd61befd3fbfef8fe2c582619299b5ffbfe4fb2a21",
+    "size": 1031
   },
   "crates/nsh-testing/tests/testing/header-hit/App.test.tsx": {
     "mode": "100644",
@@ -11836,13 +12461,33 @@
   },
   "crates/nsh-testing/tests/testing/input-target/gpui/Input.test.tsx": {
     "mode": "100644",
-    "sha256": "f68affb29c8c5fad261ae1157d6486b51aef9c9f070c18a36d8210ff90836b89",
-    "size": 1268
+    "sha256": "2fdda923dd8674222a2058256b03833e4ef999f26ab038d955aa27fd3826649e",
+    "size": 1416
   },
   "crates/nsh-testing/tests/testing/input-target/gpui/Input.tsx": {
     "mode": "100644",
     "sha256": "8d0e02bf08b6134058de537e10acc836af6cdfac9dee95e25c4c797512722df5",
     "size": 716
+  },
+  "crates/nsh-testing/tests/testing/input-target/gpui/Press.test.tsx": {
+    "mode": "100644",
+    "sha256": "d4a3824780711eb667474390a25a708f0ae23bda8401478e55daf2038bb7c0f8",
+    "size": 878
+  },
+  "crates/nsh-testing/tests/testing/input-target/gpui/Press.tsx": {
+    "mode": "100644",
+    "sha256": "2b34e74245b7dec12792b9f8bf09f67df2a7bbe3fbb1e2dff42a2f1cc838f2af",
+    "size": 375
+  },
+  "crates/nsh-testing/tests/testing/input-target/gpui/PressBlur.test.tsx": {
+    "mode": "100644",
+    "sha256": "9e602d192f6aee2aab983b9a69e85066915b5cc32c5bf5367a7ca19366b12e97",
+    "size": 469
+  },
+  "crates/nsh-testing/tests/testing/input-target/gpui/PressBlur.tsx": {
+    "mode": "100644",
+    "sha256": "47b5c1831e47d4163919fc7809e7851076d593bc338fa8bd4f4d870a4297180e",
+    "size": 777
   },
   "crates/nsh-testing/tests/testing/lifecycle/App.test.tsx": {
     "mode": "100644",
@@ -11881,8 +12526,8 @@
   },
   "crates/nsh-testing/tests/testing/main.rs": {
     "mode": "100644",
-    "sha256": "4ee63db876caf14eeee5ea496c311418d57af7ff858031fd5292de7c52cf0b8f",
-    "size": 42163
+    "sha256": "00c0edcd106e18a22e833a354ea544124ac98c789c0d44c571090ecd87c3823e",
+    "size": 45373
   },
   "crates/nsh-testing/tests/testing/menu-keys/App.test.tsx": {
     "mode": "100644",
@@ -12129,6 +12774,16 @@
     "sha256": "ba278d34a82da9f5e01fb715a836f29508d7cb93d355298560d3eff4fbdb1cf8",
     "size": 2503
   },
+  "crates/nsh-testing/tests/testing/return-composition/App.test.tsx": {
+    "mode": "100644",
+    "sha256": "12df12078dcf56230607b4604c0b2dbf56564af554daaf203c1759e4c6c46b88",
+    "size": 682
+  },
+  "crates/nsh-testing/tests/testing/return-composition/App.tsx": {
+    "mode": "100644",
+    "sha256": "2c788fab2cf97e2a7bf1ba7d629365d06bd821a13dd4ece0733249c6c78a2de7",
+    "size": 304
+  },
   "crates/nsh-testing/tests/testing/scroll-by/App.test.tsx": {
     "mode": "100644",
     "sha256": "c705c7f4fc9f0d39141968eef0cc5d68ad6a09f6c7708a6f0ff2099404e227df",
@@ -12228,6 +12883,26 @@
     "mode": "100644",
     "sha256": "c33ff989f5c56cc123f0b50f6307011aa914b504d06d36f3f357674fe88f32b5",
     "size": 490
+  },
+  "crates/nsh-testing/tests/testing/sheet-focus/App.test.tsx": {
+    "mode": "100644",
+    "sha256": "7fd26486e054ebb8ab260fa9cbb3349fecb6e5236b38a47daeb71e1ec76deadf",
+    "size": 1062
+  },
+  "crates/nsh-testing/tests/testing/sheet-focus/App.tsx": {
+    "mode": "100644",
+    "sha256": "f416e55dd92fb90ff6ae3fba194885740b291f0b96200b0127db3448ea727ef7",
+    "size": 1399
+  },
+  "crates/nsh-testing/tests/testing/slow-host/App.test.ts": {
+    "mode": "100644",
+    "sha256": "4dc5124435bc9de59fe5acd117396ada933d1869afaa49ac003d4b60f7ad7bf1",
+    "size": 491
+  },
+  "crates/nsh-testing/tests/testing/slow-host/App.tsx": {
+    "mode": "100644",
+    "sha256": "9fb0993c77a4c1af7ac06de16454fd56dff3b9fed5479445691d56ca59638f7b",
+    "size": 77
   },
   "crates/nsh-testing/tests/testing/sticky-list/App.test.tsx": {
     "mode": "100644",
@@ -12621,8 +13296,8 @@
   },
   "crates/nsh-updater/src/lib.rs": {
     "mode": "100644",
-    "sha256": "bf5bdf14db0466f1a41bb674faeda3c436ef6bb0937a0b4a589160af133ab2b8",
-    "size": 91351
+    "sha256": "aff1943f437e78d88e2ea48bafa065f64978161ca0f2029925efaa9cbbaeac79",
+    "size": 98258
   },
   "crates/nsh-windows-app/Cargo.toml": {
     "mode": "100644",
@@ -12661,8 +13336,8 @@
   },
   "crates/nsh-windows-host/src/lib.rs": {
     "mode": "100644",
-    "sha256": "969f4752b3a2daac40e10a1e08cd08aa8b4ec8c62f609c6f627f1dcfdbbbdd6c",
-    "size": 6056
+    "sha256": "5191a64b48170c3b4be5c1d18a7372c3b495d840f5be5d39f7f2e99e6e56d06b",
+    "size": 6309
   },
   "crates/nsh-windows-host/src/main.rs": {
     "mode": "100644",
@@ -12751,13 +13426,13 @@
   },
   "docs/dev/animation.md": {
     "mode": "100644",
-    "sha256": "a617e45ef52eb1f2e3ff078868959a01bd0a090c15c219437309c2295626776c",
-    "size": 28689
+    "sha256": "61cceb0f4d948e5c2c1e54a977c7f79caac7884eecb0032b23569af045d6ce9e",
+    "size": 29138
   },
   "docs/dev/api-naming.md": {
     "mode": "100644",
-    "sha256": "f92dd9f3d4ff5b15e2fbbd5063c2fa8a31ff91b3a1747c29d269688fe5ab3d98",
-    "size": 286516
+    "sha256": "137c4b10ba5660f86d7cc89a81675ceb329ab5f6ab22ea993bacd86dfe85758b",
+    "size": 286583
   },
   "docs/dev/architecture.md": {
     "mode": "100644",
@@ -12781,8 +13456,8 @@
   },
   "docs/dev/commands.md": {
     "mode": "100644",
-    "sha256": "ebf1edc7c94362c3b666f8f9b9e093ae1a16b8bd713aa4c86947a045b614f7fb",
-    "size": 14984
+    "sha256": "8379935f675389f7687ceaffbc1d10a2d2d3c747aafaa26da358fc121bcb9119",
+    "size": 15173
   },
   "docs/dev/compatibility.md": {
     "mode": "100644",
@@ -12791,8 +13466,8 @@
   },
   "docs/dev/components.md": {
     "mode": "100644",
-    "sha256": "b78d6dd3d6b4c7c011513b8fbda38e7f2054e37efcbc70345806e643e8120691",
-    "size": 195668
+    "sha256": "7b40b91668b27180fa68b5f171d0e8adfc2b23aedc9530c8196245feb1e36a1c",
+    "size": 195816
   },
   "docs/dev/data-table.md": {
     "mode": "100644",
@@ -12806,8 +13481,8 @@
   },
   "docs/dev/dock.md": {
     "mode": "100644",
-    "sha256": "2ff0c45f94f85c672887fc1dcaa415fac98d253723f206c91e26a6788cd7f592",
-    "size": 30053
+    "sha256": "e49851b172f0a616b3b0a44e69c1b178e8c98793c3f5d23867480e884351a5b9",
+    "size": 30108
   },
   "docs/dev/editor.md": {
     "mode": "100644",
@@ -12816,18 +13491,18 @@
   },
   "docs/dev/elements.md": {
     "mode": "100644",
-    "sha256": "7f59c79f5e4bc53664fb99c4f5f38dc3ee00046fb0487189220642bc107d17d7",
-    "size": 117329
+    "sha256": "d560643fcdbcea69db5dc7740ea3a343b882e60cf36b4712ed73532ff92ff117",
+    "size": 117323
   },
   "docs/dev/embedding.md": {
     "mode": "100644",
-    "sha256": "f39b3777947df7814ea1ce27ecf61eb27b61549289f335eace7fc36bca7cd691",
-    "size": 61650
+    "sha256": "ff7b4001b90ebeab33625c390dae5a38bd2adb336d6098c61ef6d8adbf4bfe9b",
+    "size": 61721
   },
   "docs/dev/engineering.md": {
     "mode": "100644",
-    "sha256": "432def83d7d6a8ec661083a5462e60c6ddea40ee4f349fe2f5a64b3cd332d0e1",
-    "size": 22107
+    "sha256": "3ddcb8639287aa4ee361a2c6dcc6548a54aad1dcb847a4bc3cfea9474a8ccb4f",
+    "size": 22673
   },
   "docs/dev/extensions.md": {
     "mode": "100644",
@@ -12851,13 +13526,13 @@
   },
   "docs/dev/gpu-views.md": {
     "mode": "100644",
-    "sha256": "ad47e818223d7fbdb8441024054ec74258938d14ca727af36f9d160b92245310",
-    "size": 11768
+    "sha256": "1cd54426f34bfc378ef013c27cedd8282d5e29dcdf36eae3382a0f4f1e46e3b2",
+    "size": 11890
   },
   "docs/dev/gpui.md": {
     "mode": "100644",
-    "sha256": "bd45a70820fb6d27d3bfcfec4bec8bd3b0fd82a0b10d27b4a985a90d9ec52bc3",
-    "size": 64347
+    "sha256": "d44525c4f725bfb2e108e249207fac84e121588d68c72c142081402e489945c7",
+    "size": 65023
   },
   "docs/dev/image-loading-design.md": {
     "mode": "100644",
@@ -12866,8 +13541,8 @@
   },
   "docs/dev/images.md": {
     "mode": "100644",
-    "sha256": "65cc250f813b71aa2883beb867dd5a5e520efddd3e44245a00bfb2a6f760cfd7",
-    "size": 37852
+    "sha256": "9f4f76120606220e37ad65d0a1398a7829926e9e205ed0f0e0dcabc8f1f87760",
+    "size": 38381
   },
   "docs/dev/js-modules.md": {
     "mode": "100644",
@@ -12876,13 +13551,13 @@
   },
   "docs/dev/linux.md": {
     "mode": "100644",
-    "sha256": "bf6702571de1035a536c50a816d0130fb815559ef103ac24b3e578255bedbc52",
-    "size": 68562
+    "sha256": "7247b8a24c3d0a28341e9dadfbf3b1ada04c7b5f273a5155e9ed67954f60d886",
+    "size": 68948
   },
   "docs/dev/macos.md": {
     "mode": "100644",
-    "sha256": "b84f392854efdb8907cdc1b480b58e2f9aabbb8c3848f8c92e305df878da81a8",
-    "size": 133550
+    "sha256": "6076eaebb3d7f8b08e5e0fc9f7e0a86e82f3162cb746826653cd132a952c251c",
+    "size": 135822
   },
   "docs/dev/native-pipeline.md": {
     "mode": "100644",
@@ -12891,13 +13566,13 @@
   },
   "docs/dev/performance.md": {
     "mode": "100644",
-    "sha256": "ebe069159ede81765470b944f6db8b42a6fb097abac4705cdaed1c34afaac310",
-    "size": 240215
+    "sha256": "b5c64de0c13daa3def90f9cde1dcd88db3ecb6345d5ffca8ebcb9316fb7c7a61",
+    "size": 247447
   },
   "docs/dev/pitfalls.md": {
     "mode": "100644",
-    "sha256": "8e3a2b0fe21640411bfa4aad49304110d897c4aad15ea612958148cf0943b759",
-    "size": 147975
+    "sha256": "c560da0805afe3083205d945c477591e0ac65ea188958c3d6ef40e0502d39ab4",
+    "size": 151217
   },
   "docs/dev/platforms.md": {
     "mode": "100644",
@@ -12906,8 +13581,8 @@
   },
   "docs/dev/reactive-components.md": {
     "mode": "100644",
-    "sha256": "8df12e06dc15bd86c4ae5a3b61efd715512dabbab1c38bebf18d2c09b398eff5",
-    "size": 24921
+    "sha256": "030f8c2a451c456353d4a3f8b1aea325b616ecb7f2697399b3938148ab013f52",
+    "size": 24919
   },
   "docs/dev/repository-map.md": {
     "mode": "100644",
@@ -12916,8 +13591,8 @@
   },
   "docs/dev/rich-editor.md": {
     "mode": "100644",
-    "sha256": "3924a69afff4310d765d6deda77a78a5306629bbd45de262ca3595a8ab31b797",
-    "size": 70673
+    "sha256": "cb93653b25abc75ba13c031666c13ec49a67eddf9e74026a9ea610c9a456428f",
+    "size": 71589
   },
   "docs/dev/rust-classes.md": {
     "mode": "100644",
@@ -12936,13 +13611,13 @@
   },
   "docs/dev/scrolling-and-lists.md": {
     "mode": "100644",
-    "sha256": "f979a5c76447f19f41d4645073494c6353a81b716e519942ef9282181a9e0014",
-    "size": 29707
+    "sha256": "92b3881fa59dea0a3f6926a46ccf50b177cbb3bd2c3aecfe661dd9dbd8902b66",
+    "size": 30817
   },
   "docs/dev/shaders.md": {
     "mode": "100644",
-    "sha256": "31ad4840d91962f57d4d5718d944fde1c5be8c173dedf80cd222ff78f560bc41",
-    "size": 55343
+    "sha256": "8c7112f1e0d7a78765079c563add7b68268132988e6f30a1f8bdc3a0e428722b",
+    "size": 55557
   },
   "docs/dev/signed-packages.md": {
     "mode": "100644",
@@ -12951,8 +13626,8 @@
   },
   "docs/dev/styles.md": {
     "mode": "100644",
-    "sha256": "f516c8706c62ffe3e05f31a245df3c8525f0a3022b5a6f6b9ae43a197342157a",
-    "size": 75189
+    "sha256": "fc53534071cda2ea8975d8c5080979a864fe34f37f529c2444b9c02d6e6eb275",
+    "size": 75561
   },
   "docs/dev/text-view.md": {
     "mode": "100644",
@@ -12966,13 +13641,13 @@
   },
   "docs/dev/tooling.md": {
     "mode": "100644",
-    "sha256": "82f120807c4cbcd80102e4a237d7e2f92312c34ae6bd2a6f25e2ee1d75a24b2a",
-    "size": 160970
+    "sha256": "2a373893968099dc5ef9272758f45be4049dc6fb9c3d4b7897a72e4db69efb85",
+    "size": 164966
   },
   "docs/dev/tui.md": {
     "mode": "100644",
-    "sha256": "f6dfd8db816574e962de18d68cf7e5fdd2e96fa228fd12e18e5e54f4c30387f5",
-    "size": 123265
+    "sha256": "f6737e83b14804d43c316c5be635dc9441dc119f223e2d8d71b8b17bf2e30685",
+    "size": 123425
   },
   "docs/dev/updater.md": {
     "mode": "100644",
@@ -12981,8 +13656,8 @@
   },
   "docs/dev/web.md": {
     "mode": "100644",
-    "sha256": "3e0298f1c39fdb0272256dc56a2a3bf647166c961d3ff1f9a98b30ff18f25776",
-    "size": 137818
+    "sha256": "273407089ab52aa172b163717d50337c0f4c2684829351b727c33ca61aa0972a",
+    "size": 138898
   },
   "docs/dev/window-model.md": {
     "mode": "100644",
@@ -12991,8 +13666,8 @@
   },
   "docs/dev/windows.md": {
     "mode": "100644",
-    "sha256": "f7849b9d43e8776cdf2256db9dd7d9ab7f9dd84d57992403f462cff7a83b636c",
-    "size": 101109
+    "sha256": "66228811c57acde4af74369d59e6ea03bb4b6c816354b548a8e675d3a7019420",
+    "size": 105722
   },
   "docs/dev/workflow.md": {
     "mode": "100644",
@@ -13261,8 +13936,8 @@
   },
   "examples/embed-gpui/Cargo.lock": {
     "mode": "100644",
-    "sha256": "6ab4322b9edb959517b3409fd4a12082ce79a1c5a554853b249f7bb308a666dd",
-    "size": 326039
+    "sha256": "47ebc75033e8d3a641cbc9ce19704ddf81ed37dfa93695d02a6692b4f35dcb49",
+    "size": 326780
   },
   "examples/embed-gpui/Cargo.toml": {
     "mode": "100644",
@@ -13941,8 +14616,8 @@
   },
   "examples/gallery/demos/EmojiPickerDemo.tsx": {
     "mode": "100644",
-    "sha256": "10b70907c78ec4302504739fafe3aee26892d2a1cb32c0a06aeb3fa3c6b52420",
-    "size": 8330
+    "sha256": "1362c84ca6eff163dd79006192545e346fb5e403c566090714c4cb178b681e37",
+    "size": 8351
   },
   "examples/gallery/demos/Form.tsx": {
     "mode": "100644",
@@ -14051,8 +14726,8 @@
   },
   "examples/gallery/demos/RichEditorDemo.tsx": {
     "mode": "100644",
-    "sha256": "bded4783da4080928a7f966151c71053e277b65482dbe79cd0b425fd8ee29345",
-    "size": 17891
+    "sha256": "d3f33d4d62cee579c93015d2c776d1ac6856e2f519c99913ab53b476a0695849",
+    "size": 17916
   },
   "examples/gallery/demos/RichEditorLink.tsx": {
     "mode": "100644",
@@ -14061,8 +14736,8 @@
   },
   "examples/gallery/demos/RichEditorUi.tsx": {
     "mode": "100644",
-    "sha256": "a5daa1b39f53600c3f5a0c335ed3a595df4963b4e96a3356e22dfcdd019a1030",
-    "size": 4283
+    "sha256": "31e60f9da4c28c5d56062fd60f55959b7b9c96833918498da5065d620c338444",
+    "size": 4320
   },
   "examples/gallery/demos/Scrolling.tsx": {
     "mode": "100644",
@@ -14156,8 +14831,8 @@
   },
   "examples/gallery/demos/ToggleDemo.tsx": {
     "mode": "100644",
-    "sha256": "766023ef29f0ba13f1f9922fcd3ebd5354d1ce7fbcf2ec5f0f2fd7a12f96c8d6",
-    "size": 21758
+    "sha256": "24582412dde0a2a3eaecc8d8265b0df921f0b99a335aeb15dbaaae6402bd2fa7",
+    "size": 21779
   },
   "examples/gallery/demos/ToolbarDemo.tsx": {
     "mode": "100644",
@@ -14914,6 +15589,11 @@
     "sha256": "7e4e346e4706ed6fc5a1e1e454a2c6ecf026c1b340b4ed4fae22ad7c84df0616",
     "size": 2700
   },
+  "examples/gallery/tests/fixtures/rich-editor-outer-scroll.tsx": {
+    "mode": "100644",
+    "sha256": "a9fa85d4c5f002f51e96c70af8d289f2d09ad2fcabe034f731df5fe392a4b953",
+    "size": 951
+  },
   "examples/gallery/tests/fixtures/rich-editor-paste-hooks.tsx": {
     "mode": "100644",
     "sha256": "857fac9ac5539e73430203c51035459f0a76aab0cbee7738581d8c9a52175676",
@@ -14988,6 +15668,11 @@
     "mode": "100644",
     "sha256": "706e4e6b426eb7a452225aed2ce80389c9a8b41e81858ec6fd523de62f9e8bc8",
     "size": 935
+  },
+  "examples/gallery/tests/fixtures/submenu-item-trigger.tsx": {
+    "mode": "100644",
+    "sha256": "ff4acf2d046a92aadaf9b677735ba9da43e469d6afb8b1a9f0d3074e3f36b76b",
+    "size": 1760
   },
   "examples/gallery/tests/fixtures/tabs-orientation.tsx": {
     "mode": "100644",
@@ -15334,6 +16019,11 @@
     "sha256": "e7e472c0f70e24b2a4c5b1fd6f2e30b933f3363c6399f958df58293a418d09e3",
     "size": 1364
   },
+  "examples/gallery/tests/rich-editor-outer-scroll.test.tsx": {
+    "mode": "100644",
+    "sha256": "1831a58db6ebe75a7d1d4bdfbc1f642094ba55e5208c7bed9e35b0fe23c8672f",
+    "size": 1019
+  },
   "examples/gallery/tests/rich-editor-paste-hooks.test.tsx": {
     "mode": "100644",
     "sha256": "47a60aeedc2266f6fc078ff431ba39202236e9ee82e52d277bc4ab8fe8df35ea",
@@ -15449,6 +16139,11 @@
     "sha256": "506d63a98c2c0c2236aa7e72d6ede69f8084f76ec1efbed0a7fdca46b6e71ab8",
     "size": 1549
   },
+  "examples/gallery/tests/submenu-item-trigger.test.tsx": {
+    "mode": "100644",
+    "sha256": "0024d2192f7658586b1879d58dcd2b7811a73390e163b6253fa6d59aa782710a",
+    "size": 1606
+  },
   "examples/gallery/tests/tabs-orientation.test.tsx": {
     "mode": "100644",
     "sha256": "569df02cf99d3dc4ad3945db3d4ad92d5dd80c10ddf1430cf56bddd614571511",
@@ -15488,6 +16183,11 @@
     "mode": "100644",
     "sha256": "70b24c6c89e44ecf58ee0ab6882d1ea063d357a1bb6a6cd7c2dead010034c8a3",
     "size": 2332
+  },
+  "examples/gallery/tests/tool-tooltips.test.tsx": {
+    "mode": "100644",
+    "sha256": "7136807d8ca820864a6d5026a3ade05519707bc3e1a85b43ffca594848abe277",
+    "size": 1703
   },
   "examples/gallery/tests/toolbar.test.tsx": {
     "mode": "100644",
@@ -15731,8 +16431,8 @@
   },
   "examples/nsh-gallery-ui/emoji.tsx": {
     "mode": "100644",
-    "sha256": "ff28f3eded39ac6cbbbe6e653de89e6b62e370838813790eb3491440031dd0fb",
-    "size": 10156
+    "sha256": "47300ca92f7a439fc8ad2ec15caebfef48b0e4874f96d652d753201a67ae3baa",
+    "size": 10201
   },
   "examples/nsh-gallery-ui/finishes.json": {
     "mode": "100644",
@@ -15746,8 +16446,8 @@
   },
   "examples/nsh-gallery-ui/index.tsx": {
     "mode": "100644",
-    "sha256": "ef13c912134c4d8e4421b5cd895923bf99fd277933619717656b50aa7ca5003b",
-    "size": 28584
+    "sha256": "e7c110b5bce88933477961c7dcc7ece7f72b7c72d63e594e3607c5450153225a",
+    "size": 27122
   },
   "examples/nsh-gallery-ui/look/button.ts": {
     "mode": "100644",
@@ -15898,6 +16598,11 @@
     "mode": "100644",
     "sha256": "7ab1a3f243137e652487b9b078bea010ea30ceedbeb49233aade22dfa6f1a8b4",
     "size": 11714
+  },
+  "examples/nsh-gallery-ui/tip.tsx": {
+    "mode": "100644",
+    "sha256": "937b0d288436a1d58b1d5e196537a08e81b1c418d949952ef6f1d5bbd011e9fe",
+    "size": 1760
   },
   "examples/nsh-gallery-ui/tree.tsx": {
     "mode": "100644",
@@ -16261,8 +16966,8 @@
   },
   "skills/nsh/references/tooling.md": {
     "mode": "100644",
-    "sha256": "1b5ecdcc603ee106c11b45642fcba66d7b4c74f7559b311c3515bb0323776903",
-    "size": 24158
+    "sha256": "9fff4cb91433b42bede952b4953234cf8d1ac44065ecb45c3fa70fe874435a48",
+    "size": 24861
   },
   "skills/nsh/references/tsx-recipe.md": {
     "mode": "100644",
@@ -16271,8 +16976,8 @@
   },
   "skills/nsh/references/tsx.md": {
     "mode": "100644",
-    "sha256": "e10d6c76a9a4dea4dc0e2b755a55a4f1746ae0af2e8e3220cd78d8a4cc5b0c5c",
-    "size": 35672
+    "sha256": "50685f8fa2d941651c4612948849da2e31a0f48bc7558b365a9525ae2d165463",
+    "size": 35773
   },
   "tests/compat/cases/android/App.tsx": {
     "mode": "100644",
@@ -16691,8 +17396,8 @@
   },
   "tests/compat/cases/base/base-rich-editor-session.tsx": {
     "mode": "100644",
-    "sha256": "b7c8fecd8cebdddc08c8cf7265ed9d4bd8aebb5aac7f953f7cc5161bb0202128",
-    "size": 10143
+    "sha256": "769fdd6c4f072e8bc4fc7d35256e14edaacd1230f06f7709b33d5635f2359a37",
+    "size": 10520
   },
   "tests/compat/cases/base/base-rich-editor-table-full-width.tsx": {
     "mode": "100644",
@@ -16926,8 +17631,8 @@
   },
   "tests/compat/cases/base/script.txt": {
     "mode": "100644",
-    "sha256": "14e1d692c10996ba2b65dd66f0bae65f397d6708ad2a72febed4a733015dafb1",
-    "size": 217120
+    "sha256": "05011f82d63811541b901dfc9ac38e07c09bb6008e779625674a1c07d6607493",
+    "size": 217177
   },
   "tests/compat/cases/base/slider-direction/App.test.tsx": {
     "mode": "100644",
@@ -17106,8 +17811,8 @@
   },
   "tests/compat/cases/core/core-loading.tsx": {
     "mode": "100644",
-    "sha256": "26857a70b4bcb1daad6de59a5efebf34590f81166c743d2ec11b9b69976210dd",
-    "size": 1856
+    "sha256": "4d7209f8b59518cc4f61bc16e30d7b080ea3d31b0e120447fb41f8506c68604b",
+    "size": 2449
   },
   "tests/compat/cases/core/core-motion.tsx": {
     "mode": "100644",
@@ -17131,8 +17836,8 @@
   },
   "tests/compat/cases/core/core-reactive.tsx": {
     "mode": "100644",
-    "sha256": "bcde98c407709730db5a6d2a620f01f322804d9184f0f727626034660ad2f5d3",
-    "size": 2171
+    "sha256": "5e3558691acb92839a300a3d4015c9266ec9c94cc4f0cd8c53328b20e12d1954",
+    "size": 2643
   },
   "tests/compat/cases/core/core-ref.tsx": {
     "mode": "100644",
@@ -17191,8 +17896,8 @@
   },
   "tests/compat/cases/core/script.txt": {
     "mode": "100644",
-    "sha256": "1b3bbae846baf3421d2c33f51424e85be5c75bf1f7a62343811d6b7802a3e1c5",
-    "size": 16052
+    "sha256": "cfcf11e3cc5975afaeb0fdbd01280a5b78d2b18c4f10280b2270c84e270cdac9",
+    "size": 16176
   },
   "tests/compat/cases/core/shaders-available.tsx": {
     "mode": "100644",
@@ -17366,8 +18071,8 @@
   },
   "tests/compat/cases/events/events-touch.tsx": {
     "mode": "100644",
-    "sha256": "af366a7f9f1115ca567a09f851decffba8f1f856af19b55892b1823c7b850f39",
-    "size": 4122
+    "sha256": "32208c1fa834834c9de2e2733c0d2f30ac59393026764f22ac6c64f795bda4b0",
+    "size": 4430
   },
   "tests/compat/cases/events/nsh.json": {
     "mode": "100644",
@@ -17376,8 +18081,8 @@
   },
   "tests/compat/cases/events/script.txt": {
     "mode": "100644",
-    "sha256": "c24701272a5145062049a772a4e7c9ce395e70be2f3b45849c15d4f4ac3434c5",
-    "size": 17926
+    "sha256": "9147d5d7b48f2c7e4d91d7504483165ff524c6c8982364298a9bdd50c593b3f8",
+    "size": 18320
   },
   "tests/compat/cases/layout/App.tsx": {
     "mode": "100644",
@@ -18031,8 +18736,8 @@
   },
   "tests/compat/cases/terminal/mod-device-terminal.tsx": {
     "mode": "100644",
-    "sha256": "b4fa40dc5321b8d0058aa087e0883f63506fd4c7ea0b5412eae12f1a6085f55c",
-    "size": 752
+    "sha256": "f77ada1f735636754eb04b3686582be65e5d7e9e580ca75506156bfe04bbc361",
+    "size": 873
   },
   "tests/compat/cases/terminal/nsh.json": {
     "mode": "100644",
@@ -18041,8 +18746,8 @@
   },
   "tests/compat/cases/terminal/script.txt": {
     "mode": "100644",
-    "sha256": "485703c94ac7a9f312d0155c9920fee438dfcc5b0b4d3431d4ca8f01cfa6aa5f",
-    "size": 1181
+    "sha256": "1cf8ec48eec5b7c1f7d47f18d539029c2ed52c871854a3a244166fe50f873d18",
+    "size": 1259
   },
   "tests/compat/cases/terminal/style-device-variants.tsx": {
     "mode": "100644",
@@ -18081,8 +18786,8 @@
   },
   "tests/compat/cases/web/script.txt": {
     "mode": "100644",
-    "sha256": "8c3daa52af73be8b4a6992783be7d97c60686f1150c3ae0a6305b3f670b00d44",
-    "size": 14448
+    "sha256": "65dcb9e4089d3f11aa1f6b59adebe3d60c8c9c2f8288f58587a8c2f1a7914a4b",
+    "size": 14482
   },
   "tests/compat/cases/web/web-blob.tsx": {
     "mode": "100644",
@@ -18096,8 +18801,8 @@
   },
   "tests/compat/cases/web/web-encoding.tsx": {
     "mode": "100644",
-    "sha256": "2ce2ca7933e1a6d464d07d5e1bc3ee77d35f6d7748917d073bd2460c8479ab79",
-    "size": 5039
+    "sha256": "a56e48944dc932bdd91e3bafaeb5df40b7461520a93de150121c8770cd8e31cd",
+    "size": 5238
   },
   "tests/compat/cases/web/web-events.tsx": {
     "mode": "100644",
@@ -18253,6 +18958,26 @@
     "mode": "100644",
     "sha256": "da678f289b88f8a3e20d5506246d02ba32bedaaedb21c52fcaabfdf1357789a7",
     "size": 366
+  },
+  "tests/web/by-name/App.tsx": {
+    "mode": "100644",
+    "sha256": "6fdf545e33c5aab77710d22999aaaa45067259a2f21f75797adcd999d782f8bd",
+    "size": 451
+  },
+  "tests/web/by-name/native/Cargo.toml": {
+    "mode": "100644",
+    "sha256": "a246ebee7c555665c1a78cce8acd3803588b6ecb9285f2a9bb592ef4c9d1bb6b",
+    "size": 363
+  },
+  "tests/web/by-name/native/src/lib.rs": {
+    "mode": "100644",
+    "sha256": "7ac1d62bc791f8c47ef2d44c6ddebf330369552c6f8ef1c13c4447876b6f1c6f",
+    "size": 810
+  },
+  "tests/web/by-name/nsh.json": {
+    "mode": "100644",
+    "sha256": "c2f63172b65e36f9c02c4dc3cf3fa9f6e50a6d03adca77f8ea00992847d3d45b",
+    "size": 87
   },
   "tests/web/gpu-view/App.tsx": {
     "mode": "100644",
@@ -18516,8 +19241,8 @@
   },
   "website/demos/el-rich-editor.tsx": {
     "mode": "100644",
-    "sha256": "0922a5af06b84e5b72730451069a0dd93ed59ec803ea71fe8e8fee44014653c9",
-    "size": 4831
+    "sha256": "9e50b211ebd1babdcbfd5f283d592237af76b051c4c6c5d42dca291f13df6085",
+    "size": 4845
   },
   "website/demos/el-safe-area.tsx": {
     "mode": "100644",
@@ -18756,8 +19481,8 @@
   },
   "website/docs/animation.md": {
     "mode": "100644",
-    "sha256": "aaf6d881028f33ab69867736db786427e07f7159efea8866ca003f5defa2fb90",
-    "size": 58154
+    "sha256": "4ac635046a6f56e9b499ad52608f18e0f9e6151f0286f24a791273f59d80a9dc",
+    "size": 58157
   },
   "website/docs/app-updates.md": {
     "mode": "100644",
@@ -18776,8 +19501,8 @@
   },
   "website/docs/cli.md": {
     "mode": "100644",
-    "sha256": "ff7fd9da769101a904f2be25466e2c0dee582d4972d9a38cb822360f5697196f",
-    "size": 55679
+    "sha256": "339648cf7d4056a52ec8b3613c9cdcbc34cddc505848456306954f31390460f6",
+    "size": 56844
   },
   "website/docs/coding-guides.md": {
     "mode": "100644",
@@ -18801,13 +19526,13 @@
   },
   "website/docs/dev-server-and-debugging.md": {
     "mode": "100644",
-    "sha256": "b140695c0d1eab45b67c30c6c816db820c54f08ae06128f8653b1e10cdb8940e",
-    "size": 23135
+    "sha256": "85816b8a642fc14b1bb2175936713afe7c3c32c02d5847ad416d369cc42e3e7c",
+    "size": 23373
   },
   "website/docs/device-and-environment.md": {
     "mode": "100644",
-    "sha256": "eb5391ba2cd080bf074da0a04227a932b7082ec463b2bca6cde204904f35a2b0",
-    "size": 43672
+    "sha256": "8f24160c92e238aba9de1de8d2c543ccb91ca110075b37125fa252637ea60eb6",
+    "size": 43786
   },
   "website/docs/embedding.md": {
     "mode": "100644",
@@ -18821,8 +19546,8 @@
   },
   "website/docs/fonts.md": {
     "mode": "100644",
-    "sha256": "58db59c35c8c908899b2667506217ed2f2bffb1fb4a1525299a2b913d751325a",
-    "size": 13923
+    "sha256": "418c8b2d1efdcb48f263ee9ea18682860c160579a7c16d21d9c5a1310c7b0d18",
+    "size": 14000
   },
   "website/docs/forms-and-keyboard.md": {
     "mode": "100644",
@@ -18901,8 +19626,8 @@
   },
   "website/docs/native-components.md": {
     "mode": "100644",
-    "sha256": "81f593683fd7009404e03e1c7b169f5c5932a9c80c08943ec3b6b4dac5f0d0c0",
-    "size": 36714
+    "sha256": "742466b813027742428565586446afabbf7a885f94637f9cc752c0153dcf17cd",
+    "size": 37147
   },
   "website/docs/navigation.md": {
     "mode": "100644",
@@ -18931,8 +19656,8 @@
   },
   "website/docs/packaging.md": {
     "mode": "100644",
-    "sha256": "eb25f049ca8cafed10735bb7432ad7d660af9d968571317245dab2de08c2e85a",
-    "size": 90037
+    "sha256": "9306df31966769146fe1eb4f14bf449ab56a21e7ab9a03ebd73694504da77690",
+    "size": 89802
   },
   "website/docs/performance-report.md": {
     "mode": "100644",
@@ -18976,8 +19701,8 @@
   },
   "website/docs/rust.md": {
     "mode": "100644",
-    "sha256": "c67fdf9267f7dd68a4ec843f0af0febcd6d51706cb66fb4c859e2b5d457d9cca",
-    "size": 40849
+    "sha256": "f619136eb552752e7971d07fe1573bf91b19a439e5e6321f8d5d098f60e19b17",
+    "size": 40896
   },
   "website/docs/sandbox-and-capabilities.md": {
     "mode": "100644",
@@ -18996,8 +19721,8 @@
   },
   "website/docs/styling.md": {
     "mode": "100644",
-    "sha256": "9d30ee3875dde725a38cfa8f06845cb52f84831d7fff4b41134920f1e2259916",
-    "size": 38813
+    "sha256": "c57e221d4fb4b9e66e7645da2c59f3ed45f7b8ced57c4d0307f159a0144bbe3c",
+    "size": 38822
   },
   "website/docs/tailwind.md": {
     "mode": "100644",
@@ -19006,8 +19731,8 @@
   },
   "website/docs/testing-and-trace.md": {
     "mode": "100644",
-    "sha256": "f843264a6fd36e16eaf28d99c65c25c11d7366565251fb951154a3d9a2c17254",
-    "size": 92475
+    "sha256": "72e922b02b28293b45b973d8a24e7f08df1593e86d01c9632a22ed4d37c3be96",
+    "size": 95616
   },
   "website/docs/text.md": {
     "mode": "100644",
@@ -19016,18 +19741,18 @@
   },
   "website/docs/touch-and-gestures.md": {
     "mode": "100644",
-    "sha256": "aade5c6c6b51d2693bb1b27a03044955580b5be8b1e4911946b1fed8e3757c9a",
-    "size": 37725
+    "sha256": "7e410a9d5e7829b495e0accc863c242fffe334ed5078c38b9914d8c1e10ed0c5",
+    "size": 37689
   },
   "website/docs/tui.md": {
     "mode": "100644",
-    "sha256": "13b8b8e1b963e037668bcab87eca0fe0d93a51d369ed4f3fb18bc4df88acbebd",
-    "size": 26727
+    "sha256": "b3cd79b7c938dff0f5db9afeecc4a9cb93742ccd46f3f29f064eba591857bead",
+    "size": 27191
   },
   "website/docs/web-view-and-video.md": {
     "mode": "100644",
-    "sha256": "ea8d045074aad45afd9a8ea59b36cebde92b0e950322a62c6e106462ed35a668",
-    "size": 34742
+    "sha256": "4eb668e331d03690463c378ddc08fa1b99ff45e3d9d27585c70a0cbf21d3ba56",
+    "size": 35233
   },
   "website/docs/web.md": {
     "mode": "100644",
@@ -19036,8 +19761,8 @@
   },
   "website/docs/windows.md": {
     "mode": "100644",
-    "sha256": "9286b935b86bd332a6232d4c6c025ebfa1a05453c898af7a0184dba2edadcbe3",
-    "size": 18598
+    "sha256": "2063afabea65e9b76f3483f6a4d00a2bdeaca0e7a88e1ee776cf73a4af02d9e2",
+    "size": 18777
   },
   "website/elements/accordion.md": {
     "mode": "100644",
@@ -19151,13 +19876,13 @@
   },
   "website/elements/image.md": {
     "mode": "100644",
-    "sha256": "c31a4cfcd79c2a24b4f3c5b8d19629d194a2c3780f3570fca2895f94586c2d59",
-    "size": 9962
+    "sha256": "3bc008e1e9922f42a525afce6f9811ab52f0718ed85830f616342870c243f941",
+    "size": 10150
   },
   "website/elements/index.md": {
     "mode": "100644",
-    "sha256": "a84943596d3f434cbb29bc13fe5c75dcff52a0a4f271e4e23344d3fcbe471a48",
-    "size": 56248
+    "sha256": "40a6097bc50aed82a8e95b698f7bc677bf674a92383265ee022e7676002a8b45",
+    "size": 56329
   },
   "website/elements/input.md": {
     "mode": "100644",
@@ -19181,13 +19906,13 @@
   },
   "website/elements/menu.md": {
     "mode": "100644",
-    "sha256": "1d51c4660f4acc1a385c43772cc10333be21a431baebe41a3bf937e18b01c207",
-    "size": 44031
+    "sha256": "3a21a253ed69ff873bfa7a942922fc6be7188073db55d5e9298904aae8a38d72",
+    "size": 44215
   },
   "website/elements/nav-stack.md": {
     "mode": "100644",
-    "sha256": "1b4c5e41b63d8c73f8cc99333951bd095ed592fe1d611b1a5294f56c97cef725",
-    "size": 23361
+    "sha256": "44125f5fa489beb7ed249210b283eb9c530dec9e980820250c6d154f87ffb3b5",
+    "size": 23448
   },
   "website/elements/number-input.md": {
     "mode": "100644",
@@ -19231,18 +19956,18 @@
   },
   "website/elements/resizable.md": {
     "mode": "100644",
-    "sha256": "56b77bd4513ad3550504c039ac0e0a06297d729b1385d0167500620475cda3ff",
-    "size": 12872
+    "sha256": "60f8dca4f499f9a4fa622e27c0d0a12f53788cd9521b7ceb977c811494d0276b",
+    "size": 13062
   },
   "website/elements/rich-editor.md": {
     "mode": "100644",
-    "sha256": "2395438713d1cefdd9dd2001309cdaca9287078db1ad2d53afe0540dbb44d11a",
-    "size": 54881
+    "sha256": "c462a2f7529c8cc10121a93709a299218ce6c9f28b6a1ed94d97bf8dd5d272b5",
+    "size": 55030
   },
   "website/elements/safe-area.md": {
     "mode": "100644",
-    "sha256": "8c80f3cd71b56391de75d54eb4ecae5b52d3fd5f98848a17e4240a386ee3ba08",
-    "size": 6339
+    "sha256": "d9e78da1c541ad53a16711627c40dd951c5ecb2c7b991ad0e38819b4798a5a1c",
+    "size": 6664
   },
   "website/elements/scroll.md": {
     "mode": "100644",
@@ -19431,8 +20156,8 @@
   },
   "website/modules/nsh.md": {
     "mode": "100644",
-    "sha256": "a50a1358423f7756d2cdf14c29975d94df8e07f1062b1d31e26317bf7b2296a4",
-    "size": 201376
+    "sha256": "7eb4eb25c68306770c6db2966562274d7012ba79402968a9e7dc3ad20c7f59d3",
+    "size": 201482
   },
   "website/modules/standard-modules.md": {
     "mode": "100644",
@@ -19451,7 +20176,7 @@
   },
   "website/package.json": {
     "mode": "100644",
-    "sha256": "30de4d3152bb1a67d30c1c264eb06c638b4deef1c2db287129561894c03c760e",
+    "sha256": "d6aaa2e3f0f9de5fb70bc54d7873016c05afbca0929d83a9e6185e18902f9821",
     "size": 1182
   },
   "website/public/CNAME": {
@@ -20346,8 +21071,8 @@
   },
   "website/zh-CN/docs/animation.md": {
     "mode": "100644",
-    "sha256": "4d33cd7bb6deaf2ff9e198bc0bc6e0d0366d991ed9926920f66dc21992369eca",
-    "size": 58482
+    "sha256": "e2f19251de11b0f7c392bde95676f5dcd24f1d1a9ae58ec876c33ccc272e9990",
+    "size": 58497
   },
   "website/zh-CN/docs/app-updates.md": {
     "mode": "100644",
@@ -20366,8 +21091,8 @@
   },
   "website/zh-CN/docs/cli.md": {
     "mode": "100644",
-    "sha256": "69510d8e18847c8b2f1950f9b52cfb673c667c9c46bfbe1c3d8c33ae3dfc0640",
-    "size": 55591
+    "sha256": "1d559189bf2d11af2ea5edc05044c7a3ab52ed0ca3a5035d24e02752be38b6f6",
+    "size": 56642
   },
   "website/zh-CN/docs/coding-guides.md": {
     "mode": "100644",
@@ -20391,13 +21116,13 @@
   },
   "website/zh-CN/docs/dev-server-and-debugging.md": {
     "mode": "100644",
-    "sha256": "57113529340c2f18661e156b780047a434c5d8c9ea9ffbca505bab8e4ae516b5",
-    "size": 23525
+    "sha256": "d14865888b0891aecca447d87b900a282844ad8301ad0c27c9296c813b89439a",
+    "size": 23759
   },
   "website/zh-CN/docs/device-and-environment.md": {
     "mode": "100644",
-    "sha256": "fc87f68d05030eead048c58ba4e654434d01aeb7109fedc8d5117ebfd72319a8",
-    "size": 43571
+    "sha256": "63b74beb8ce3b8c47f4bb3956e75c9d7951299732a53c27f4f3f4bc92ea8b721",
+    "size": 43672
   },
   "website/zh-CN/docs/embedding.md": {
     "mode": "100644",
@@ -20411,8 +21136,8 @@
   },
   "website/zh-CN/docs/fonts.md": {
     "mode": "100644",
-    "sha256": "0a5e1c6276172e219b6ccc19699dbccffb4649fd1296ef1766c732f57780f1c6",
-    "size": 14157
+    "sha256": "2c59de8f5969b3b644a44c3026a3b6a8f59309a0dfbcd7f3d3c21e020435b226",
+    "size": 14220
   },
   "website/zh-CN/docs/forms-and-keyboard.md": {
     "mode": "100644",
@@ -20521,8 +21246,8 @@
   },
   "website/zh-CN/docs/packaging.md": {
     "mode": "100644",
-    "sha256": "29270183b797f480bb04a9b5f4a19f4d7f8057354f9939cce164735e51e56a7f",
-    "size": 90235
+    "sha256": "5fe53d19f8a7a40d0293c2b2453020bc061bb1b4b609dc47e92d58570fd56351",
+    "size": 89789
   },
   "website/zh-CN/docs/performance-report.md": {
     "mode": "100644",
@@ -20566,8 +21291,8 @@
   },
   "website/zh-CN/docs/rust.md": {
     "mode": "100644",
-    "sha256": "4ed5de76ea729b02a52e759c23c75922b06b669db317b3818608ee678c3bdcc5",
-    "size": 41429
+    "sha256": "b9e3f855b95e7e7714090649ebac2cccb8b5c28de19fcff5746802028c7a39ed",
+    "size": 41462
   },
   "website/zh-CN/docs/sandbox-and-capabilities.md": {
     "mode": "100644",
@@ -20586,8 +21311,8 @@
   },
   "website/zh-CN/docs/styling.md": {
     "mode": "100644",
-    "sha256": "76ddf5693e816787c7529c3ff08cd225789b77b3966dd066bd49190e9f3af02a",
-    "size": 39262
+    "sha256": "deea3eddaf61582b35131136358148b5bfa129e3d9c9a185da11367be38fddb3",
+    "size": 39272
   },
   "website/zh-CN/docs/tailwind.md": {
     "mode": "100644",
@@ -20596,8 +21321,8 @@
   },
   "website/zh-CN/docs/testing-and-trace.md": {
     "mode": "100644",
-    "sha256": "f311aa1c17ca9b372b9b499ef30a9a682c77e33a2daf5bdfa87d15f16b98097e",
-    "size": 93735
+    "sha256": "ffcff82890db5cd9bde9e51a4a5cb136addb3766bfe70960dfcf22714a402751",
+    "size": 97066
   },
   "website/zh-CN/docs/text.md": {
     "mode": "100644",
@@ -20606,18 +21331,18 @@
   },
   "website/zh-CN/docs/touch-and-gestures.md": {
     "mode": "100644",
-    "sha256": "9a7d564a03806ba77dfa09a1d1b6c854ddbee7871a570e1842ed31b56c68ef19",
-    "size": 37107
+    "sha256": "73f8f46c8cd4832ffe6cd48a4d76cb1829389a0c1f2aed336ae5b61f45837709",
+    "size": 37056
   },
   "website/zh-CN/docs/tui.md": {
     "mode": "100644",
-    "sha256": "90aa8e320c0ad26596d5b88b1f7e0d40101c8ee3088649046029cb68411f6afc",
-    "size": 26402
+    "sha256": "bfbb6b628e777dfd130a70e03e3a4d9fe5362fe3a3dcf491f6829b443ea378c0",
+    "size": 26917
   },
   "website/zh-CN/docs/web-view-and-video.md": {
     "mode": "100644",
-    "sha256": "eb72322b405562e640a71e279306e403395dc470c47640c19c2778830a260ea2",
-    "size": 35431
+    "sha256": "fce5338eb1dff0efc49bafac6fbc5fa4dd7fb92a39e9fae666437b281a62740d",
+    "size": 35923
   },
   "website/zh-CN/docs/web.md": {
     "mode": "100644",
@@ -20626,8 +21351,8 @@
   },
   "website/zh-CN/docs/windows.md": {
     "mode": "100644",
-    "sha256": "fc7d601f1ccf1dede94dff82c38595c6bca26fab8f357fd8b98b00797678f345",
-    "size": 19025
+    "sha256": "36e722dd96b68f85b1d6f101a0d7b36e562defae35de2f6b682280467e38c9b9",
+    "size": 19209
   },
   "website/zh-CN/elements/accordion.md": {
     "mode": "100644",
@@ -20741,13 +21466,13 @@
   },
   "website/zh-CN/elements/image.md": {
     "mode": "100644",
-    "sha256": "f6f1137b12a40e61ddabcc75b8b606831192490165be31f22240e2830b946f37",
-    "size": 10205
+    "sha256": "a93e65999b8f5bd96b0547e258e1548163b106e31b6fd6e5d2dc3bb8ce92aaa0",
+    "size": 10367
   },
   "website/zh-CN/elements/index.md": {
     "mode": "100644",
-    "sha256": "baa3b4506064a0aeb08d4d27df90659ef3ec45f8457c6f33ed5be6111593d538",
-    "size": 56829
+    "sha256": "7aab83c65e324c850a245834f9a5f2163d475cbd9ca16785230f20fb164a0c8e",
+    "size": 56942
   },
   "website/zh-CN/elements/input.md": {
     "mode": "100644",
@@ -20771,13 +21496,13 @@
   },
   "website/zh-CN/elements/menu.md": {
     "mode": "100644",
-    "sha256": "c1f9e9ef208a1c070bd62fc276602581c2eb935b769ae61bedac651b1645641d",
-    "size": 45238
+    "sha256": "5b0601d22983181f771cff09f9ebad921ba8e78da056cf6b207adcd9aeaa522d",
+    "size": 45447
   },
   "website/zh-CN/elements/nav-stack.md": {
     "mode": "100644",
-    "sha256": "d58f6fcd601a9f99d7f37e250076211ea5370104d19a98f9397141e034117dba",
-    "size": 23451
+    "sha256": "8e0c3367b537e2a60e9cee7b92dff7ef18b016fadcfa94c081e569978d482174",
+    "size": 23516
   },
   "website/zh-CN/elements/number-input.md": {
     "mode": "100644",
@@ -20821,18 +21546,18 @@
   },
   "website/zh-CN/elements/resizable.md": {
     "mode": "100644",
-    "sha256": "e90882d42bc206298a72682997c0dca64a648f955e0c804598498e02bc25c68d",
-    "size": 12914
+    "sha256": "61e8aed7475abdeb0a9bafb1b75576241f5b46b7378dfcf9adbff4c533723f6c",
+    "size": 13069
   },
   "website/zh-CN/elements/rich-editor.md": {
     "mode": "100644",
-    "sha256": "91dc5885a0ff5c038d82142c18b8ecf87a86da44779e0a98406f6a1b681d7330",
-    "size": 53863
+    "sha256": "0dfb419ada7d4b60e5c270731c2e3165be6258ba04d7f2d4bf9412ca52f68e1f",
+    "size": 54023
   },
   "website/zh-CN/elements/safe-area.md": {
     "mode": "100644",
-    "sha256": "21acce2cffe7fe212d968190ad01f99bbdf766e3a9bd03646c4aabdfbc86d80c",
-    "size": 6254
+    "sha256": "6ffe3ff274cab503a61ff7f6b4fe5c5f97634205b2d5edb42fb1b34387228afa",
+    "size": 6568
   },
   "website/zh-CN/elements/scroll.md": {
     "mode": "100644",
@@ -21021,8 +21746,8 @@
   },
   "website/zh-CN/modules/nsh.md": {
     "mode": "100644",
-    "sha256": "4f072102bcba3b07fb091ab8dbd8e7a87bfc6f098ac997c7d1f835a2ab940f96",
-    "size": 202785
+    "sha256": "3d73eb027c0d3a34248c3a712b059bd5e948a4a864d216bd0b477556310e42e4",
+    "size": 202891
   },
   "website/zh-CN/modules/standard-modules.md": {
     "mode": "100644",

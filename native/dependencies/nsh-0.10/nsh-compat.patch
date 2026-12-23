@@ -1,5 +1,5 @@
 diff --git a/crates/nsh-base/src/data_table/view.rs b/crates/nsh-base/src/data_table/view.rs
-index c6373857a93fef3213c48693771a5fa721721f2d..498100e484dea2c0b134bdd51cad55e17d9f7947 100644
+index 3a2ac4687c13bdb7a540995ffc449bd5d11cdb8f..67da5e7ca6686681355123d22de1bf9678b1c7b0 100644
 --- a/crates/nsh-base/src/data_table/view.rs
 +++ b/crates/nsh-base/src/data_table/view.rs
 @@ -524,6 +524,14 @@ fn hit_layer(dt: Dt, lead: Lead) -> impl IntoElement {
@@ -105,7 +105,7 @@ index 43ad5ac7aff771bdc69f9d26c910913dc1b79186..cb37fa620b765e290e75483ef56d5d09
      #[cfg(test)]
      pub(crate) fn reset(&mut self, text: &str) {
 diff --git a/crates/nsh-base/src/editor/controller.rs b/crates/nsh-base/src/editor/controller.rs
-index e6105c5e4ea730fbc6a6d4447f0b451ed395c268..19ac1b969e0a86d3714d93d686b2c0747201b8c4 100644
+index 5365ccfc66b572eff22b3299cb0a8eb350748eec..6730ed996dc2881c912f2080d53d840b8c5944cf 100644
 --- a/crates/nsh-base/src/editor/controller.rs
 +++ b/crates/nsh-base/src/editor/controller.rs
 @@ -135,6 +135,8 @@ pub(crate) struct Ed {
@@ -117,7 +117,7 @@ index e6105c5e4ea730fbc6a6d4447f0b451ed395c268..19ac1b969e0a86d3714d93d686b2c074
      /// Where the rows' box is in the vertical scroll view's content.
      pub(crate) rows_top: Signal<Points>,
      /// The editor has the keyboard focus.
-@@ -240,6 +242,7 @@ impl Ed {
+@@ -246,6 +248,7 @@ impl Ed {
              viewport: signal(Size::default()),
              text_width: signal(px(0.0)),
              text_content_width: signal(px(0.0)),
@@ -125,7 +125,7 @@ index e6105c5e4ea730fbc6a6d4447f0b451ed395c268..19ac1b969e0a86d3714d93d686b2c074
              rows_top: signal(px(0.0)),
              focused: signal(false),
              blink: signal(true),
-@@ -285,6 +288,12 @@ impl Ed {
+@@ -291,6 +294,12 @@ impl Ed {
      fn follow_props(&self) {
          let ed = self.clone();
          effect(move || {
@@ -138,7 +138,7 @@ index e6105c5e4ea730fbc6a6d4447f0b451ed395c268..19ac1b969e0a86d3714d93d686b2c074
              let value = ed.props.value.get();
              if let Some(value) = value {
                  ed.take_value(&value);
-@@ -510,6 +519,9 @@ impl Ed {
+@@ -516,6 +525,9 @@ impl Ed {
              st.unechoed.clear();
              let before = st.selections.clone();
              let changes = st.buffer.set_text(value, &before, &before);
@@ -148,7 +148,7 @@ index e6105c5e4ea730fbc6a6d4447f0b451ed395c268..19ac1b969e0a86d3714d93d686b2c074
              st.changed(&changes);
              st.reported = Some((st.buffer.version(), value.to_owned().into()));
              st.reported_pending = false;
-@@ -1340,6 +1352,9 @@ impl Ed {
+@@ -1346,6 +1358,9 @@ impl Ed {
              // What the drag selected is a step `undoSelection` goes back from.
              let st = self.st.borrow();
              self.sel_history.borrow_mut().record(&st.selections);
@@ -158,7 +158,7 @@ index e6105c5e4ea730fbc6a6d4447f0b451ed395c268..19ac1b969e0a86d3714d93d686b2c074
          }
      }
  
-@@ -1465,6 +1480,17 @@ impl Ed {
+@@ -1473,6 +1488,17 @@ impl Ed {
          self.after(Outcome::Moved);
      }
  
@@ -496,7 +496,7 @@ index be5d8f3f038b0b5b6cf65b562a28e04e437f4fa5..7867350b16a3fc4896d2a5624c5f1e12
      /// commit and cannot throw, so one given a line past the text does
      /// nothing and is logged.
 diff --git a/crates/nsh-base/src/editor/view.rs b/crates/nsh-base/src/editor/view.rs
-index d8ea3ac3eb6518f32bd02a5dfe3071cb38b966f7..fb5436fc8a4c2986f49efd9a6a4477902c7541db 100644
+index ffe9285f8f98b19430d1c376a5bc7c8cf1055f32..e80221a57d8012277c5d0bafb92ddc73543bd1b3 100644
 --- a/crates/nsh-base/src/editor/view.rs
 +++ b/crates/nsh-base/src/editor/view.rs
 @@ -865,6 +865,7 @@ fn rows_box(ed: Ed, layer: Layer) -> impl IntoElement {
@@ -564,7 +564,7 @@ index e5ad1a90460d93c5b48048fa150c9df4e7cd368c..fce099934934f0a8c3a514624eb9c532
              Axis::Horizontal => v.flex_row().w(extent).cursor(Cursor::ColResize),
              Axis::Vertical => v.flex_col().h(extent).cursor(Cursor::RowResize),
 diff --git a/crates/nsh-base/src/term/mod.rs b/crates/nsh-base/src/term/mod.rs
-index 9da7a3b028204843d54254dbb6575a8ae6e850c4..a264656cb479c0d62918b1925a63ad3248d3c040 100644
+index cafa4d408ad635a806834ff9e9b42a57e86e7706..e9701d1c024dc2ac4fd0b74929d6e603d6a673ab 100644
 --- a/crates/nsh-base/src/term/mod.rs
 +++ b/crates/nsh-base/src/term/mod.rs
 @@ -47,6 +47,16 @@ use crate::{input, theme};
@@ -631,7 +631,7 @@ index 9da7a3b028204843d54254dbb6575a8ae6e850c4..a264656cb479c0d62918b1925a63ad32
  /// What the hidden input's text held and what of it the program has, so
  /// each change sends only what is new, and an input method's composition
  /// only what it commits, once.
-@@ -316,11 +343,29 @@ impl SinkText {
+@@ -316,6 +343,24 @@ impl SinkText {
          text.clone_into(&mut self.sent);
          typed
      }
@@ -656,13 +656,14 @@ index 9da7a3b028204843d54254dbb6575a8ae6e850c4..a264656cb479c0d62918b1925a63ad32
  }
  
  impl Term {
+@@ -326,5 +371,5 @@ impl Term {
      fn focus(&self) {
 -        if !self.read_only.get_untracked() {
 +        if self.active.get_untracked() && !self.read_only.get_untracked() {
              self.pending_focus.set(true);
              self.focus_if_ready();
          }
-@@ -330,6 +375,7 @@ impl Term {
+@@ -334,6 +379,7 @@ impl Term {
          if self.pending_focus.get()
              && self.sink_ready.get()
              && self.sink.node().is_some()
@@ -670,7 +671,7 @@ index 9da7a3b028204843d54254dbb6575a8ae6e850c4..a264656cb479c0d62918b1925a63ad32
              && !self.read_only.get_untracked()
              && self.rows_frame.get_untracked().size.width.0 > 0.0
              && self.rows_frame.get_untracked().size.height.0 > 0.0
-@@ -346,7 +392,7 @@ impl Term {
+@@ -350,7 +396,7 @@ impl Term {
  
      // A read-only view still answers the program's queries through send().
      fn typed(&self, data: &str) {
@@ -679,7 +680,7 @@ index 9da7a3b028204843d54254dbb6575a8ae6e850c4..a264656cb479c0d62918b1925a63ad32
              self.input_rev.update(|r| *r += 1);
              self.send(data);
          }
-@@ -371,7 +417,7 @@ impl Term {
+@@ -375,7 +421,7 @@ impl Term {
      }
  
      fn send(&self, data: &str) {
@@ -688,7 +689,7 @@ index 9da7a3b028204843d54254dbb6575a8ae6e850c4..a264656cb479c0d62918b1925a63ad32
              self.cx.emit(TerminalEvent::Data(data.to_owned().into()));
          }
      }
-@@ -421,7 +467,7 @@ impl Term {
+@@ -425,7 +471,7 @@ impl Term {
      fn apply_size(&self, size: TerminalSize) {
          // The first layout reports its size even when it is the one the
          // emulator starts at.
@@ -697,7 +698,7 @@ index 9da7a3b028204843d54254dbb6575a8ae6e850c4..a264656cb479c0d62918b1925a63ad32
              return;
          }
          self.size.set(Some(size));
-@@ -434,18 +480,39 @@ impl Term {
+@@ -438,18 +484,39 @@ impl Term {
      /// The hidden input's text changed: sends what was typed, nothing while
      /// an input method composes ([`SinkText`]).
      fn sink_changed(&self, text: &str, live: bool) {
@@ -737,7 +738,7 @@ index 9da7a3b028204843d54254dbb6575a8ae6e850c4..a264656cb479c0d62918b1925a63ad32
          // Sent as it changes, the program echoes it: not drawn as well.
          self.composition
              .set((c.composing && !live).then(|| c.text.clone()));
-@@ -455,6 +522,10 @@ impl Term {
+@@ -459,6 +526,10 @@ impl Term {
              sink.composed(c.composing)
          };
          self.typed(&typed);
@@ -748,7 +749,7 @@ index 9da7a3b028204843d54254dbb6575a8ae6e850c4..a264656cb479c0d62918b1925a63ad32
      }
  
      /// Empties the hidden input after a line was sent: a phone's keyboard
-@@ -485,6 +556,9 @@ impl Term {
+@@ -489,6 +560,9 @@ impl Term {
      }
  
      fn paste(&self, text: &str) {
@@ -758,7 +759,7 @@ index 9da7a3b028204843d54254dbb6575a8ae6e850c4..a264656cb479c0d62918b1925a63ad32
          let bracketed = self.emu.borrow().modes().bracketed_paste;
          self.typed(&keys::encode_paste(text, bracketed));
      }
-@@ -492,7 +566,11 @@ impl Term {
+@@ -496,7 +570,11 @@ impl Term {
      fn bind_keys(&self) {
          let term = self.clone();
          effect(move || {
@@ -771,7 +772,7 @@ index 9da7a3b028204843d54254dbb6575a8ae6e850c4..a264656cb479c0d62918b1925a63ad32
                  return;
              }
              for (keys, bytes) in keys::bindings(apple_keys()) {
-@@ -506,6 +584,12 @@ impl Term {
+@@ -510,6 +588,12 @@ impl Term {
                          ..Default::default()
                      },
                      move |_| {
@@ -784,7 +785,7 @@ index 9da7a3b028204843d54254dbb6575a8ae6e850c4..a264656cb479c0d62918b1925a63ad32
                          let modes = term.emu.borrow().modes();
                          let data = bytes.encode(modes);
                          term.typed(&data);
-@@ -563,8 +647,15 @@ fn text_scale() -> f32 {
+@@ -567,8 +651,15 @@ fn text_scale() -> f32 {
  /// sliver) is no size to fit: the terminal keeps the grid it has, so hiding
  /// it never shrinks the screen to one cell and resizes the program, and
  /// showing it again needs no replay of the output.
@@ -802,7 +803,7 @@ index 9da7a3b028204843d54254dbb6575a8ae6e850c4..a264656cb479c0d62918b1925a63ad32
          || line_height.0 <= 0.0
          || frame.size.width < cell_width
          || frame.size.height < line_height
-@@ -573,10 +664,10 @@ fn fit_cells(term: &Term, frame: Bounds<Points>, cell_width: Points, line_height
+@@ -577,10 +668,10 @@ fn fit_cells(term: &Term, frame: Bounds<Points>, cell_width: Points, line_height
      }
      let cols = (frame.size.width.0 / cell_width.0)
          .floor()
@@ -815,7 +816,7 @@ index 9da7a3b028204843d54254dbb6575a8ae6e850c4..a264656cb479c0d62918b1925a63ad32
      term.resize(TerminalSize::new(cols, rows));
  }
  
-@@ -608,6 +699,7 @@ pub fn Terminal(props: TerminalProps, cx: Scope<TerminalEvent>) -> impl IntoElem
+@@ -612,6 +703,7 @@ pub fn Terminal(props: TerminalProps, cx: Scope<TerminalEvent>) -> impl IntoElem
          rev: signal(0),
          cx,
          sink: element_ref(),
@@ -823,7 +824,7 @@ index 9da7a3b028204843d54254dbb6575a8ae6e850c4..a264656cb479c0d62918b1925a63ad32
          read_only: props.read_only,
          pending_focus: Rc::default(),
          sink_ready: Rc::default(),
-@@ -616,13 +708,20 @@ pub fn Terminal(props: TerminalProps, cx: Scope<TerminalEvent>) -> impl IntoElem
+@@ -620,13 +712,20 @@ pub fn Terminal(props: TerminalProps, cx: Scope<TerminalEvent>) -> impl IntoElem
          composition: signal(None),
          rows_frame: signal(Bounds::default()),
          sink_text: Rc::default(),
@@ -845,7 +846,7 @@ index 9da7a3b028204843d54254dbb6575a8ae6e850c4..a264656cb479c0d62918b1925a63ad32
                  term.blur();
                  term.focused.set(false);
                  term.composition.set(None);
-@@ -640,7 +739,10 @@ pub fn Terminal(props: TerminalProps, cx: Scope<TerminalEvent>) -> impl IntoElem
+@@ -644,7 +743,10 @@ pub fn Terminal(props: TerminalProps, cx: Scope<TerminalEvent>) -> impl IntoElem
          let term = term.clone();
          effect(move || {
              let (cw, lh) = (cell_width.get(), lh.get());
@@ -857,7 +858,7 @@ index 9da7a3b028204843d54254dbb6575a8ae6e850c4..a264656cb479c0d62918b1925a63ad32
          });
      }
  
-@@ -686,6 +788,7 @@ pub fn Terminal(props: TerminalProps, cx: Scope<TerminalEvent>) -> impl IntoElem
+@@ -690,6 +792,7 @@ pub fn Terminal(props: TerminalProps, cx: Scope<TerminalEvent>) -> impl IntoElem
                      layout_term.focus_if_ready();
                      fit_cells(
                          &layout_term,
@@ -865,7 +866,7 @@ index 9da7a3b028204843d54254dbb6575a8ae6e850c4..a264656cb479c0d62918b1925a63ad32
                          *b,
                          cell_width.get_untracked(),
                          lh.get_untracked(),
-@@ -1127,8 +1230,7 @@ fn indexed(n: u8) -> u32 {
+@@ -1131,8 +1234,7 @@ fn indexed(n: u8) -> u32 {
  /// text are bound while it has the focus, [`Term::bind_keys`]). It sits on
  /// the cursor's cell, so an input method opens its candidates at the
  /// cursor; the composition is drawn by the cursor's row. It stays a point
@@ -875,7 +876,7 @@ index 9da7a3b028204843d54254dbb6575a8ae6e850c4..a264656cb479c0d62918b1925a63ad32
  /// narrow input scrolls its end, where the composition is, to its one
  /// point.
  fn sink(
-@@ -1165,6 +1267,7 @@ fn sink(
+@@ -1170,6 +1272,7 @@ fn sink(
          })
      };
      let layout = term.clone();
@@ -883,7 +884,7 @@ index 9da7a3b028204843d54254dbb6575a8ae6e850c4..a264656cb479c0d62918b1925a63ad32
      let unmount = term.clone();
      cleanup(move || {
          unmount.pending_focus.set(false);
-@@ -1184,6 +1287,9 @@ fn sink(
+@@ -1189,6 +1292,9 @@ fn sink(
          .w(px(1.0))
          .h(move || Length::from(lh.get()))
          .pointer_events(PointerEvents::None)
@@ -893,7 +894,7 @@ index 9da7a3b028204843d54254dbb6575a8ae6e850c4..a264656cb479c0d62918b1925a63ad32
          .p_0()
          .border(px(0.0))
          .bg(AdaptiveColor::TRANSPARENT)
-@@ -1199,6 +1305,9 @@ fn sink(
+@@ -1204,6 +1310,9 @@ fn sink(
          })
          .caret(false)
          .auto_correct(false)
@@ -903,7 +904,7 @@ index 9da7a3b028204843d54254dbb6575a8ae6e850c4..a264656cb479c0d62918b1925a63ad32
          .auto_capitalize(AutoCapitalize::None)
          .paste_behavior(PasteBehavior::Report)
          // A software keyboard's return (Android's editor action, iOS's
-@@ -1206,7 +1315,7 @@ fn sink(
+@@ -1211,7 +1320,7 @@ fn sink(
          // the program's Enter, and the keyboard stays. A hardware Enter is
          // the key binding's, which takes it before the input submits.
          .submit_behavior(SubmitBehavior::Submit)
@@ -912,7 +913,7 @@ index 9da7a3b028204843d54254dbb6575a8ae6e850c4..a264656cb479c0d62918b1925a63ad32
          .label(move || props.accessibility_label.get().unwrap_or_default())
          .on_change(move |text: &str| {
              change.sink_changed(text, props.send_composing.get_untracked())
-@@ -1220,14 +1329,48 @@ fn sink(
+@@ -1225,14 +1334,48 @@ fn sink(
              submit.typed("\r");
              submit.clear_input();
          })
@@ -1195,11 +1196,11 @@ index 88aea8911fa689a93fcc21bbebc7376ddd1a7237..292789e80484748f4a5b04b041164850
      }
  
      #[test]
-diff --git a/crates/nsh-core/src/core/mod.rs b/crates/nsh-core/src/core/mod.rs
-index 59da70887b4fdd3a4d1a767c3f4e94eafe24ad38..89b9534e73bf0bd858677d8977285c287bd45041 100644
---- a/crates/nsh-core/src/core/mod.rs
-+++ b/crates/nsh-core/src/core/mod.rs
-@@ -9409,6 +9409,14 @@ impl<M: TextEngine> Core<M> {
+diff --git a/crates/nsh-core/src/core/props.rs b/crates/nsh-core/src/core/props.rs
+index a295529dca880955291a737177f60b3d3306fe07..770f447bdb1e06d4c2b0613ab3c4a82d209fbd71 100644
+--- a/crates/nsh-core/src/core/props.rs
++++ b/crates/nsh-core/src/core/props.rs
+@@ -2595,6 +2595,14 @@ impl<M: TextEngine> Core<M> {
                          c.auto_correct = on;
                          false
                      }
@@ -1214,126 +1215,6 @@ index 59da70887b4fdd3a4d1a767c3f4e94eafe24ad38..89b9534e73bf0bd858677d8977285c28
                      Prop::MaxLength(len) => {
                          c.max_length = len;
                          false
-diff --git a/crates/nsh-core/src/core/tests.rs b/crates/nsh-core/src/core/tests.rs
-index 61d651e9df9bd2d70a19a5e04bb50500bc1ce7aa..65d36e7de03b2c159cb61a01d05ea163f0fb3f54 100644
---- a/crates/nsh-core/src/core/tests.rs
-+++ b/crates/nsh-core/src/core/tests.rs
-@@ -68401,6 +68401,115 @@ fn list_cells_out_of_sight_make_their_views_over_turns() {
-     assert!(first_of.windows(2).all(|w| w[0] <= w[1]), "{first_of:?}");
- }
- 
-+/// A list of 8 cells of 40 views each, committed once: the views of the
-+/// cells out of sight wait. Returns the cells by row.
-+fn list_with_waiting_views() -> (Core<FakeEngine>, Vec<(u32, NodeId)>) {
-+    let mut c = core();
-+    apply(
-+        &mut c,
-+        vec![
-+            Op::Create {
-+                id: 2,
-+                tag: Tag::List,
-+            },
-+            style_op(2, &[("height", StyleValue::Number(400.0))]),
-+            Op::SetProp {
-+                id: 2,
-+                prop: Prop::EstimatedItemSize(px(100.0)),
-+            },
-+            Op::SetProp {
-+                id: 2,
-+                prop: Prop::Count(8),
-+            },
-+            Op::Insert {
-+                parent: ROOT_ID,
-+                child: 2,
-+                before: None,
-+            },
-+        ],
-+    );
-+    c.commit();
-+    let mut binds = Vec::new();
-+    c.take_list_binds(&mut binds);
-+    c.take_paced_list_binds(usize::MAX, &mut binds);
-+    let mut cells = Vec::new();
-+    let mut ops = Vec::new();
-+    for (slot, index) in binds.iter().flat_map(|b| b.binds.iter().copied()) {
-+        let cell = 100 + slot * 100;
-+        ops.extend([
-+            Op::Create {
-+                id: cell,
-+                tag: Tag::Cell,
-+            },
-+            Op::SetProp {
-+                id: cell,
-+                prop: Prop::Slot(CellSlot::Item(slot)),
-+            },
-+            Op::Insert {
-+                parent: 2,
-+                child: cell,
-+                before: None,
-+            },
-+        ]);
-+        ops.push(style_op(cell, &[("height", StyleValue::Number(100.0))]));
-+        for v in 1..=40 {
-+            ops.extend(child_view(cell + v, cell, 2.5, &[]));
-+        }
-+        ops.push(Op::SetProp {
-+            id: cell,
-+            prop: Prop::CellIndex(index),
-+        });
-+        cells.push((index, cell));
-+    }
-+    apply(&mut c, ops);
-+    c.commit().unwrap();
-+    assert!(c.has_paced_mounts());
-+    cells.sort();
-+    (c, cells)
-+}
-+
-+/// Kithscope regression: a view still waiting whose parent was released (the
-+/// release orphans it) or that was detached itself has no parent; the next
-+/// commit drops it instead of looking up a stale key (an NSH `Command`
-+/// palette whose items changed just after it opened panicked here).
-+#[test]
-+fn a_waiting_view_whose_parent_went_is_dropped() {
-+    for release_parent in [true, false] {
-+        let (mut c, cells) = list_with_waiting_views();
-+        let cell = cells[7].1;
-+        let waiting = (1..=40)
-+            .map(|v| cell + v)
-+            .find(|&id| !c.nodes[c.key(id).unwrap() as usize].created)
-+            .expect("a view of the last row waits");
-+        let ops = if release_parent {
-+            vec![
-+                Op::Remove {
-+                    parent: 2,
-+                    child: cell,
-+                },
-+                Op::Release { id: cell },
-+            ]
-+        } else {
-+            vec![Op::Remove {
-+                parent: cell,
-+                child: waiting,
-+            }]
-+        };
-+        apply(&mut c, ops);
-+        let key = c.key(waiting).unwrap();
-+        assert_eq!(c.nodes[key as usize].parent, NO_KEY);
-+        let mut turns = 0;
-+        while c.has_paced_mounts() {
-+            let Some(batch) = c.commit() else { break };
-+            assert!(!created_in(&batch).contains(&waiting), "{release_parent}");
-+            turns += 1;
-+            assert!(turns < 20);
-+        }
-+        assert!(!c.has_paced_mounts(), "{release_parent}");
-+        assert!(!c.nodes[key as usize].created, "{release_parent}");
-+    }
-+}
-+
- /// The batch of #1500: a list whose rows are long replies, ~420 views
- /// each. Prints the views and core time of every commit until the list
- /// settles: `cargo test -p nsh-core --release --lib -- --ignored
 diff --git a/crates/nsh-core/src/element/host.rs b/crates/nsh-core/src/element/host.rs
 index 64be06dc8d0e6d2c0e33ae3eb1d8a08a790e06a1..c51f4667e28a758ea7bf7e99188367ee4c4a2df8 100644
 --- a/crates/nsh-core/src/element/host.rs
@@ -1356,7 +1237,7 @@ index 64be06dc8d0e6d2c0e33ae3eb1d8a08a790e06a1..c51f4667e28a758ea7bf7e99188367ee
      pub fn auto_fill(self, kind: impl IntoReactive<AutoFill>) -> Self {
          self.bind_prop(kind, |kind: AutoFill| Prop::AutoFill(kind))
 diff --git a/crates/nsh-core/src/element/renderer.rs b/crates/nsh-core/src/element/renderer.rs
-index 74f2bcc74dd7a29cb83103e97326ca0c1022cd6d..63ec3e2915f741bdd35ab4bd0517a07e9ae27d26 100644
+index 9e9ff3144eac7726b856b24c61d591399170bfba..13948120ce2fc06dabbca62a813c13ede8a2deeb 100644
 --- a/crates/nsh-core/src/element/renderer.rs
 +++ b/crates/nsh-core/src/element/renderer.rs
 @@ -25,7 +25,7 @@ use rustc_hash::FxHashMap;
@@ -1526,7 +1407,7 @@ index aeedeaca62b6ddcf7616da4ebbeb5d5662c36d69..be541793fdb7974d6c7c74f8273051ac
              max_length: None,
              editable: true,
 diff --git a/crates/nsh-core/src/ops.rs b/crates/nsh-core/src/ops.rs
-index 894f48d0eeddb15de2f583db1ffb277679d6e312..8f213e39a711f4f9627a5a3faffed091f77ba2b0 100644
+index ffddd2e65919ed9ce5ccff62231398b23689b4eb..07dadb040586dd064efe60d5291bdf0987bb1279 100644
 --- a/crates/nsh-core/src/ops.rs
 +++ b/crates/nsh-core/src/ops.rs
 @@ -4099,6 +4099,13 @@ pub enum Prop {
@@ -1599,98 +1480,8 @@ index 67d63affd8e117abd30aa581bd131745d23a12c0..5f57135dca3a937480fdd6dc16f7443e
              post(received, total);
          }
          let path = result?;
-diff --git a/crates/nsh-js/src/components.rs b/crates/nsh-js/src/components.rs
-index 84c55004e6120948a9c993f801ed0675e84e6a8b..258bda8efebaacc06cc7047eb269a065932a8b3e 100644
---- a/crates/nsh-js/src/components.rs
-+++ b/crates/nsh-js/src/components.rs
-@@ -389,8 +389,9 @@ fn measure_with(cx: *mut JsContext, id: u32, command: impl FnOnce(u32) -> Comman
- /// Delivers what the core hands JS besides nodes' events: a Rust
- /// component's event (to its `on<Event>` handler), whether its lazy
- /// children are placed, a call's result (its promise settles, the value
--/// converted now). `Err`: the exception a handler threw. The Rust code it
--/// runs (conversions, drops) cannot unwind out: a panic there is logged,
-+/// converted now). On `Err` the exception stays pending for `Host::deliver`
-+/// to report and release. Rust conversions and drops cannot unwind out:
-+/// a panic there is logged,
- /// or rejects the call's promise.
- pub(crate) fn deliver(cx: *mut JsContext, event: JsEvent) -> Result<(), JsValue> {
-     match event {
-@@ -410,7 +411,7 @@ pub(crate) fn deliver(cx: *mut JsContext, event: JsEvent) -> Result<(), JsValue>
-             // live callback is entitled to the native event's payload.
-             unsafe {
-                 if qjs::JS_IsException(handler.1) {
--                    return Err(qjs::JS_GetException(cx));
-+                    return Err(qjs::JS_EXCEPTION);
-                 }
-                 if !qjs::JS_IsFunction(cx, handler.1) {
-                     return Ok(());
-@@ -447,7 +448,7 @@ pub(crate) fn deliver(cx: *mut JsContext, event: JsEvent) -> Result<(), JsValue>
-                     qjs::JS_Call(cx, handler.1, UNDEFINED, 1, args.as_mut_ptr()),
-                 );
-                 if qjs::JS_IsException(result.1) {
--                    return Err(qjs::JS_GetException(cx));
-+                    return Err(qjs::JS_EXCEPTION);
-                 }
-             }
-             Ok(())
-@@ -1822,3 +1823,55 @@ unsafe extern "C" fn dispose_renders(
-     }
-     UNDEFINED
- }
-+
-+#[test]
-+fn component_getter_and_handler_errors_reach_the_host() {
-+    use nsh_core::element::{EventToJs, JsHost, JsOwned, PropError};
-+
-+    struct Change;
-+
-+    impl EventToJs for Change {
-+        fn name(&self) -> &'static str {
-+            "change"
-+        }
-+
-+        fn data_js<'a>(&self, host: &'a dyn JsHost) -> Result<JsOwned<'a>, PropError> {
-+            Ok(JsOwned::new(host, host.null()))
-+        }
-+    }
-+
-+    let mut host = crate::Host::new().unwrap();
-+    let errors = Rc::new(RefCell::new(Vec::new()));
-+    let seen = errors.clone();
-+    host.set_error_handler(Box::new(move |e| seen.borrow_mut().push(e.message.clone())));
-+    host.eval_source(
-+        r#"let first = true;
-+        globalThis.props = {
-+            get onChange() {
-+                if (first) { first = false; throw new Error("getter failed") }
-+                return () => { throw new Error("handler failed") }
-+            }
-+        };"#,
-+    )
-+    .unwrap();
-+    host.with_raw(|cx| {
-+        // SAFETY: the global and its props each hold an owned reference.
-+        let global = Owned(cx, unsafe { qjs::JS_GetGlobalObject(cx) });
-+        let props = Owned(cx, get(cx, global.1, "props"));
-+        components(cx).handled.borrow_mut().insert(
-+            1,
-+            Handlers {
-+                names: Box::new(["change"]),
-+                props,
-+            },
-+        );
-+    });
-+    for message in ["getter failed", "handler failed"] {
-+        host.deliver(JsEvent::Component {
-+            host: 1,
-+            event: Box::new(Change),
-+        });
-+        assert!(!host.has_exception());
-+        assert!(errors.borrow_mut().pop().unwrap().contains(message));
-+    }
-+}
 diff --git a/crates/nsh-macros/src/lib.rs b/crates/nsh-macros/src/lib.rs
-index eea06a986607d14c7acfe5ae2d98467f3d56ced6..9f6d5a4a30ecc115db31d10b4d50eafcc7310c61 100644
+index cfbb26372d8faf947a836f48dd9f687d1474030d..d216b0991eb141529baa4d72c9f4ff0dab81070d 100644
 --- a/crates/nsh-macros/src/lib.rs
 +++ b/crates/nsh-macros/src/lib.rs
 @@ -682,6 +682,15 @@ fn props(input: DeriveInput) -> syn::Result<TokenStream2> {
@@ -1728,10 +1519,10 @@ index eea06a986607d14c7acfe5ae2d98467f3d56ced6..9f6d5a4a30ecc115db31d10b4d50eafc
                  }
                  (Kind::Slot, _) => Some(quote! {
 diff --git a/crates/nsh-platform-macos/src/access.rs b/crates/nsh-platform-macos/src/access.rs
-index 2c6c807e218eb8e9c0dcc0fefa3dd5cadffb6305..e5c8a299e5a3781b392e0c22ebc5a2036e363d3b 100644
+index b3691a9e061ccf89bb9d896bc4cf3b377d67d0d6..0cfbefab5062a7dc9991c8bb84afcb359a0ef311 100644
 --- a/crates/nsh-platform-macos/src/access.rs
 +++ b/crates/nsh-platform-macos/src/access.rs
-@@ -1166,6 +1166,9 @@ fn update(view: &NshView) -> bool {
+@@ -1169,6 +1169,9 @@ fn update(view: &NshView) -> bool {
      let default_ax = AxState::default();
      let written = apply(view.ns(), &spec, previous.as_ref().unwrap_or(&default_ax));
      view.state_mut().access_mut().ax = written;
@@ -1742,7 +1533,7 @@ index 2c6c807e218eb8e9c0dcc0fefa3dd5cadffb6305..e5c8a299e5a3781b392e0c22ebc5a203
      if spec.role == Ax::Alert {
          ANY_ALERT.set(true);
 diff --git a/crates/nsh-platform-macos/src/text_input.rs b/crates/nsh-platform-macos/src/text_input.rs
-index 40b91010fe9e4f2c2d6d02b7222794857b49d078..9457a799f76e312c3a77b4c07a3b8874d907d0d3 100644
+index 2af322215901dcb2e25b19ef6035e863cbdb8d93..67f093ba569e59a0d2e04fc8920d6a9fde04be6c 100644
 --- a/crates/nsh-platform-macos/src/text_input.rs
 +++ b/crates/nsh-platform-macos/src/text_input.rs
 @@ -585,6 +585,7 @@ impl Ctx {
@@ -1815,7 +1606,7 @@ index 40b91010fe9e4f2c2d6d02b7222794857b49d078..9457a799f76e312c3a77b4c07a3b8874
              });
              if let Some(input) = &input {
                  input.key_mods.set(NSEventModifierFlags::empty());
-@@ -4063,6 +4108,33 @@ pub(crate) fn create(surface: &Rc<Surface>, view: &NshView) {
+@@ -4097,6 +4142,33 @@ pub(crate) fn create(surface: &Rc<Surface>, view: &NshView) {
          }
      });
      view.state_mut().input = Some(input);
