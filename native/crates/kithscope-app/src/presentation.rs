@@ -404,7 +404,7 @@ pub fn table_classes() -> DataTableClasses {
     c.sort_descending = Some(direction.into());
     c.fixed_edge = Some("bg-transparent".into());
     c.resize_handle = Some(
-        "w-[3px] h-5 rounded bg-primary opacity-0 group-hover:opacity-100 group-active:opacity-100"
+        "w-full h-full cursor-ew-resize border-r border-line group-hover:border-r-2 group-hover:border-primary group-active:border-r-2 group-active:border-primary"
             .into(),
     );
     c

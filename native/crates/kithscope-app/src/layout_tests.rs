@@ -373,6 +373,7 @@ struct Mounted {
     text: Option<String>,
     role: Option<AccessibilityRole>,
     hidden: bool,
+    cursor: nsh_core::Cursor,
     clips: bool,
     overflow: Option<Rect>,
     scroll: bool,
@@ -434,6 +435,7 @@ impl Geometry {
                 MountItem::ViewStyle { id, style } => {
                     let node = self.nodes.entry(*id).or_default();
                     node.hidden = style.hidden;
+                    node.cursor = style.cursor;
                     node.clips = style.overflow_hidden;
                 }
                 MountItem::Overflow { id, extent } => {
@@ -932,13 +934,34 @@ fn deployment_header_and_columns_stay_inside_each_desktop_viewport() {
 #[test]
 fn column_drag_moves_header_and_survives_sorting() {
     let (mut app, observed) = start(Size::new(px(1440.), px(900.)));
-    let before = observed.lock().unwrap().clone().button("sort:status").1.x;
-    app.drag(
+    let g = observed.lock().unwrap().clone();
+    let before = g.button("sort:status").1.x;
+    let handle = g.id("resize:name", None);
+    let band = g.nodes[&handle].parent.unwrap();
+    let hit = g.root_rect(band).unwrap();
+    assert_eq!(g.root_rect(handle).unwrap(), hit);
+    assert_eq!(g.nodes[&handle].cursor, nsh_core::Cursor::EwResize);
+    assert!(g.button("sort:name").1.right() <= hit.x);
+    for fixed in ["logs", "actions", "spacer", "scrollbar"] {
+        assert!(g.find(&format!("resize:{fixed}"), None).is_empty());
+    }
+    let divider = |app: &Headless| app.screen().view_style("id:resize:name").unwrap().unwrap();
+    let idle = divider(&app);
+    app.hover("id:resize:name").unwrap();
+    let hovered = divider(&app);
+    assert_eq!(idle.border_widths[1], px(1.));
+    assert_eq!(hovered.border_widths[1], px(2.));
+    assert_ne!(idle.border_colors[1], hovered.border_colors[1]);
+    app.drag_and_hold(
         "id:resize:name",
         Point::new(px(64.), px(0.)),
         nsh_testing::DragOptions::default(),
     )
     .unwrap();
+    assert_eq!(divider(&app), hovered);
+    app.drop_held().unwrap();
+    app.hover("id:sort:name").unwrap();
+    assert_eq!(divider(&app), idle);
     let resized = observed.lock().unwrap().clone().button("sort:status").1.x;
     near(
         resized - before,

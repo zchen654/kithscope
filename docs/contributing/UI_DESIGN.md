@@ -573,9 +573,11 @@ field. A placeholder is not reconfigured while its native editor is active.
   row actions. The native scrollbar stays at the panel edge.
 - Table and header reserve one 3pt leading lane. Attention rows colour it, so no
   cell shifts.
-- Columns resize by dragging their edge; the grip follows the native handle's
-  whole hit band. Action and scrollbar gutters stay fixed. Sorting and refresh
-  keep widths; a viewport or visible-column change may recalculate them.
+- Resizable headers have a thin divider at the trailing edge. Hovering the
+  drag area shows a horizontal resize cursor and highlights the divider.
+  Both stay active through the drag. Action and scrollbar gutters stay fixed.
+  Sorting and refresh keep widths. A viewport or visible-column change may
+  recalculate them.
 - Click anywhere on a sortable title, including its chevrons, to sort the
   entire filtered list and return to the first row. CPU, Memory and Restarts
   start highest first. Other columns start ascending. A second click reverses
